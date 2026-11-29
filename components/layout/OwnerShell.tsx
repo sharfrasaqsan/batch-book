@@ -30,6 +30,9 @@ import {
   Edit2,
   Trash2,
   AlertTriangle,
+  UserCog,
+  CalendarPlus,
+  Settings,
 } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -74,8 +77,13 @@ let cachedOwnerShellData: {
 let lastOwnerNotifFetch = 0;
 let cachedOwnerNotifCount = 0;
 let cachedOwnerMsgCount = 0;
-const SHELL_DATA_REVALIDATE_MS = 60 * 1000; // 60s
-const NOTIF_THROTTLE_MS = 15 * 1000; // 15s
+let cachedOwnerIsTeacher: boolean | null = null;
+const SHELL_DATA_REVALIDATE_MS = 5 * 60 * 1000; // 5m
+const NOTIF_THROTTLE_MS = 60 * 1000; // 60s
+
+export function invalidateOwnerShellAuthCache() {
+  cachedOwnerIsTeacher = null;
+}
 
 export function OwnerShell({
   children,
@@ -99,6 +107,7 @@ export function OwnerShell({
   const [collegeName, setCollegeName] = useState(() => cachedOwnerShellData?.collegeName || "");
   const [collegeLogo, setCollegeLogo] = useState<string | null>(() => cachedOwnerShellData?.collegeLogo || null);
   const [signingOut, setSigningOut] = useState(false);
+  const [isTeacher, setIsTeacher] = useState<boolean>(() => cachedOwnerIsTeacher === true);
 
   // Edit & Delete Academic Year states (with double confirmation on delete)
   const [editingYear, setEditingYear] = useState<AcademicYear | null>(null);
@@ -201,6 +210,37 @@ export function OwnerShell({
       }
     }
     loadData();
+  }, []);
+
+  useEffect(() => {
+    async function loadMe() {
+      if (cachedOwnerIsTeacher !== null) {
+        setIsTeacher(cachedOwnerIsTeacher);
+        return;
+      }
+      try {
+        const res = await fetch("/api/auth/me");
+        if (res.ok) {
+          const data = await res.json();
+          const flag = Boolean(data.user?.isTeacher);
+          cachedOwnerIsTeacher = flag;
+          setIsTeacher(flag);
+        }
+      } catch {}
+    }
+    loadMe();
+    const handleUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<{ isTeacher: boolean }>).detail;
+      if (detail && typeof detail.isTeacher === "boolean") {
+        cachedOwnerIsTeacher = detail.isTeacher;
+        setIsTeacher(detail.isTeacher);
+      } else {
+        cachedOwnerIsTeacher = null;
+        loadMe();
+      }
+    };
+    window.addEventListener("owner-teaching-mode-changed", handleUpdate);
+    return () => window.removeEventListener("owner-teaching-mode-changed", handleUpdate);
   }, []);
 
   async function handleSelectYear(year: string) {
@@ -393,9 +433,17 @@ export function OwnerShell({
       group: "Institution & Public",
       items: [
         { label: "College Profile", href: "/owner/more/college", icon: Building2 },
-        { label: "Academic Structure", href: "/owner/more/academic", icon: CalendarDays },
         { label: "Public Website", href: "/owner/more/public-site", icon: Globe },
         { label: "Contact Messages", href: "/owner/messages", icon: MessageSquare, badge: unreadMessagesCount },
+      ],
+    },
+    {
+      group: "Academic & Settings",
+      items: [
+        { label: "Grades & Subjects", href: "/owner/more/academic", icon: CalendarDays },
+        { label: "Start Next Year", href: "/owner/more/next-year", icon: CalendarPlus },
+        { label: "Profile & Settings", href: "/owner/more/profile", icon: UserCog },
+        { label: "All Settings", href: "/owner/more", icon: Settings, exact: true },
       ],
     },
   ];
@@ -551,6 +599,18 @@ export function OwnerShell({
 
         {/* Sidebar Footer with Sign Out */}
         <div className="p-3 border-t border-[#E4E1DA] space-y-1">
+          {isTeacher && (
+            <Link
+              href="/teacher"
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC]/70 hover:bg-[#E6F0EC] transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <GraduationCap className="w-3.5 h-3.5 text-[#1F5C4D]" />
+                <span>Switch to Teacher View</span>
+              </div>
+            </Link>
+          )}
+
           <Link
             href="/"
             target="_blank"
@@ -620,11 +680,27 @@ export function OwnerShell({
               onUnreadCountChange={setUnreadNotifCount}
             />
 
-            {/* Owner Role Indicator Chip (Desktop & Tablet) */}
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F0EC] text-[#1F5C4D] text-xs font-medium">
+            {/* Switch to Teacher View (when owner also teaches) */}
+            {isTeacher && (
+              <Link
+                href="/teacher"
+                className="min-h-[36px] px-2.5 py-1 flex items-center gap-1.5 rounded-[6px] border border-[#1F5C4D]/30 bg-[#E6F0EC]/70 hover:bg-[#E6F0EC] text-[#1F5C4D] text-xs font-medium transition-colors"
+                title="Switch to Teacher Portal"
+              >
+                <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Teacher View</span>
+              </Link>
+            )}
+
+            {/* Owner Role Indicator Chip (Desktop & Tablet) - Links to Profile & Settings */}
+            <Link
+              href="/owner/more/profile"
+              title="Owner Profile & Settings"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F0EC] hover:bg-[#D5E6DF] text-[#1F5C4D] text-xs font-medium transition-colors"
+            >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Owner</span>
-            </div>
+            </Link>
           </div>
         </header>
 

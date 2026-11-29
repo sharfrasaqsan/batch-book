@@ -26,6 +26,7 @@ import { Card } from "@/components/ui/Card";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { MoneyText } from "@/components/ui/MoneyText";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { formatLKR } from "@/lib/money";
@@ -441,8 +442,17 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
             </div>
           )}
 
+          {/* Error State */}
+          {!loading && errorMsg && (
+            <ErrorState
+              title="Could not load salary records"
+              message={errorMsg}
+              onRetry={() => fetchData()}
+            />
+          )}
+
           {/* Empty State */}
-          {!loading && filteredTeachers.length === 0 && (
+          {!loading && !errorMsg && filteredTeachers.length === 0 && (
             <EmptyState
               title="No teacher records found"
               description={`No classes or salary calculations found for ${formatMonthDisplay(selectedMonth)}.`}

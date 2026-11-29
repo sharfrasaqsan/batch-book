@@ -20,6 +20,7 @@ import {
   Menu,
   GraduationCap,
   ExternalLink,
+  ShieldCheck,
 } from "lucide-react";
 
 export interface TeacherShellProps {
@@ -47,8 +48,9 @@ let cachedTeacherCollege: {
 
 let lastTeacherNotifFetch = 0;
 let cachedTeacherNotifCount = 0;
-const TEACHER_COLLEGE_CACHE_TTL_MS = 60 * 1000;
-const TEACHER_NOTIF_THROTTLE_MS = 15 * 1000;
+let cachedTeacherIsOwner: boolean | null = null;
+const TEACHER_COLLEGE_CACHE_TTL_MS = 5 * 60 * 1000;
+const TEACHER_NOTIF_THROTTLE_MS = 60 * 1000;
 
 export function TeacherShell({
   children,
@@ -65,6 +67,26 @@ export function TeacherShell({
   const [collegeLogo, setCollegeLogo] = useState<string | null>(() => cachedTeacherCollege?.logoUrl || null);
   const [collegeLoaded, setCollegeLoaded] = useState(() => Boolean(cachedTeacherCollege));
   const [signingOut, setSigningOut] = useState(false);
+  const [isOwner, setIsOwner] = useState<boolean>(() => cachedTeacherIsOwner === true);
+
+  useEffect(() => {
+    async function loadMe() {
+      if (cachedTeacherIsOwner !== null) {
+        setIsOwner(cachedTeacherIsOwner);
+        return;
+      }
+      try {
+        const res = await fetch("/api/auth/me");
+        if (res.ok) {
+          const data = await res.json();
+          const flag = data.user?.role === "owner";
+          cachedTeacherIsOwner = flag;
+          setIsOwner(flag);
+        }
+      } catch {}
+    }
+    loadMe();
+  }, []);
 
   useEffect(() => {
     async function loadNotifications() {
@@ -286,6 +308,17 @@ export function TeacherShell({
 
         {/* Sidebar Footer */}
         <div className="p-3 border-t border-[#E4E1DA] space-y-1">
+          {isOwner && (
+            <Link
+              href="/owner"
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC]/70 hover:bg-[#E6F0EC] transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#1F5C4D]" />
+                <span>Switch to Owner View</span>
+              </div>
+            </Link>
+          )}
           <button
             type="button"
             onClick={handleSignOut}
@@ -333,10 +366,25 @@ export function TeacherShell({
               onUnreadCountChange={setUnreadNotifCount}
             />
 
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F0EC] text-[#1F5C4D] text-xs font-medium">
+            {isOwner && (
+              <Link
+                href="/owner"
+                className="min-h-[36px] px-2.5 py-1 flex items-center gap-1.5 rounded-[6px] border border-[#1F5C4D]/30 bg-[#E6F0EC]/70 hover:bg-[#E6F0EC] text-[#1F5C4D] text-xs font-medium transition-colors"
+                title="Switch to Owner Portal"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Owner View</span>
+              </Link>
+            )}
+
+            <Link
+              href="/teacher/more"
+              title="Teacher Account & Profile"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F0EC] hover:bg-[#D5E6DF] text-[#1F5C4D] text-xs font-medium transition-colors"
+            >
               <GraduationCap className="w-3.5 h-3.5" />
               <span>Teacher</span>
-            </div>
+            </Link>
           </div>
         </header>
 

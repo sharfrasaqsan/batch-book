@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/Select";
 import { Field } from "@/components/ui/Field";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -89,6 +90,7 @@ export default function StudentDetailPage() {
   // Toast
   const [toastMessage, setToastMessage] = useState("");
   const [toastVariant, setToastVariant] = useState<ToastVariant>("info");
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Fee History Pagination
   const [feePage, setFeePage] = useState(1);
@@ -119,6 +121,7 @@ export default function StudentDetailPage() {
   async function loadStudentDetail(targetYear?: string) {
     try {
       setLoading(true);
+      setLoadError(null);
       const y = targetYear || yearId || "2027";
       const res = await fetch(`/api/owner/students/${studentId}?yearId=${y}`);
       const data = await res.json();
@@ -132,10 +135,16 @@ export default function StudentDetailPage() {
         setYearId(yRes);
         loadClasses(yRes);
       } else {
-        showToast(data.error || "Student not found.", "danger");
+        const msg = data.error || "Student not found.";
+        if (res.status !== 404) {
+          setLoadError(msg);
+        }
+        showToast(msg, "danger");
       }
     } catch {
-      showToast("Unable to connect to server.", "danger");
+      const msg = "Unable to connect to server.";
+      setLoadError(msg);
+      showToast(msg, "danger");
     } finally {
       setLoading(false);
     }
@@ -317,6 +326,18 @@ export default function StudentDetailPage() {
           <Skeleton height="160px" />
           <Skeleton height="120px" />
         </div>
+      </OwnerShell>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <OwnerShell pageTitle="Student Profile">
+        <ErrorState
+          title="Could not load student"
+          message={loadError}
+          onRetry={() => loadStudentDetail()}
+        />
       </OwnerShell>
     );
   }

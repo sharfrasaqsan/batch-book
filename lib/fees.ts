@@ -121,14 +121,17 @@ export function calculateFeeSummary(fees: FeeRecord[]): FeeSummary {
   let unpaidCount = 0;
 
   for (const fee of fees) {
-    totalExpected += fee.amount || 0;
+    const amt = fee.amount || 0;
+    totalExpected += amt;
     totalTeacherShare += fee.teacherShare || 0;
 
     if (fee.status === "paid") {
-      totalCollected += fee.amount || 0;
+      totalCollected += amt;
       paidCount++;
     } else {
-      totalUnpaid += fee.amount || 0;
+      const partialPaid = Math.min(amt, Math.max(0, fee.paidAmount || 0));
+      totalCollected += partialPaid;
+      totalUnpaid += Math.max(0, amt - partialPaid);
       unpaidCount++;
     }
   }
@@ -228,3 +231,5 @@ export function filterFees(
     return true;
   });
 }
+
+export { splitPaymentProportionally } from "./money.ts";

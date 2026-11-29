@@ -5,6 +5,7 @@ import Link from "next/link";
 import { OwnerShell } from "@/components/layout/OwnerShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
   Users,
@@ -40,6 +41,7 @@ interface DashboardData {
 
 export default function OwnerHomePage() {
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [data, setData] = useState<DashboardData>({
     selectedYear: "",
     studentCount: 0,
@@ -51,17 +53,20 @@ export default function OwnerHomePage() {
 
   const loadDashboard = useCallback(async (yearOverride?: string) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const url = yearOverride
         ? `/api/owner/dashboard?year=${encodeURIComponent(yearOverride)}`
         : "/api/owner/dashboard";
       const res = await fetch(url);
-      if (res.ok) {
-        const json = await res.json();
-        setData(json);
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to load dashboard statistics.");
       }
-    } catch (err) {
+      setData(json);
+    } catch (err: any) {
       console.warn("Failed to load dashboard statistics:", err);
+      setLoadError(err.message || "Failed to load dashboard statistics.");
     } finally {
       setLoading(false);
     }
@@ -136,6 +141,12 @@ export default function OwnerHomePage() {
             </div>
           </div>
         </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load dashboard"
+          message={loadError}
+          onRetry={() => loadDashboard()}
+        />
       ) : (
         <>
           <PageHeader

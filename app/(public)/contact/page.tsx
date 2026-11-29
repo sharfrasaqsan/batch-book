@@ -13,7 +13,7 @@ import {
   Building2,
 } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { college } = await getPublicSiteData();

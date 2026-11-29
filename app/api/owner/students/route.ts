@@ -7,6 +7,7 @@ import { formatColomboPattern } from "@/lib/dates";
 import { findEffectiveTermsForMonth } from "@/lib/classes";
 import { generateFeeDocId } from "@/lib/fees";
 import { recalculateClassSalary } from "@/lib/salary-recalc";
+import { getServerCache, setServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
 import type { Student, ClassTerms } from "@/types";
 
 /**
@@ -25,83 +26,90 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search") || "";
     const grade = searchParams.get("grade") || "";
 
-    // 1. Fetch roster, permanent student records, and classes for this year in parallel
-    const [rosterSnap, studentsSnap, classesSnap] = await Promise.all([
-      adminDb.collection("years").doc(yearId).collection("roster").get(),
-      adminDb.collection("students").get(),
-      adminDb.collection("years").doc(yearId).collection("classes").get(),
-    ]);
+    const cacheKey = `owner:students:${yearId}`;
+    let allStudents = getServerCache<Array<Student & { grade: string }>>(cacheKey);
 
-    // 2. Fetch enrolments for all classes in parallel
-    const enrolmentsSnapshots = await Promise.all(
-      classesSnap.docs.map((classDoc) => classDoc.ref.collection("enrolments").get())
-    );
+    if (!allStudents) {
+      // 1. Fetch roster, active permanent student records, and classes for this year in parallel
+      const [rosterSnap, studentsSnap, classesSnap] = await Promise.all([
+        adminDb.collection("years").doc(yearId).collection("roster").get(),
+        adminDb.collection("students").where("active", "==", true).get(),
+        adminDb.collection("years").doc(yearId).collection("classes").get(),
+      ]);
 
-    // Map each student to their enrolled unique subjects (Set for automatic deduplication)
-    const studentSubjectsMap = new Map<string, Set<string>>();
-    classesSnap.docs.forEach((classDoc, idx) => {
-      const classData = classDoc.data();
-      const subject = (classData.subject || "").trim();
-      if (!subject) return;
+      // 2. Fetch enrolments for all classes in parallel
+      const enrolmentsSnapshots = await Promise.all(
+        classesSnap.docs.map((classDoc) => classDoc.ref.collection("enrolments").get())
+      );
 
-      const enrolmentsSnap = enrolmentsSnapshots[idx];
-      enrolmentsSnap.forEach((enrolDoc) => {
-        const studentId = enrolDoc.id;
-        if (!studentSubjectsMap.has(studentId)) {
-          studentSubjectsMap.set(studentId, new Set());
-        }
-        studentSubjectsMap.get(studentId)!.add(subject);
+      // Map each student to their enrolled unique subjects (Set for automatic deduplication)
+      const studentSubjectsMap = new Map<string, Set<string>>();
+      classesSnap.docs.forEach((classDoc, idx) => {
+        const classData = classDoc.data();
+        const subject = (classData.subject || "").trim();
+        if (!subject) return;
+
+        const enrolmentsSnap = enrolmentsSnapshots[idx];
+        enrolmentsSnap.forEach((enrolDoc) => {
+          const studentId = enrolDoc.id;
+          if (!studentSubjectsMap.has(studentId)) {
+            studentSubjectsMap.set(studentId, new Set());
+          }
+          studentSubjectsMap.get(studentId)!.add(subject);
+        });
       });
-    });
 
-    const rosterMap = new Map<string, { grade: string; status: string }>();
-    rosterSnap.forEach((doc) => {
-      const data = doc.data();
-      rosterMap.set(doc.id, {
-        grade: data.grade || "",
-        status: data.status || "enrolled",
+      const rosterMap = new Map<string, { grade: string; status: string }>();
+      rosterSnap.forEach((doc) => {
+        const data = doc.data();
+        rosterMap.set(doc.id, {
+          grade: data.grade || "",
+          status: data.status || "enrolled",
+        });
       });
-    });
 
-    const allStudents: Array<Student & { grade: string }> = [];
+      allStudents = [];
 
-    studentsSnap.forEach((doc) => {
-      const data = doc.data();
+      studentsSnap.forEach((doc) => {
+        const data = doc.data();
 
-      // If student was deleted, exclude them from active directory
-      if (data.deleted === true) return;
-      if (data.deletedInYear && yearId && yearId >= data.deletedInYear) return;
-      if (data.active === false) return;
+        // If student was deleted, exclude them from active directory
+        if (data.deleted === true) return;
+        if (data.deletedInYear && yearId && yearId >= data.deletedInYear) return;
+        if (data.active === false) return;
 
-      const rosterEntry = rosterMap.get(doc.id);
-      const studentGrade = rosterEntry?.grade || data.gradesByYear?.[yearId] || "Not Enrolled";
-      const enrolledSubjects = Array.from(studentSubjectsMap.get(doc.id) || []);
-      enrolledSubjects.sort((a, b) => a.localeCompare(b));
+        const rosterEntry = rosterMap.get(doc.id);
+        const studentGrade = rosterEntry?.grade || data.gradesByYear?.[yearId] || "Not Enrolled";
+        const enrolledSubjects = Array.from(studentSubjectsMap.get(doc.id) || []);
+        enrolledSubjects.sort((a, b) => a.localeCompare(b));
 
-      allStudents.push({
-        id: doc.id,
-        name: data.name || "",
-        school: data.school || "",
-        address: data.address || "",
-        guardianName: data.guardianName || "",
-        guardianPhone: data.guardianPhone || "",
-        studentPhone: data.studentPhone || undefined,
-        joinedAt: data.joinedAt || data.createdAt || new Date().toISOString(),
-        admissionFee: {
-          amount: data.admissionFee?.amount ?? 0,
-          status: data.admissionFee?.status ?? "unpaid",
-          method: data.admissionFee?.method || undefined,
-          paidDate: data.admissionFee?.paidDate || undefined,
-          receiptNo: data.admissionFee?.receiptNo || undefined,
-        },
-        gradesByYear: data.gradesByYear || {},
-        grade: studentGrade,
-        enrolledSubjects,
-        active: data.active !== false,
-        createdAt: data.createdAt,
-        updatedAt: data.updatedAt,
+        allStudents!.push({
+          id: doc.id,
+          name: data.name || "",
+          school: data.school || "",
+          address: data.address || "",
+          guardianName: data.guardianName || "",
+          guardianPhone: data.guardianPhone || "",
+          studentPhone: data.studentPhone || undefined,
+          joinedAt: data.joinedAt || data.createdAt || new Date().toISOString(),
+          admissionFee: {
+            amount: data.admissionFee?.amount ?? 0,
+            status: data.admissionFee?.status ?? "unpaid",
+            method: data.admissionFee?.method || undefined,
+            paidDate: data.admissionFee?.paidDate || undefined,
+            receiptNo: data.admissionFee?.receiptNo || undefined,
+          },
+          gradesByYear: data.gradesByYear || {},
+          grade: studentGrade,
+          enrolledSubjects,
+          active: data.active !== false,
+          createdAt: data.createdAt,
+          updatedAt: data.updatedAt,
+        });
       });
-    });
+
+      setServerCache(cacheKey, allStudents, 45 * 1000);
+    }
 
     // 3. Apply search and grade filter
     const filtered = filterStudents(allStudents, search, grade);
@@ -298,6 +306,10 @@ export async function POST(request: NextRequest) {
         enrolledCount++;
       }
     }
+
+    invalidateServerCachePrefix("owner:students");
+    invalidateServerCachePrefix("owner:dashboard");
+    invalidateServerCachePrefix("fees_synced");
 
     const message =
       enrolledCount > 0

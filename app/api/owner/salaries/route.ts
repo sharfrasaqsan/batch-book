@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { formatColomboPattern } from "@/lib/dates";
 import { syncAllSalariesForMonth } from "@/lib/salary-recalc";
+import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
 import type { ClassSalaryRecord, Invoice } from "@/types";
 
 export interface TeacherSalaryGroup {
@@ -39,23 +40,47 @@ export async function GET(request: NextRequest) {
     const yearId = searchParams.get("yearId") || cookieYear || "2026";
     const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
     const month = searchParams.get("month") || currentMonth;
+    const forceSync = searchParams.get("sync") === "true";
 
-    // 1. Sync/recalculate salaries and fetch teachers in parallel
-    const [salaries, teachersSnap] = await Promise.all([
-      syncAllSalariesForMonth(yearId, month),
-      adminDb.collection("teachers").get(),
-    ]);
+    const syncKey = `salaries_synced:${yearId}:${month}`;
+    const recentlySynced = Boolean(getServerCache<boolean>(syncKey));
 
-    // 2. Map teachers to ensure complete names and roster
-    const teachersMap = new Map<string, { name: string; email?: string; phone?: string }>();
-    teachersSnap.forEach((doc) => {
-      const data = doc.data();
-      teachersMap.set(doc.id, {
-        name: data.name || "Teacher",
-        email: data.email,
-        phone: data.phone,
+    // 1. Fetch salaries (sync only if forced or not synced in last 5 min) and cached teachers map
+    const fetchSalaries = async (): Promise<ClassSalaryRecord[]> => {
+      if (forceSync || !recentlySynced) {
+        const synced = await syncAllSalariesForMonth(yearId, month);
+        setServerCache(syncKey, true, 5 * 60 * 1000);
+        return synced;
+      }
+      const salSnap = await adminDb
+        .collection("years")
+        .doc(yearId)
+        .collection("salaries")
+        .where("month", "==", month)
+        .get();
+      return salSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ClassSalaryRecord, "id">) }));
+    };
+
+    const fetchTeachersMap = async () => {
+      const cached = getServerCache<Array<[string, { name: string; email?: string; phone?: string }]>>("teachers:meta");
+      if (cached) return new Map(cached);
+      const teachersSnap = await adminDb.collection("teachers").get();
+      const entries: Array<[string, { name: string; email?: string; phone?: string }]> = [];
+      teachersSnap.forEach((doc) => {
+        const data = doc.data();
+        entries.push([
+          doc.id,
+          { name: data.name || "Teacher", email: data.email, phone: data.phone },
+        ]);
       });
-    });
+      setServerCache("teachers:meta", entries, 5 * 60 * 1000);
+      return new Map(entries);
+    };
+
+    const [salaries, teachersMap] = await Promise.all([
+      fetchSalaries(),
+      fetchTeachersMap(),
+    ]);
 
     // 4. Group salaries by teacher
     const groupsMap = new Map<string, TeacherSalaryGroup>();

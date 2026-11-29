@@ -99,6 +99,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       updates = {
         ...updates,
         status: "paid",
+        paidAmount: beforeData.amount,
         paymentMethod: parsed.data.paymentMethod,
         paidAt,
         receiptNo,
@@ -110,6 +111,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       updates = {
         ...updates,
         status: "unpaid",
+        paidAmount: 0,
+        paymentHistory: [],
         paymentMethod: undefined,
         paidAt: undefined,
         receiptNo: undefined,

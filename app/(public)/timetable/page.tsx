@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getPublicSiteData } from "@/lib/public-data";
 import { PublicTimetableClient } from "@/components/public/PublicTimetableClient";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { college } = await getPublicSiteData();

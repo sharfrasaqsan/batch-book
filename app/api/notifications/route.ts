@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
+import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
 import type { AppNotification } from "@/types";
 
 /**
@@ -13,11 +14,17 @@ export async function GET(request: NextRequest) {
   if (errorResponse) return errorResponse;
 
   const userId = user!.uid;
+  const cacheKey = `notifications:${userId}`;
+  const cached = getServerCache<{ notifications: AppNotification[]; unreadCount: number }>(cacheKey);
+  if (cached) {
+    return NextResponse.json(cached);
+  }
 
   try {
     const notifsSnap = await adminDb
       .collection("notifications")
       .where("userId", "==", userId)
+      .limit(50)
       .get();
 
     const notifications: AppNotification[] = [];
@@ -42,15 +49,12 @@ export async function GET(request: NextRequest) {
 
     notifications.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-    return NextResponse.json({
-      notifications,
-      unreadCount,
-    });
+    const payload = { notifications, unreadCount };
+    setServerCache(cacheKey, payload, 30 * 1000);
+    return NextResponse.json(payload);
   } catch (error: any) {
     console.error("GET /api/notifications error:", error);
-    return NextResponse.json(
-      { error: "Failed to load notifications: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to load notifications.");
+    return NextResponse.json({ error: message }, { status });
   }
 }

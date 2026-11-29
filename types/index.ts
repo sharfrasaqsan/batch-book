@@ -4,6 +4,7 @@ export interface AuthUser {
   uid: string;
   email: string;
   role: UserRole;
+  isTeacher?: boolean;
   teacherId?: string;
   displayName?: string;
 }
@@ -307,11 +308,18 @@ export interface FeeRecord {
   teacherName?: string;
   month: string;
   amount: number;
+  paidAmount?: number;
   teacherShare: number;
   status: FeeStatus;
   paymentMethod?: PaymentMethod;
   paidAt?: string;
   receiptNo?: string;
+  paymentHistory?: Array<{
+    amount: number;
+    method: PaymentMethod;
+    paidAt: string;
+    receiptNo?: string;
+  }>;
   note?: string;
   createdAt?: string;
   updatedAt?: string;

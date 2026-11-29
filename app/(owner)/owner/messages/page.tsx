@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -30,6 +31,7 @@ import type { ContactMessage } from "@/types";
 export default function OwnerMessagesPage() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"all" | "unread" | "read" | "replied">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [toastMessage, setToastMessage] = useState<{
@@ -52,12 +54,15 @@ export default function OwnerMessagesPage() {
   const loadMessages = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await fetch("/api/owner/messages");
-      if (!res.ok) throw new Error("Failed to load contact messages.");
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load contact messages.");
       setMessages(data.messages || []);
     } catch (err: any) {
-      setToastMessage({ text: err.message, variant: "danger" });
+      const msg = err.message || "Failed to load contact messages.";
+      setLoadError(msg);
+      setToastMessage({ text: msg, variant: "danger" });
     } finally {
       setLoading(false);
     }
@@ -271,6 +276,12 @@ export default function OwnerMessagesPage() {
             </Card>
           ))}
         </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load messages"
+          message={loadError}
+          onRetry={loadMessages}
+        />
       ) : filteredMessages.length === 0 ? (
         <EmptyState
           title={

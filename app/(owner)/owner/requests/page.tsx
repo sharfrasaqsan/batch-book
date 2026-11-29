@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -44,6 +45,7 @@ interface CorrectionRequestItem {
 export default function OwnerRequestsPage() {
   const [requests, setRequests] = useState<CorrectionRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"pending" | "resolved">("pending");
   const [toastMessage, setToastMessage] = useState<{
     text: string;
@@ -65,12 +67,15 @@ export default function OwnerRequestsPage() {
   const loadRequests = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await fetch("/api/owner/requests");
-      if (!res.ok) throw new Error("Failed to load correction requests.");
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load correction requests.");
       setRequests(data.requests || []);
     } catch (err: any) {
-      setToastMessage({ text: err.message, variant: "danger" });
+      const msg = err.message || "Failed to load correction requests.";
+      setLoadError(msg);
+      setToastMessage({ text: msg, variant: "danger" });
     } finally {
       setLoading(false);
     }
@@ -177,6 +182,12 @@ export default function OwnerRequestsPage() {
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-28 w-full" />
         </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load requests"
+          message={loadError}
+          onRetry={loadRequests}
+        />
       ) : activeTab === "pending" ? (
         pendingRequests.length === 0 ? (
           <EmptyState

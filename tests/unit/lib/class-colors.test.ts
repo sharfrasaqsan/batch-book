@@ -67,7 +67,7 @@ describe("class-colors utility", () => {
     it("picks completely unused colors sequentially without any duplicates", () => {
       const assignedColors: string[] = [];
 
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < CLASS_COLOR_PALETTE.length; i++) {
         const existing = assignedColors.map((col, idx) => ({
           id: `class-${idx}`,
           color: col,
@@ -77,19 +77,19 @@ describe("class-colors utility", () => {
         assignedColors.push(nextColor);
       }
 
-      // All 12 distinct palette colors should be used with 0 duplicates
-      expect(new Set(assignedColors).size).toBe(12);
-      expect(assignedColors).toHaveLength(12);
+      // All 24 distinct palette colors should be used with 0 duplicates
+      expect(new Set(assignedColors).size).toBe(24);
+      expect(assignedColors).toHaveLength(24);
     });
 
-    it("gracefully picks least frequently used color when all 12 colors are exhausted", () => {
-      // Create 12 classes using all 12 palette colors
+    it("gracefully picks least frequently used color when all 24 colors are exhausted", () => {
+      // Create 24 classes using all 24 palette colors
       const existing = CLASS_COLOR_PALETTE.map((c, idx) => ({
         id: `class-${idx}`,
         color: c.id,
       }));
 
-      // Add a 13th class
+      // Add a 25th class
       const nextColor = getAvailableClassColor(existing);
       expect(CLASS_COLOR_PALETTE.some((c) => c.id === nextColor)).toBe(true);
     });

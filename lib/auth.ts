@@ -99,8 +99,16 @@ const sessionCache = new Map<string, CachedSession>();
 const SESSION_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
 
 // In-memory cache for Firestore fallback role queries
-const roleCache = new Map<string, { role: UserRole; expiresAt: number }>();
+const roleCache = new Map<string, { role: UserRole; isTeacher?: boolean; expiresAt: number }>();
 const ROLE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+export function invalidateRoleCache(uid?: string) {
+  if (uid) {
+    roleCache.delete(uid);
+  } else {
+    roleCache.clear();
+  }
+}
 
 export function invalidateSessionCache(cookieValue?: string) {
   if (cookieValue) {
@@ -173,36 +181,46 @@ export async function verifyApiAuth(
     };
   }
 
-  // Read role from verified Firebase claims or Firestore with caching
+  // Read role and isTeacher capability from verified Firebase claims or Firestore with caching
+  const uid = decoded.uid || decoded.sub;
   let role: UserRole | null = null;
+  let isTeacherFlag = false;
+
   if (decoded.role === "owner" || decoded.role === "teacher") {
     role = decoded.role as UserRole;
-  } else {
-    // Check role cache first
-    const uid = decoded.uid || decoded.sub;
-    const now = Date.now();
-    if (uid && roleCache.has(uid) && roleCache.get(uid)!.expiresAt > now) {
-      role = roleCache.get(uid)!.role;
-    } else if (uid) {
-      const userDoc = await adminDb.collection("users").doc(uid).get();
-      if (userDoc.exists) {
-        const docRole = userDoc.data()?.role;
+    isTeacherFlag = role === "teacher" || decoded.isTeacher === true;
+  }
+
+  const now = Date.now();
+  const cachedRole = uid ? roleCache.get(uid) : undefined;
+  if (cachedRole && cachedRole.expiresAt > now) {
+    if (!role) role = cachedRole.role;
+    if (role === "owner" && cachedRole.isTeacher !== undefined) {
+      isTeacherFlag = cachedRole.isTeacher;
+    }
+  } else if (uid && (!role || (role === "owner" && decoded.isTeacher === undefined))) {
+    const userDoc = await adminDb.collection("users").doc(uid).get();
+    if (userDoc.exists) {
+      const data = userDoc.data();
+      const docRole = data?.role;
+      if (docRole === "owner" || docRole === "teacher") {
+        role = docRole;
+        isTeacherFlag = role === "teacher" || data?.isTeacher === true;
+        roleCache.set(uid, { role: docRole, isTeacher: isTeacherFlag, expiresAt: now + ROLE_CACHE_TTL_MS });
+      }
+    } else if (!role) {
+      // Fallback: check by uid or email field in case doc ID was auto-generated
+      let snap = await adminDb.collection("users").where("uid", "==", uid).limit(1).get();
+      if (snap.empty && decoded.email) {
+        snap = await adminDb.collection("users").where("email", "==", decoded.email).limit(1).get();
+      }
+      if (!snap.empty) {
+        const data = snap.docs[0].data();
+        const docRole = data?.role;
         if (docRole === "owner" || docRole === "teacher") {
           role = docRole;
-          roleCache.set(uid, { role: docRole, expiresAt: now + ROLE_CACHE_TTL_MS });
-        }
-      } else {
-        // Fallback: check by uid or email field in case doc ID was auto-generated
-        let snap = await adminDb.collection("users").where("uid", "==", uid).limit(1).get();
-        if (snap.empty && decoded.email) {
-          snap = await adminDb.collection("users").where("email", "==", decoded.email).limit(1).get();
-        }
-        if (!snap.empty) {
-          const docRole = snap.docs[0].data()?.role;
-          if (docRole === "owner" || docRole === "teacher") {
-            role = docRole;
-            roleCache.set(uid, { role: docRole, expiresAt: now + ROLE_CACHE_TTL_MS });
-          }
+          isTeacherFlag = role === "teacher" || data?.isTeacher === true;
+          roleCache.set(uid, { role: docRole, isTeacher: isTeacherFlag, expiresAt: now + ROLE_CACHE_TTL_MS });
         }
       }
     }
@@ -219,13 +237,19 @@ export async function verifyApiAuth(
   }
 
   const user: AuthUser = {
-    uid: decoded.uid || decoded.sub || "",
+    uid: uid || "",
     email: decoded.email || "",
     role,
+    isTeacher: isTeacherFlag,
     displayName: decoded.name || undefined,
   };
 
-  if (allowedRoles && !allowedRoles.includes(role)) {
+  const isAuthorized =
+    !allowedRoles ||
+    allowedRoles.includes(role) ||
+    (role === "owner" && isTeacherFlag && allowedRoles.includes("teacher"));
+
+  if (!isAuthorized) {
     return {
       user: null,
       errorResponse: NextResponse.json(

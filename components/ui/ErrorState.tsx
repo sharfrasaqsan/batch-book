@@ -1,0 +1,48 @@
+import React from "react";
+import { AlertTriangle, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+
+export interface ErrorStateProps {
+  title?: string;
+  message?: string;
+  onRetry?: () => void;
+  retryLabel?: string;
+  className?: string;
+}
+
+export function ErrorState({
+  title = "Unable to load data",
+  message = "The server is temporarily busy. Please wait a moment and try again.",
+  onRetry,
+  retryLabel = "Try Again",
+  className = "",
+}: ErrorStateProps) {
+  return (
+    <div
+      role="alert"
+      className={`flex flex-col items-center justify-center text-center py-10 px-6 bg-[#FFF8F6] border border-[#F5C7C3] rounded-[8px] ${className}`}
+    >
+      <div className="w-12 h-12 rounded-full bg-[#FBE9E7] text-[#A32A2A] flex items-center justify-center mb-3">
+        <AlertTriangle className="w-6 h-6" strokeWidth={1.75} />
+      </div>
+      <h3 className="font-serif text-base font-semibold text-[#1C1F23] mb-1">
+        {title}
+      </h3>
+      <p className="text-xs text-[#5F6670] max-w-sm leading-relaxed mb-4">
+        {message}
+      </p>
+      {onRetry && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={onRetry}
+          className="h-9 px-4 text-xs inline-flex items-center gap-1.5"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>{retryLabel}</span>
+        </Button>
+      )}
+    </div>
+  );
+}

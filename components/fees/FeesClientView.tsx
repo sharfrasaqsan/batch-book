@@ -21,6 +21,7 @@ import {
   Download,
   AlertTriangle,
   UserCheck,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -29,24 +30,30 @@ import { Card } from "@/components/ui/Card";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { MoneyText } from "@/components/ui/MoneyText";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Pagination } from "@/components/ui/Pagination";
 import { ClassBadge } from "@/components/ui/ClassBadge";
-import { formatLKR } from "@/lib/money";
+import { formatLKR, splitPaymentProportionally } from "@/lib/money";
 import type { FeeRecord, Student, PaymentMethod, AdmissionFeeStatus } from "@/types";
 
 interface FeesClientViewProps {
   initialYearId: string;
 }
 
+const pastMonthSummaryCache = new Map<
+  string,
+  { month: string; label: string; collected: number; expected: number; pct: number }
+>();
+
 export function FeesClientView({ initialYearId }: FeesClientViewProps) {
   // Navigation Tabs
-  // "grouped": Unpaid grouped by student for selected month
-  // "pending": Unpaid for selected month & earlier (arrears) with tap-to-call
-  // "all": Flat list of all monthly fee records (paid & unpaid)
+  // "grouped": Fee Desk (1 row per student — Unpaid / Paid / All)
+  // "classes": Class Summary (Paid / Unpaid counts & amounts per class)
+  // "pending": Arrears & Calls (Unpaid for selected month & earlier)
   // "admission": Admission fees management
-  const [activeTab, setActiveTab] = useState<"grouped" | "pending" | "all" | "admission">("grouped");
+  const [activeTab, setActiveTab] = useState<"grouped" | "classes" | "pending" | "admission">("grouped");
 
   // Selected Month (YYYY-MM)
   const currentMonthStr = () => {
@@ -61,10 +68,14 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedClass, setSelectedClass] = useState<string>("all");
   const [selectedGrade, setSelectedGrade] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "unpaid" | "paid">("unpaid");
 
   // Data states
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [monthlyError, setMonthlyError] = useState<string | null>(null);
+  const [pendingError, setPendingError] = useState<string | null>(null);
+  const [admissionError, setAdmissionError] = useState<string | null>(null);
   const [fees, setFees] = useState<FeeRecord[]>([]);
   const [classesList, setClassesList] = useState<Array<{ id: string; name: string; grade: string }>>([]);
   const [gradesList, setGradesList] = useState<string[]>([]);
@@ -77,6 +88,15 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
     unpaidCount: 0,
     totalCount: 0,
   });
+  const [pastMonthsSummary, setPastMonthsSummary] = useState<
+    Array<{
+      month: string;
+      label: string;
+      collected: number;
+      expected: number;
+      pct: number;
+    }>
+  >([]);
 
   // Pending view state
   const [pendingData, setPendingData] = useState<{
@@ -116,6 +136,10 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
   // Payment form states inside sheet / modal
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>("cash");
   const [selectedPaymentDate, setSelectedPaymentDate] = useState<string>("");
+  const [selectedFeeIds, setSelectedFeeIds] = useState<Set<string>>(new Set());
+  const [isPartialMode, setIsPartialMode] = useState<boolean>(false);
+  const [payAmounts, setPayAmounts] = useState<Record<string, string>>({});
+  const [customTotalInput, setCustomTotalInput] = useState<string>("");
   const [submittingAction, setSubmittingAction] = useState<boolean>(false);
 
   // Edit Mid-Month Joiner Fee Modal
@@ -136,9 +160,6 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
   const [submittingAdmission, setSubmittingAdmission] = useState<boolean>(false);
 
   // Pagination states
-  const [feesPage, setFeesPage] = useState<number>(1);
-  const [feesPageSize, setFeesPageSize] = useState<number>(15);
-
   const [groupedPage, setGroupedPage] = useState<number>(1);
   const [groupedPageSize, setGroupedPageSize] = useState<number>(12);
 
@@ -147,10 +168,9 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
 
   // Reset pages when filters change
   useEffect(() => {
-    setFeesPage(1);
     setGroupedPage(1);
     setAdmissionPage(1);
-  }, [searchQuery, selectedClass, selectedGrade, selectedMonth]);
+  }, [searchQuery, selectedClass, selectedGrade, statusFilter, selectedMonth]);
 
   // Printable Receipt Modal
   const [receiptModalNumber, setReceiptModalNumber] = useState<string | null>(null);
@@ -198,11 +218,13 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
   const fetchMonthlyFees = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
+    setMonthlyError(null);
 
     try {
       const q = new URLSearchParams({
         yearId: initialYearId,
         month: selectedMonth,
+        ...(isRefresh ? { sync: "true" } : {}),
       });
 
       const res = await fetch(`/api/owner/fees?${q.toString()}`);
@@ -217,7 +239,9 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       if (data.classes) setClassesList(data.classes);
       if (data.grades) setGradesList(data.grades);
     } catch (e: any) {
-      showToast(e.message || "Failed to load monthly fees.", "error");
+      const msg = e.message || "Failed to load monthly fees.";
+      setMonthlyError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -227,6 +251,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
   // 2. Fetch pending arrears (selected month and earlier)
   const fetchPendingData = useCallback(async () => {
     setLoadingPending(true);
+    setPendingError(null);
     try {
       const q = new URLSearchParams({
         yearId: initialYearId,
@@ -240,7 +265,9 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       const data = await res.json();
       setPendingData(data);
     } catch (e: any) {
-      showToast(e.message || "Failed to load pending arrears.", "error");
+      const msg = e.message || "Failed to load pending arrears.";
+      setPendingError(msg);
+      showToast(msg, "error");
     } finally {
       setLoadingPending(false);
     }
@@ -249,6 +276,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
   // 3. Fetch admission fees
   const fetchAdmissionFees = useCallback(async () => {
     setLoading(true);
+    setAdmissionError(null);
     try {
       const q = new URLSearchParams({
         yearId: initialYearId,
@@ -262,14 +290,16 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       setAdmissionStudents(data.students || []);
       setAdmissionSummary(data.summary || {});
     } catch (e: any) {
-      showToast(e.message || "Failed to load admission fees.", "error");
+      const msg = e.message || "Failed to load admission fees.";
+      setAdmissionError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
   }, [initialYearId]);
 
   useEffect(() => {
-    if (activeTab === "grouped" || activeTab === "all") {
+    if (activeTab === "grouped" || activeTab === "classes") {
       fetchMonthlyFees();
     } else if (activeTab === "pending") {
       fetchPendingData();
@@ -278,8 +308,66 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
     }
   }, [activeTab, fetchMonthlyFees, fetchPendingData, fetchAdmissionFees]);
 
-  // Group unpaid fees by student for the current month
-  const groupedUnpaidStudents = useMemo(() => {
+  // Fetch compact summary for the past 2 months relative to selectedMonth
+  useEffect(() => {
+    let cancelled = false;
+    const offsetMonth = (ym: string, delta: number) => {
+      const [yStr, mStr] = ym.split("-");
+      const d = new Date(parseInt(yStr, 10), parseInt(mStr, 10) - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    };
+    const shortLabel = (ym: string) => {
+      const [yStr, mStr] = ym.split("-");
+      const d = new Date(parseInt(yStr, 10), parseInt(mStr, 10) - 1, 1);
+      return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+    };
+
+    const m2 = offsetMonth(selectedMonth, -2);
+    const m1 = offsetMonth(selectedMonth, -1);
+
+    async function loadPastTwo() {
+      try {
+        const items: Array<{
+          month: string;
+          label: string;
+          collected: number;
+          expected: number;
+          pct: number;
+        }> = [];
+        for (const m of [m2, m1]) {
+          const cacheKey = `${initialYearId}_${m}`;
+          const cached = pastMonthSummaryCache.get(cacheKey);
+          if (cached) {
+            items.push(cached);
+            continue;
+          }
+          const res = await fetch(
+            `/api/owner/fees?yearId=${encodeURIComponent(initialYearId)}&month=${m}&summaryOnly=true`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const sum = data.summary || {};
+            const collected = sum.totalCollected || 0;
+            const expected = sum.totalExpected || 0;
+            const pct = expected > 0 ? Math.round((collected / expected) * 100) : 0;
+            const entry = { month: m, label: shortLabel(m), collected, expected, pct };
+            pastMonthSummaryCache.set(cacheKey, entry);
+            items.push(entry);
+          }
+        }
+        if (!cancelled) setPastMonthsSummary(items);
+      } catch {
+        // non-fatal
+      }
+    }
+    loadPastTwo();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialYearId, selectedMonth]);
+
+  // Group fees by student for Fee Desk (supports Unpaid / Paid / All)
+  const groupedStudents = useMemo(() => {
     const map = new Map<
       string,
       {
@@ -288,22 +376,24 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
         grade?: string;
         school?: string;
         fees: FeeRecord[];
-        totalUnpaidAmount: number;
+        totalDue: number;
+        totalPaid: number;
+        unpaidCount: number;
+        paidCount: number;
       }
     >();
 
     const q = searchQuery.trim().toLowerCase();
 
     for (const f of fees) {
-      if (f.status !== "unpaid") continue;
-
       if (selectedClass !== "all" && f.classId !== selectedClass) continue;
       if (selectedGrade !== "all" && f.grade !== selectedGrade) continue;
 
       if (q) {
         const matchName = (f.studentName || "").toLowerCase().includes(q);
         const matchClass = (f.className || "").toLowerCase().includes(q);
-        if (!matchName && !matchClass) continue;
+        const matchReceipt = (f.receiptNo || "").toLowerCase().includes(q);
+        if (!matchName && !matchClass && !matchReceipt) continue;
       }
 
       if (!map.has(f.studentId)) {
@@ -313,19 +403,102 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
           grade: f.grade,
           school: (f as any).school,
           fees: [],
-          totalUnpaidAmount: 0,
+          totalDue: 0,
+          totalPaid: 0,
+          unpaidCount: 0,
+          paidCount: 0,
         });
       }
 
       const entry = map.get(f.studentId)!;
+      const paid = f.status === "paid" ? f.amount || 0 : Math.min(f.amount || 0, f.paidAmount || 0);
+      const remaining = Math.max(0, (f.amount || 0) - paid);
       entry.fees.push(f);
-      entry.totalUnpaidAmount += f.amount || 0;
+      entry.totalPaid += paid;
+      entry.totalDue += remaining;
+      if (f.status === "paid") entry.paidCount++;
+      else entry.unpaidCount++;
     }
 
-    return Array.from(map.values()).sort((a, b) =>
-      a.studentName.localeCompare(b.studentName)
-    );
-  }, [fees, searchQuery, selectedClass, selectedGrade]);
+    return Array.from(map.values())
+      .filter((s) => {
+        if (statusFilter === "unpaid") return s.unpaidCount > 0;
+        if (statusFilter === "paid") return s.unpaidCount === 0 && s.paidCount > 0;
+        return true;
+      })
+      .sort((a, b) => a.studentName.localeCompare(b.studentName));
+  }, [fees, searchQuery, selectedClass, selectedGrade, statusFilter]);
+
+  // Class-by-class Paid/Unpaid Summary for the selected month
+  const classSummaryRows = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        classId: string;
+        className: string;
+        grade: string;
+        totalStudents: number;
+        paidCount: number;
+        partialCount: number;
+        unpaidCount: number;
+        collectedAmount: number;
+        pendingAmount: number;
+        expectedAmount: number;
+      }
+    >();
+
+    for (const f of fees) {
+      if (selectedGrade !== "all" && f.grade !== selectedGrade) continue;
+
+      if (!map.has(f.classId)) {
+        map.set(f.classId, {
+          classId: f.classId,
+          className: f.className || "Class",
+          grade: f.grade || "",
+          totalStudents: 0,
+          paidCount: 0,
+          partialCount: 0,
+          unpaidCount: 0,
+          collectedAmount: 0,
+          pendingAmount: 0,
+          expectedAmount: 0,
+        });
+      }
+
+      const row = map.get(f.classId)!;
+      const amt = f.amount || 0;
+      const paid = f.status === "paid" ? amt : Math.min(amt, f.paidAmount || 0);
+      const rem = Math.max(0, amt - paid);
+
+      row.totalStudents++;
+      row.expectedAmount += amt;
+      row.collectedAmount += paid;
+      row.pendingAmount += rem;
+
+      if (f.status === "paid") {
+        row.paidCount++;
+      } else {
+        row.unpaidCount++;
+        if (paid > 0) row.partialCount++;
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.className.localeCompare(b.className));
+  }, [fees, selectedGrade]);
+
+  // Filtered admission students
+  const filteredAdmissionStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return admissionStudents.filter((s) => {
+      if (selectedGrade !== "all" && s.grade !== selectedGrade) return false;
+      if (q) {
+        const matchName = (s.name || "").toLowerCase().includes(q);
+        const matchGuardian = (s.guardianName || "").toLowerCase().includes(q);
+        if (!matchName && !matchGuardian) return false;
+      }
+      return true;
+    });
+  }, [admissionStudents, searchQuery, selectedGrade]);
 
   // Tap a student card to open BottomSheet
   const handleOpenStudentSheet = (studentGroup: {
@@ -336,14 +509,127 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
   }) => {
     // find all fees for this student in the month (including paid ones if any)
     const studentMonthFees = fees.filter((f) => f.studentId === studentGroup.studentId);
+    const unpaidSet = new Set<string>();
+    const initialAmounts: Record<string, string> = {};
+    let totalRem = 0;
+
+    for (const f of studentMonthFees) {
+      if (f.status !== "paid") {
+        const rem = Math.max(0, (f.amount || 0) - (f.paidAmount || 0));
+        if (rem > 0) {
+          unpaidSet.add(f.id);
+          initialAmounts[f.id] = String(rem);
+          totalRem += rem;
+        }
+      }
+    }
+
     setSelectedStudentSheet({
       studentId: studentGroup.studentId,
       studentName: studentGroup.studentName,
       grade: studentGroup.grade,
       fees: studentMonthFees,
     });
+    setSelectedFeeIds(unpaidSet);
+    setIsPartialMode(false);
+    setPayAmounts(initialAmounts);
+    setCustomTotalInput(totalRem > 0 ? String(totalRem) : "");
     setSelectedPaymentMethod("cash");
     setSelectedPaymentDate(new Date().toISOString().slice(0, 10));
+  };
+
+  const handleToggleFeeCheck = (fee: FeeRecord) => {
+    const rem = Math.max(0, (fee.amount || 0) - (fee.paidAmount || 0));
+    setSelectedFeeIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(fee.id)) {
+        next.delete(fee.id);
+        setPayAmounts((pa) => ({ ...pa, [fee.id]: "0" }));
+      } else {
+        next.add(fee.id);
+        setPayAmounts((pa) => ({ ...pa, [fee.id]: String(rem) }));
+      }
+      return next;
+    });
+  };
+
+  const handleApplySplitEqually = () => {
+    if (!selectedStudentSheet) return;
+    const totalNum = parseFloat(customTotalInput);
+    if (isNaN(totalNum) || totalNum <= 0) {
+      showToast("Enter a valid positive amount to split.", "error");
+      return;
+    }
+
+    const checkedUnpaid = selectedStudentSheet.fees
+      .filter((f) => f.status !== "paid" && selectedFeeIds.has(f.id))
+      .map((f) => ({
+        id: f.id,
+        remaining: Math.max(0, (f.amount || 0) - (f.paidAmount || 0)),
+      }))
+      .filter((i) => i.remaining > 0);
+
+    if (checkedUnpaid.length === 0) {
+      showToast("Select at least one unpaid class first.", "error");
+      return;
+    }
+
+    const allocated = splitPaymentProportionally(checkedUnpaid, totalNum);
+    setPayAmounts((prev) => {
+      const next = { ...prev };
+      for (const [fid, amt] of Object.entries(allocated)) {
+        next[fid] = String(amt);
+      }
+      return next;
+    });
+  };
+
+  const handleCollectSelectedOrSplit = async () => {
+    if (!selectedStudentSheet) return;
+    const items: Array<{ feeId: string; amount: number }> = [];
+
+    for (const f of selectedStudentSheet.fees) {
+      if (f.status === "paid" || !selectedFeeIds.has(f.id)) continue;
+      const rem = Math.max(0, (f.amount || 0) - (f.paidAmount || 0));
+      const amt = Math.round(parseFloat(payAmounts[f.id] || "0"));
+      if (!isNaN(amt) && amt > 0) {
+        items.push({ feeId: f.id, amount: Math.min(rem, amt) });
+      }
+    }
+
+    if (items.length === 0) {
+      showToast("Select at least one class with a payment amount above LKR 0.", "error");
+      return;
+    }
+
+    setSubmittingAction(true);
+    try {
+      const res = await fetch(`/api/owner/fees/collect-split?yearId=${initialYearId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items,
+          paymentMethod: selectedPaymentMethod,
+          paidAt: selectedPaymentDate
+            ? new Date(selectedPaymentDate).toISOString()
+            : new Date().toISOString(),
+        }),
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Failed to record payment.");
+
+      const totalPaidNow = items.reduce((acc, i) => acc + i.amount, 0);
+      showToast(
+        `Recorded ${formatLKR(totalPaidNow)} across ${items.length} class(es).`,
+        "success"
+      );
+      await fetchMonthlyFees(true);
+      setSelectedStudentSheet(null);
+    } catch (e: any) {
+      showToast(e.message || "Failed to record payment.", "error");
+    } finally {
+      setSubmittingAction(false);
+    }
   };
 
   // Mark a single class fee paid
@@ -378,43 +664,6 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       }
     } catch (e: any) {
       showToast(e.message || "Failed to record payment.", "error");
-    } finally {
-      setSubmittingAction(false);
-    }
-  };
-
-  // Mark All Paid for One Student
-  const handleMarkAllPaidForStudent = async () => {
-    if (!selectedStudentSheet) return;
-    const unpaidFeeIds = selectedStudentSheet.fees
-      .filter((f) => f.status === "unpaid")
-      .map((f) => f.id);
-
-    if (unpaidFeeIds.length === 0) {
-      showToast("All class fees are already paid for this student.", "error");
-      return;
-    }
-
-    setSubmittingAction(true);
-    try {
-      const res = await fetch(`/api/owner/fees/batch-mark-paid?yearId=${initialYearId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          feeIds: unpaidFeeIds,
-          paymentMethod: selectedPaymentMethod,
-          paidAt: selectedPaymentDate ? new Date(selectedPaymentDate).toISOString() : new Date().toISOString(),
-        }),
-      });
-
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error || "Batch payment failed.");
-
-      showToast(`Marked ${result.updatedCount} class fee(s) as paid!`, "success");
-      await fetchMonthlyFees(true);
-      setSelectedStudentSheet(null);
-    } catch (e: any) {
-      showToast(e.message || "Failed to mark all paid.", "error");
     } finally {
       setSubmittingAction(false);
     }
@@ -643,12 +892,48 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
           </Button>
         </div>
 
+        {/* Past 2 Months Short Summary */}
+        {pastMonthsSummary.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="text-[#5F6670] font-medium hidden lg:inline">Past 2 months:</span>
+            {pastMonthsSummary.map((pm) => (
+              <button
+                key={pm.month}
+                type="button"
+                onClick={() => setSelectedMonth(pm.month)}
+                title={`View ${pm.label}`}
+                className="px-2.5 py-1 rounded-md bg-[#FAF9F6] hover:bg-[#E6F0EC]/60 border border-[#E4E1DA] flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span className="font-semibold text-[#1C1F23]">{pm.label}:</span>
+                <span className="font-semibold text-[#1F5C4D] tabular-nums">
+                  {formatLKR(pm.collected)}
+                </span>
+                <span className="text-[#5F6670] tabular-nums">
+                  / {formatLKR(pm.expected)}
+                </span>
+                <span
+                  className={`px-1.5 py-0.2 rounded-full font-semibold tabular-nums ${
+                    pm.pct >= 80
+                      ? "bg-[#E6F0EC] text-[#1F5C4D]"
+                      : pm.pct > 0
+                      ? "bg-[#FFF8E1] text-[#9A5B00]"
+                      : "bg-[#F0EFEB] text-[#5F6670]"
+                  }`}
+                >
+                  {pm.pct}%
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="flex items-center space-x-2">
           <Button
             variant="secondary"
             size="sm"
             onClick={() => fetchMonthlyFees(true)}
             disabled={refreshing}
+            title="Re-check enrollments & refresh fee records for this month"
             className="text-xs h-9 flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
@@ -657,93 +942,129 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
         </div>
       </div>
 
-      {/* Financial Summary: Total Collected & Total Pending */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="p-3 border-[#C2DDD4] bg-[#E6F0EC]/30">
-          <div className="text-xs text-[#1F5C4D] font-medium">Total Collected</div>
-          <div className="text-lg font-bold text-[#1F5C4D] mt-1">
-            {formatLKR(monthlySummary.totalCollected)}
+      {/* Financial Summary: 3 Clean Key Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Card
+          onClick={() => {
+            setStatusFilter("paid");
+            setActiveTab("grouped");
+          }}
+          className="p-3.5 border-[#C2DDD4] bg-[#E6F0EC]/30 cursor-pointer hover:border-[#1F5C4D] transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-[#1F5C4D] font-semibold">Collected</span>
+            <span className="text-[11px] font-medium text-[#1F5C4D] bg-white/80 px-2 py-0.5 rounded-full border border-[#C2DDD4]">
+              {monthlySummary.paidCount} paid
+            </span>
           </div>
-          <div className="text-[11px] text-[#1F5C4D] mt-0.5">
-            {monthlySummary.paidCount} paid in {formatMonthTitle(selectedMonth)}
-          </div>
+          {loading ? (
+            <Skeleton className="h-6 w-28 mt-1.5" />
+          ) : (
+            <div className="text-xl font-bold text-[#1F5C4D] mt-1 tabular-nums">
+              {formatLKR(monthlySummary.totalCollected)}
+            </div>
+          )}
         </Card>
 
-        <Card className="p-3 border-[#F5C7C3] bg-[#FBE9E7]/30">
-          <div className="text-xs text-[#A32A2A] font-medium">Total Pending</div>
-          <div className="text-lg font-bold text-[#A32A2A] mt-1">
-            {formatLKR(monthlySummary.totalUnpaid)}
+        <Card
+          onClick={() => {
+            setStatusFilter("unpaid");
+            setActiveTab("grouped");
+          }}
+          className="p-3.5 border-[#F5C7C3] bg-[#FBE9E7]/30 cursor-pointer hover:border-[#A32A2A] transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-[#A32A2A] font-semibold">Pending</span>
+            <span className="text-[11px] font-medium text-[#A32A2A] bg-white/80 px-2 py-0.5 rounded-full border border-[#F5C7C3]">
+              {monthlySummary.unpaidCount} unpaid
+            </span>
           </div>
-          <div className="text-[11px] text-[#A32A2A] mt-0.5">
-            {monthlySummary.unpaidCount} unpaid in {formatMonthTitle(selectedMonth)}
-          </div>
+          {loading ? (
+            <Skeleton className="h-6 w-28 mt-1.5" />
+          ) : (
+            <div className="text-xl font-bold text-[#A32A2A] mt-1 tabular-nums">
+              {formatLKR(monthlySummary.totalUnpaid)}
+            </div>
+          )}
         </Card>
 
-        <Card className="p-3 border-[#E4E1DA] bg-white">
-          <div className="text-xs text-[#5F6670] font-medium">Total Expected</div>
-          <div className="text-lg font-bold text-[#1C1F23] mt-1">
-            {formatLKR(monthlySummary.totalExpected)}
+        <Card
+          onClick={() => setActiveTab("classes")}
+          className="p-3.5 border-[#E4E1DA] bg-white cursor-pointer hover:border-[#1F5C4D] transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-[#5F6670] font-semibold">Expected Total</span>
+            <span className="text-[11px] font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2 py-0.5 rounded-full">
+              {monthlySummary.totalExpected > 0
+                ? `${Math.round((monthlySummary.totalCollected / monthlySummary.totalExpected) * 100)}%`
+                : "0%"}{" "}
+              collected
+            </span>
           </div>
+          {loading ? (
+            <Skeleton className="h-6 w-28 mt-1.5" />
+          ) : (
+            <div className="text-xl font-bold text-[#1C1F23] mt-1 tabular-nums">
+              {formatLKR(monthlySummary.totalExpected)}
+            </div>
+          )}
           <div className="text-[11px] text-[#5F6670] mt-0.5">
-            {monthlySummary.totalCount} active student fees
+            {monthlySummary.totalCount} records • Teacher share: {formatLKR(monthlySummary.totalTeacherShare)}
           </div>
-        </Card>
-
-        <Card className="p-3 border-[#E4E1DA] bg-white">
-          <div className="text-xs text-[#5F6670] font-medium">Teacher Share Accrued</div>
-          <div className="text-lg font-bold text-[#1C1F23] mt-1">
-            {formatLKR(monthlySummary.totalTeacherShare)}
-          </div>
-          <div className="text-[11px] text-[#5F6670] mt-0.5">Based on enrolled students</div>
         </Card>
       </div>
 
-      {/* Main Feature Tabs */}
+      {/* 4 Distinct, Easy-to-Understand Tabs */}
       <div className="flex border-b border-[#E4E1DA] space-x-1 overflow-x-auto text-xs font-medium">
         <button
           onClick={() => setActiveTab("grouped")}
-          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "grouped"
               ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
               : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
           }`}
         >
           <CreditCard className="w-4 h-4" />
-          Unpaid by Student
-          {groupedUnpaidStudents.length > 0 && (
+          Fee Desk
+          {monthlySummary.unpaidCount > 0 && (
             <span className="text-[10px] font-bold bg-[#FBE9E7] text-[#A32A2A] px-1.5 py-0.2 rounded-full border border-[#F5C7C3]">
-              {groupedUnpaidStudents.length}
+              {monthlySummary.unpaidCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab("classes")}
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            activeTab === "classes"
+              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
+              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+          }`}
+        >
+          <BarChart3 className="w-4 h-4" />
+          By Class Summary
+          {classSummaryRows.length > 0 && (
+            <span className="text-[10px] font-semibold bg-[#FAF9F6] text-[#5F6670] px-1.5 py-0.2 rounded-full border border-[#E4E1DA]">
+              {classSummaryRows.length}
             </span>
           )}
         </button>
 
         <button
           onClick={() => setActiveTab("pending")}
-          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "pending"
               ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
               : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
           }`}
         >
           <AlertTriangle className="w-4 h-4 text-[#9A5B00]" />
-          Pending Arrears ({formatMonthTitle(selectedMonth)} & Earlier)
-        </button>
-
-        <button
-          onClick={() => setActiveTab("all")}
-          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === "all"
-              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
-              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          All Monthly Records ({fees.length})
+          Arrears &amp; Calls
         </button>
 
         <button
           onClick={() => setActiveTab("admission")}
-          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "admission"
               ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
               : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
@@ -760,37 +1081,47 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       </div>
 
       {/* Search & Filter Bar */}
-      {(activeTab === "grouped" || activeTab === "all") && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#5F6670] absolute left-3 top-3" />
-            <Input
-              placeholder="Search student or class..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="text-xs h-9 pl-8"
-            />
-          </div>
+      {(activeTab === "grouped" || activeTab === "classes" || activeTab === "admission") && (
+        <div className="flex flex-col sm:flex-row gap-2">
+          {activeTab !== "classes" && (
+            <div className="relative flex-1">
+              <Search className="w-3.5 h-3.5 text-[#5F6670] absolute left-3 top-3" />
+              <Input
+                placeholder="Search student, class, or receipt no..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="text-xs h-9 pl-8"
+              />
+            </div>
+          )}
 
-          <div>
-            <Select
-              value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
-              className="text-xs h-9"
-            >
-              <option value="all">All Classes</option>
-              {classesList.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          </div>
+          {activeTab === "grouped" && (
+            <div className="sm:w-36">
+              <Select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as "all" | "unpaid" | "paid")}
+                className="text-xs h-9"
+              >
+                <option value="unpaid">Unpaid Only</option>
+                <option value="paid">Paid Only</option>
+                <option value="all">All Students</option>
+              </Select>
+            </div>
+          )}
 
-          <div>
+          <div className="sm:w-40">
             <Select
               value={selectedGrade}
-              onChange={(e) => setSelectedGrade(e.target.value)}
+              onChange={(e) => {
+                const nextGrade = e.target.value;
+                setSelectedGrade(nextGrade);
+                if (nextGrade !== "all" && selectedClass !== "all") {
+                  const cls = classesList.find((c) => c.id === selectedClass);
+                  if (cls && cls.grade !== nextGrade) {
+                    setSelectedClass("all");
+                  }
+                }
+              }}
               className="text-xs h-9"
             >
               <option value="all">All Grades</option>
@@ -801,18 +1132,48 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               ))}
             </Select>
           </div>
+
+          {activeTab === "grouped" && (
+            <div className="sm:w-48">
+              <Select
+                value={selectedClass}
+                onChange={(e) => {
+                  const nextClassId = e.target.value;
+                  setSelectedClass(nextClassId);
+                  if (nextClassId !== "all") {
+                    const cls = classesList.find((c) => c.id === nextClassId);
+                    if (cls?.grade) {
+                      setSelectedGrade(cls.grade);
+                    }
+                  }
+                }}
+                className="text-xs h-9"
+              >
+                <option value="all">
+                  {selectedGrade === "all" ? "All Classes" : `All ${selectedGrade} Classes`}
+                </option>
+                {classesList
+                  .filter((c) => selectedGrade === "all" || c.grade === selectedGrade)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </Select>
+            </div>
+          )}
         </div>
       )}
 
-      {/* VIEW 1: UNPAID GROUPED BY STUDENT (Mandated in Prompt) */}
+      {/* VIEW 1: FEE DESK (1 Row per Student — Unpaid / Paid / All) */}
       {activeTab === "grouped" && (
         <div className="space-y-3">
           <div className="flex items-center justify-between text-xs text-[#5F6670] px-1">
             <span>
-              Tap a student to view classes, mark individual class paid, or <strong>Mark All Paid</strong>.
+              Click <strong>Collect</strong> on any student to record full, class-selected, or split payment.
             </span>
-            <span className="font-semibold text-[#A32A2A]">
-              {groupedUnpaidStudents.length} student{groupedUnpaidStudents.length === 1 ? "" : "s"} unpaid
+            <span className="font-semibold text-[#1C1F23]">
+              {groupedStudents.length} student{groupedStudents.length === 1 ? "" : "s"} shown
             </span>
           </div>
 
@@ -822,77 +1183,353 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               <Skeleton className="h-20 w-full rounded-md" />
               <Skeleton className="h-20 w-full rounded-md" />
             </div>
-          ) : groupedUnpaidStudents.length === 0 ? (
+          ) : monthlyError ? (
+            <ErrorState
+              title="Could not load fee records"
+              message={monthlyError}
+              onRetry={() => fetchMonthlyFees()}
+            />
+          ) : groupedStudents.length === 0 ? (
             <EmptyState
-              title="All student fees collected!"
-              description={`There are no unpaid student fees for ${formatMonthTitle(selectedMonth)}.`}
+              title={statusFilter === "unpaid" ? "All student fees collected!" : "No matching students"}
+              description={
+                statusFilter === "unpaid"
+                  ? `There are no unpaid student fees for ${formatMonthTitle(selectedMonth)}.`
+                  : "Try changing your search or filter selection."
+              }
               icon={<CheckCircle2 className="w-8 h-8 text-[#1F5C4D]" strokeWidth={1.5} />}
             />
           ) : (
             <div className="flex flex-col gap-3">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {groupedUnpaidStudents
+              {/* Clean Desktop Table */}
+              <div className="hidden md:block bg-white border border-[#E4E1DA] rounded-[6px] overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-[#5F6670]">
+                    <tr>
+                      <th className="py-2.5 px-3.5 font-semibold">Student</th>
+                      <th className="py-2.5 px-3.5 font-semibold">Classes</th>
+                      <th className="py-2.5 px-3.5 font-semibold text-right">Paid</th>
+                      <th className="py-2.5 px-3.5 font-semibold text-right">Balance Due</th>
+                      <th className="py-2.5 px-3.5 font-semibold text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E4E1DA]">
+                    {groupedStudents
+                      .slice((groupedPage - 1) * groupedPageSize, groupedPage * groupedPageSize)
+                      .map((grp) => (
+                        <tr
+                          key={grp.studentId}
+                          onClick={() => handleOpenStudentSheet(grp)}
+                          className="hover:bg-[#FAF9F6] transition-colors cursor-pointer"
+                        >
+                          <td className="py-3 px-3.5">
+                            <div className="font-semibold text-sm text-[#1C1F23]">
+                              {grp.studentName}
+                            </div>
+                            <div className="text-[11px] text-[#5F6670]">
+                              {grp.grade || "—"} {grp.school ? `• ${grp.school}` : ""}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3.5">
+                            <div className="flex flex-wrap gap-1.5">
+                              {grp.fees.map((fee) => {
+                                const isPaid = fee.status === "paid";
+                                const prevPaid = Math.max(0, fee.paidAmount || 0);
+                                return (
+                                  <span
+                                    key={fee.id}
+                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] ${
+                                      isPaid
+                                        ? "bg-[#E6F0EC]/60 border-[#C2DDD4] text-[#1F5C4D]"
+                                        : prevPaid > 0
+                                        ? "bg-[#FFF8E1] border-[#FDE68A] text-[#9A5B00]"
+                                        : "bg-[#FAF9F6] border-[#E4E1DA] text-[#1C1F23]"
+                                    }`}
+                                  >
+                                    <ClassBadge name={fee.className} size="xs" />
+                                    <span className="tabular-nums">
+                                      {isPaid
+                                        ? "Paid"
+                                        : prevPaid > 0
+                                        ? `${formatLKR(prevPaid)}/${formatLKR(fee.amount)}`
+                                        : formatLKR(fee.amount)}
+                                    </span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3.5 text-right font-semibold text-[#1F5C4D] tabular-nums">
+                            {formatLKR(grp.totalPaid)}
+                          </td>
+                          <td className="py-3 px-3.5 text-right">
+                            <div
+                              className={`font-bold text-sm tabular-nums ${
+                                grp.totalDue > 0 ? "text-[#A32A2A]" : "text-[#1F5C4D]"
+                              }`}
+                            >
+                              {grp.totalDue > 0 ? formatLKR(grp.totalDue) : "Settled"}
+                            </div>
+                            <div className="text-[11px] text-[#5F6670]">
+                              {grp.paidCount}/{grp.fees.length} paid
+                            </div>
+                          </td>
+                          <td className="py-3 px-3.5 text-right">
+                            <Button
+                              type="button"
+                              variant={grp.totalDue > 0 ? "primary" : "secondary"}
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenStudentSheet(grp);
+                              }}
+                              className={`h-8 px-3 text-xs ${
+                                grp.totalDue > 0 ? "bg-[#1F5C4D] text-white" : ""
+                              }`}
+                            >
+                              {grp.totalDue > 0 ? "Collect" : "Receipts"}
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Clean Mobile Cards (<768px) */}
+              <div className="grid grid-cols-1 gap-2.5 md:hidden">
+                {groupedStudents
                   .slice((groupedPage - 1) * groupedPageSize, groupedPage * groupedPageSize)
                   .map((grp) => (
-                <div
-                  key={grp.studentId}
-                  onClick={() => handleOpenStudentSheet(grp)}
-                  className="p-3.5 bg-white border border-[#E4E1DA] hover:border-[#1F5C4D] rounded-md cursor-pointer transition-colors space-y-2.5 group shadow-xs"
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="font-semibold text-sm text-[#1C1F23] group-hover:text-[#1F5C4D] transition-colors flex items-center gap-1.5">
-                        {grp.studentName}
-                        <ArrowRight className="w-3.5 h-3.5 text-[#5F6670] opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </div>
-                      <div className="text-xs text-[#5F6670] mt-0.5">
-                        {grp.grade || "Grade 10"} {grp.school ? `• ${grp.school}` : ""}
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <div className="text-sm font-bold text-[#A32A2A] tabular-nums">
-                        {formatLKR(grp.totalUnpaidAmount)}
-                      </div>
-                      <div className="text-[11px] text-[#5F6670]">
-                        {grp.fees.length} class{grp.fees.length === 1 ? "" : "es"} unpaid
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* List of unpaid classes for this student */}
-                  <div className="space-y-1 pt-1 border-t border-[#E4E1DA]/60">
-                    {grp.fees.map((fee) => (
-                      <div
-                        key={fee.id}
-                        className="flex items-center justify-between text-xs py-0.5 text-[#5F6670]"
-                      >
-                        <div className="truncate max-w-[200px]">
-                          <ClassBadge name={fee.className} size="xs" />
+                    <div
+                      key={grp.studentId}
+                      onClick={() => handleOpenStudentSheet(grp)}
+                      className="p-3.5 bg-white border border-[#E4E1DA] hover:border-[#1F5C4D] rounded-md cursor-pointer transition-colors space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-semibold text-sm text-[#1C1F23]">
+                            {grp.studentName}
+                          </div>
+                          <div className="text-[11px] text-[#5F6670]">
+                            {grp.grade || "—"} {grp.school ? `• ${grp.school}` : ""}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="tabular-nums font-semibold text-[#1C1F23]">
-                            {formatLKR(fee.amount)}
-                          </span>
-                          <StatusChip status="unpaid" className="text-[10px] px-1.5 py-0" />
+                        <div className="text-right">
+                          <div
+                            className={`text-sm font-bold tabular-nums ${
+                              grp.totalDue > 0 ? "text-[#A32A2A]" : "text-[#1F5C4D]"
+                            }`}
+                          >
+                            {grp.totalDue > 0 ? formatLKR(grp.totalDue) : "Settled"}
+                          </div>
+                          <div className="text-[11px] text-[#5F6670]">
+                            {grp.paidCount}/{grp.fees.length} paid
+                          </div>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E4E1DA]/60">
+                        <div className="flex flex-wrap gap-1">
+                          {grp.fees.map((fee) => (
+                            <ClassBadge key={fee.id} name={fee.className} size="xs" />
+                          ))}
+                        </div>
+                        <Button
+                          type="button"
+                          variant={grp.totalDue > 0 ? "primary" : "secondary"}
+                          size="sm"
+                          className={`h-7 px-3 text-xs shrink-0 ${
+                            grp.totalDue > 0 ? "bg-[#1F5C4D] text-white" : ""
+                          }`}
+                        >
+                          {grp.totalDue > 0 ? "Collect" : "Receipts"}
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
               </div>
 
               <Pagination
                 currentPage={groupedPage}
-                totalItems={groupedUnpaidStudents.length}
+                totalItems={groupedStudents.length}
                 pageSize={groupedPageSize}
                 onPageChange={setGroupedPage}
                 pageSizeOptions={[12, 24, 48]}
                 onPageSizeChange={setGroupedPageSize}
-                itemLabel="unpaid students"
+                itemLabel="students"
               />
             </div>
+          )}
+        </div>
+      )}
+
+      {/* VIEW 2: BY CLASS SUMMARY (Paid / Unpaid counts & amounts per class) */}
+      {activeTab === "classes" && (
+        <div className="space-y-3">
+          {loading ? (
+            <div className="space-y-2">
+              <Skeleton className="h-16 w-full rounded-md" />
+              <Skeleton className="h-16 w-full rounded-md" />
+            </div>
+          ) : monthlyError ? (
+            <ErrorState
+              title="Could not load class fee summary"
+              message={monthlyError}
+              onRetry={() => fetchMonthlyFees()}
+            />
+          ) : classSummaryRows.length === 0 ? (
+            <EmptyState
+              title="No class fee records"
+              description={`No class fees found for ${formatMonthTitle(selectedMonth)}.`}
+              icon={<BarChart3 className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
+            />
+          ) : (
+            <>
+              {/* Desktop Class Summary Table */}
+              <div className="hidden md:block bg-white border border-[#E4E1DA] rounded-[6px] overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-[#5F6670]">
+                    <tr>
+                      <th className="py-2.5 px-3.5 font-semibold">Class</th>
+                      <th className="py-2.5 px-3.5 font-semibold text-center">Students</th>
+                      <th className="py-2.5 px-3.5 font-semibold text-center">Paid</th>
+                      <th className="py-2.5 px-3.5 font-semibold text-center">Unpaid</th>
+                      <th className="py-2.5 px-3.5 font-semibold text-right">Collected / Expected</th>
+                      <th className="py-2.5 px-3.5 font-semibold w-36">Progress</th>
+                      <th className="py-2.5 px-3.5 font-semibold text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E4E1DA]">
+                    {classSummaryRows.map((row) => {
+                      const pct =
+                        row.expectedAmount > 0
+                          ? Math.round((row.collectedAmount / row.expectedAmount) * 100)
+                          : 0;
+                      return (
+                        <tr key={row.classId} className="hover:bg-[#FAF9F6] transition-colors">
+                          <td className="py-3 px-3.5">
+                            <div className="flex items-center gap-2">
+                              <ClassBadge name={row.className} size="xs" />
+                              <span className="font-semibold text-[#1C1F23]">{row.className}</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3.5 text-center font-semibold text-[#1C1F23] tabular-nums">
+                            {row.totalStudents}
+                          </td>
+                          <td className="py-3 px-3.5 text-center">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#1F5C4D] font-semibold tabular-nums">
+                              {row.paidCount} paid
+                            </span>
+                          </td>
+                          <td className="py-3 px-3.5 text-center">
+                            {row.unpaidCount > 0 ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FBE9E7] text-[#A32A2A] font-semibold tabular-nums">
+                                {row.unpaidCount} unpaid
+                                {row.partialCount > 0 ? ` (${row.partialCount} partial)` : ""}
+                              </span>
+                            ) : (
+                              <span className="text-[#1F5C4D] font-medium">All Paid</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-3.5 text-right tabular-nums">
+                            <div className="font-bold text-[#1F5C4D]">
+                              {formatLKR(row.collectedAmount)}
+                            </div>
+                            <div className="text-[11px] text-[#5F6670]">
+                              of {formatLKR(row.expectedAmount)}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3.5">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-2 bg-[#EFECE6] rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-[#1F5C4D] rounded-full transition-all"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <span className="text-[11px] font-semibold text-[#1C1F23] tabular-nums w-8 text-right">
+                                {pct}%
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3.5 text-right">
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedClass(row.classId);
+                                setStatusFilter(row.unpaidCount > 0 ? "unpaid" : "all");
+                                setActiveTab("grouped");
+                              }}
+                              className="h-7 px-2.5 text-xs"
+                            >
+                              {row.unpaidCount > 0 ? `View Unpaid (${row.unpaidCount})` : "View All"}
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Class Summary Cards */}
+              <div className="grid grid-cols-1 gap-2.5 md:hidden">
+                {classSummaryRows.map((row) => {
+                  const pct =
+                    row.expectedAmount > 0
+                      ? Math.round((row.collectedAmount / row.expectedAmount) * 100)
+                      : 0;
+                  return (
+                    <Card key={row.classId} className="p-3.5 bg-white border-[#E4E1DA] space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <ClassBadge name={row.className} size="xs" />
+                        <span className="text-[11px] font-semibold text-[#5F6670]">
+                          {row.totalStudents} students
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#1F5C4D] font-semibold">
+                          {row.paidCount} paid
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-[#FBE9E7] text-[#A32A2A] font-semibold">
+                          {row.unpaidCount} unpaid
+                        </span>
+                        <span className="ml-auto font-bold text-[#1C1F23] tabular-nums">
+                          {pct}%
+                        </span>
+                      </div>
+
+                      <div className="h-2 bg-[#EFECE6] rounded-full overflow-hidden">
+                        <div className="h-full bg-[#1F5C4D] rounded-full" style={{ width: `${pct}%` }} />
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-[#5F6670]">
+                          <strong className="text-[#1F5C4D]">{formatLKR(row.collectedAmount)}</strong> / {formatLKR(row.expectedAmount)}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedClass(row.classId);
+                            setStatusFilter(row.unpaidCount > 0 ? "unpaid" : "all");
+                            setActiveTab("grouped");
+                          }}
+                          className="h-7 px-2.5 text-xs"
+                        >
+                          View
+                        </Button>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
       )}
@@ -915,6 +1552,12 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               <Skeleton className="h-20 w-full rounded-md" />
               <Skeleton className="h-20 w-full rounded-md" />
             </div>
+          ) : pendingError ? (
+            <ErrorState
+              title="Could not load pending arrears"
+              message={pendingError}
+              onRetry={() => fetchPendingData()}
+            />
           ) : pendingData.pendingStudents.length === 0 ? (
             <EmptyState
               title="No pending arrears"
@@ -1022,259 +1665,6 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
         </div>
       )}
 
-      {/* VIEW 3: ALL MONTHLY RECORDS */}
-      {activeTab === "all" && (
-        <div className="space-y-2.5">
-          {loading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-            </div>
-          ) : fees.length === 0 ? (
-            <EmptyState
-              title="No records found"
-              description="No fee records match your current filter."
-              icon={<CreditCard className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
-            />
-          ) : (
-            <>
-              {/* Desktop Table View (>=1024px) */}
-              <div className="hidden lg:block bg-white border border-[#E4E1DA] rounded-[6px] overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-[#5F6670]">
-                    <tr>
-                      <th className="py-2.5 px-3 font-semibold">Student</th>
-                      <th className="py-2.5 px-3 font-semibold">Class</th>
-                      <th className="py-2.5 px-3 font-semibold">Status</th>
-                      <th className="py-2.5 px-3 font-semibold text-right">Amount</th>
-                      <th className="py-2.5 px-3 font-semibold text-right">Teacher Share</th>
-                      <th className="py-2.5 px-3 font-semibold">Payment Details</th>
-                      <th className="py-2.5 px-3 font-semibold text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E4E1DA]">
-                    {fees
-                      .slice((feesPage - 1) * feesPageSize, feesPage * feesPageSize)
-                      .map((fee) => {
-                      const isPaid = fee.status === "paid";
-                      return (
-                        <tr key={fee.id} className="hover:bg-[#FAF9F6]/50 transition-colors">
-                          <td className="py-3 px-3 font-medium text-[#1C1F23]">
-                            <div>{fee.studentName}</div>
-                            {fee.note && (
-                              <div className="text-[11px] text-[#9A5B00] italic mt-0.5">
-                                Note: {fee.note}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-3 px-3">
-                            <ClassBadge name={fee.className} size="xs" />
-                          </td>
-                          <td className="py-3 px-3">
-                            <StatusChip status={fee.status} />
-                          </td>
-                          <td className="py-3 px-3 text-right font-bold text-[#1C1F23] tabular-nums">
-                            {formatLKR(fee.amount)}
-                          </td>
-                          <td className="py-3 px-3 text-right text-[#5F6670] tabular-nums">
-                            {formatLKR(fee.teacherShare)}
-                          </td>
-                          <td className="py-3 px-3">
-                            {isPaid ? (
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="uppercase font-semibold text-[#1F5C4D]">
-                                  {fee.paymentMethod || "Cash"}
-                                </span>
-                                {fee.paidAt && (
-                                  <span className="text-[11px] text-[#5F6670]">
-                                    • {new Date(fee.paidAt).toLocaleDateString("en-GB", {
-                                      day: "2-digit",
-                                      month: "short",
-                                    })}
-                                  </span>
-                                )}
-                                {fee.receiptNo && (
-                                  <span className="font-mono bg-[#E6F0EC] text-[#1F5C4D] px-1.5 py-0.5 rounded border border-[#C2DDD4] text-[10px]">
-                                    {fee.receiptNo}
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="text-[#5F6670] italic">Unpaid</span>
-                            )}
-                          </td>
-                          <td className="py-3 px-3 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              {!isPaid ? (
-                                <Button
-                                  variant="quiet"
-                                  size="sm"
-                                  onClick={() => handleOpenAdjustFee(fee)}
-                                  className="h-7 px-2 text-xs border border-[#E4E1DA]"
-                                >
-                                  <Edit2 className="w-3 h-3 mr-1" />
-                                  Adjust
-                                </Button>
-                              ) : (
-                                <>
-                                  {fee.receiptNo && (
-                                    <>
-                                      <Button
-                                        variant="secondary"
-                                        size="sm"
-                                        onClick={() => handleViewReceipt(fee.receiptNo!)}
-                                        className="h-7 px-2 text-xs"
-                                      >
-                                        <Printer className="w-3 h-3 mr-1" />
-                                        Receipt
-                                      </Button>
-                                      <a
-                                        href={`/api/owner/fees/receipt/${fee.receiptNo}/pdf`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="h-7 px-2 text-xs flex items-center gap-1 border border-[#C2DDD4] bg-[#E6F0EC] text-[#1F5C4D] rounded font-medium hover:bg-[#d0e4dc] transition-colors"
-                                      >
-                                        <Download className="w-3 h-3" />
-                                        PDF
-                                      </a>
-                                    </>
-                                  )}
-                                  <Button
-                                    variant="quiet"
-                                    size="sm"
-                                    onClick={() => handleRevertUnpaid(fee)}
-                                    className="h-7 px-2 text-[11px] text-[#A32A2A] hover:bg-[#FBE9E7]"
-                                  >
-                                    Revert
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Mobile/Tablet Card Stack (<1024px) */}
-              <div className="space-y-2.5 block lg:hidden">
-                {fees
-                  .slice((feesPage - 1) * feesPageSize, feesPage * feesPageSize)
-                  .map((fee) => {
-                  const isPaid = fee.status === "paid";
-                  return (
-                    <Card
-                      key={fee.id}
-                      className="p-3 bg-white border-[#E4E1DA] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm text-[#1C1F23]">
-                            {fee.studentName}
-                          </span>
-                          <StatusChip status={fee.status} />
-                          <span className="text-[11px] text-[#5F6670]">{fee.className}</span>
-                        </div>
-
-                        {fee.note && (
-                          <div className="text-[11px] text-[#9A5B00] italic">
-                            Note: {fee.note}
-                          </div>
-                        )}
-
-                        {isPaid && (
-                          <div className="text-[11px] text-[#1F5C4D] flex items-center gap-2">
-                            <span className="uppercase font-semibold">{fee.paymentMethod || "Cash"}</span>
-                            {fee.paidAt && <span>• Paid on {new Date(fee.paidAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span>}
-                            {fee.receiptNo && (
-                              <span className="font-mono bg-[#E6F0EC] px-1.5 py-0.5 rounded border border-[#C2DDD4]">
-                                {fee.receiptNo}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between sm:justify-end gap-3 pt-1 sm:pt-0">
-                        <div className="text-right">
-                          <div className="font-bold text-sm text-[#1C1F23]">
-                            {formatLKR(fee.amount)}
-                          </div>
-                          <div className="text-[11px] text-[#5F6670]">
-                            Share: {formatLKR(fee.teacherShare)}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          {!isPaid ? (
-                            <>
-                              <Button
-                                variant="quiet"
-                                size="sm"
-                                onClick={() => handleOpenAdjustFee(fee)}
-                                className="h-8 px-2 text-xs border border-[#E4E1DA]"
-                              >
-                                <Edit2 className="w-3 h-3 mr-1" />
-                                Adjust
-                              </Button>
-                            </>
-                          ) : (
-                            <>
-                              {fee.receiptNo && (
-                                <>
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={() => handleViewReceipt(fee.receiptNo!)}
-                                    className="h-8 px-2 text-xs"
-                                  >
-                                    <Printer className="w-3 h-3 mr-1" />
-                                    Receipt
-                                  </Button>
-                                  <a
-                                    href={`/api/owner/fees/receipt/${fee.receiptNo}/pdf`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="h-8 px-2 text-xs flex items-center gap-1 border border-[#C2DDD4] bg-[#E6F0EC] text-[#1F5C4D] rounded font-medium hover:bg-[#d0e4dc] transition-colors"
-                                  >
-                                    <Download className="w-3 h-3" />
-                                    PDF
-                                  </a>
-                                </>
-                              )}
-                              <Button
-                                variant="quiet"
-                                size="sm"
-                                onClick={() => handleRevertUnpaid(fee)}
-                                className="h-8 px-2 text-[11px] text-[#A32A2A] hover:bg-[#FBE9E7]"
-                              >
-                                Revert
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </Card>
-                  );
-                })}
-              </div>
-
-              <Pagination
-                currentPage={feesPage}
-                totalItems={fees.length}
-                pageSize={feesPageSize}
-                onPageChange={setFeesPage}
-                pageSizeOptions={[15, 30, 50, 100]}
-                onPageSizeChange={setFeesPageSize}
-                itemLabel="fee records"
-              />
-            </>
-          )}
-        </div>
-      )}
-
       {/* VIEW 4: ADMISSION FEES VIEW */}
       {activeTab === "admission" && (
         <div className="space-y-4">
@@ -1315,8 +1705,21 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
           </div>
 
           <div className="space-y-3">
+            {admissionError ? (
+              <ErrorState
+                title="Could not load admission fees"
+                message={admissionError}
+                onRetry={() => fetchAdmissionFees()}
+              />
+            ) : filteredAdmissionStudents.length === 0 ? (
+              <EmptyState
+                title="No students found"
+                description="No student admission records match your current filter."
+                icon={<UserCheck className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
+              />
+            ) : (
             <div className="space-y-2">
-              {admissionStudents
+              {filteredAdmissionStudents
                 .slice((admissionPage - 1) * admissionPageSize, admissionPage * admissionPageSize)
                 .map((s) => {
                 const adm = s.admissionFee;
@@ -1389,10 +1792,11 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                 );
               })}
             </div>
+            )}
 
             <Pagination
               currentPage={admissionPage}
-              totalItems={admissionStudents.length}
+              totalItems={filteredAdmissionStudents.length}
               pageSize={admissionPageSize}
               onPageChange={setAdmissionPage}
               pageSizeOptions={[10, 20, 50]}
@@ -1411,18 +1815,37 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       >
         {selectedStudentSheet && (
           <div className="space-y-4 text-xs pb-4">
-            <div className="bg-[#FAF9F6] p-3 rounded border border-[#E4E1DA] space-y-1">
-              <div className="font-semibold text-sm text-[#1C1F23]">
-                {selectedStudentSheet.studentName} ({selectedStudentSheet.grade || "Grade 10"})
+            <div className="bg-[#FAF9F6] p-3 rounded border border-[#E4E1DA] flex items-center justify-between gap-3 flex-wrap">
+              <div className="space-y-1">
+                <div className="font-semibold text-sm text-[#1C1F23]">
+                  {selectedStudentSheet.studentName} ({selectedStudentSheet.grade || "Grade 10"})
+                </div>
+                <div className="text-[#5F6670]">
+                  Billing Month: <strong>{formatMonthTitle(selectedMonth)}</strong>
+                </div>
               </div>
-              <div className="text-[#5F6670]">
-                Billing Month: <strong>{formatMonthTitle(selectedMonth)}</strong>
-              </div>
+              {selectedStudentSheet.fees.some(
+                (f) => f.status === "paid" || (f.paidAmount || 0) > 0
+              ) && (
+                <a
+                  href={`/api/owner/fees/receipt/student/pdf?studentId=${encodeURIComponent(
+                    selectedStudentSheet.studentId
+                  )}&month=${encodeURIComponent(selectedMonth)}&yearId=${encodeURIComponent(
+                    initialYearId
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-9 px-3.5 text-xs inline-flex items-center gap-1.5 rounded-[6px] bg-[#1F5C4D] text-white font-medium hover:bg-[#164439] transition-colors shrink-0"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Receipt (PDF)</span>
+                </a>
+              )}
             </div>
 
-            {/* Payment Method & Date selector for marking paid */}
-            <div className="p-3 bg-white border border-[#E4E1DA] rounded space-y-2.5">
-              <div className="font-semibold text-[#1C1F23]">Payment Details for Settlement</div>
+            {/* Payment Method, Date & Split Tool */}
+            <div className="p-3 bg-white border border-[#E4E1DA] rounded space-y-3">
+              <div className="font-semibold text-[#1C1F23]">Payment Details &amp; Split</div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[#5F6670] mb-1">Method</label>
@@ -1446,50 +1869,178 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                 </div>
               </div>
 
-              {/* Primary Action: Mark All Paid */}
-              {selectedStudentSheet.fees.some((f) => f.status === "unpaid") && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleMarkAllPaidForStudent}
-                  disabled={submittingAction}
-                  className="w-full h-10 text-xs bg-[#1F5C4D] text-white hover:bg-[#164439] flex items-center justify-center gap-2 mt-2"
-                >
-                  <CheckCheck className="w-4 h-4" />
-                  {submittingAction ? "Processing..." : `Mark All Paid for ${selectedStudentSheet.studentName}`}
-                </Button>
+              {selectedStudentSheet.fees.some((f) => f.status !== "paid") && (
+                <div className="pt-2 border-t border-[#E4E1DA]/70 space-y-2.5">
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#1C1F23] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={isPartialMode}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setIsPartialMode(checked);
+                        if (!checked) {
+                          // Reset all checked classes back to full remaining amount
+                          const resetAmounts: Record<string, string> = {};
+                          for (const f of selectedStudentSheet.fees) {
+                            const rem = Math.max(0, (f.amount || 0) - (f.paidAmount || 0));
+                            resetAmounts[f.id] = selectedFeeIds.has(f.id) ? String(rem) : "0";
+                          }
+                          setPayAmounts(resetAmounts);
+                        }
+                      }}
+                      className="h-4 w-4 accent-[#1F5C4D] cursor-pointer"
+                    />
+                    <span>Partial / Custom Split Payment</span>
+                  </label>
+
+                  {isPartialMode && (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        step="100"
+                        placeholder="e.g. 2000"
+                        value={customTotalInput}
+                        onChange={(e) => setCustomTotalInput(e.target.value)}
+                        className="h-[44px] text-xs font-semibold flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleApplySplitEqually}
+                        className="h-[44px] px-3.5 text-xs shrink-0"
+                      >
+                        Split Equally
+                      </Button>
+                    </div>
+                  )}
+
+                  {(() => {
+                    const totalRemaining = selectedStudentSheet.fees
+                      .filter((f) => f.status !== "paid")
+                      .reduce(
+                        (acc, f) =>
+                          acc + Math.max(0, (f.amount || 0) - (f.paidAmount || 0)),
+                        0
+                      );
+                    const payingNow = selectedStudentSheet.fees
+                      .filter((f) => f.status !== "paid" && selectedFeeIds.has(f.id))
+                      .reduce((acc, f) => {
+                        const rem = Math.max(0, (f.amount || 0) - (f.paidAmount || 0));
+                        const v = Math.round(parseFloat(payAmounts[f.id] || "0"));
+                        return acc + (isNaN(v) || v <= 0 ? 0 : Math.min(rem, v));
+                      }, 0);
+                    const balanceAfter = Math.max(0, totalRemaining - payingNow);
+
+                    return (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between text-[11px] bg-[#FAF9F6] px-2.5 py-1.5 rounded border border-[#E4E1DA]">
+                          <span>
+                            Paying Now:{" "}
+                            <strong className="text-[#1F5C4D]">{formatLKR(payingNow)}</strong>
+                          </span>
+                          <span>
+                            Balance Left:{" "}
+                            <strong className={balanceAfter > 0 ? "text-[#A32A2A]" : "text-[#1F5C4D]"}>
+                              {formatLKR(balanceAfter)}
+                            </strong>
+                          </span>
+                        </div>
+
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={handleCollectSelectedOrSplit}
+                          disabled={submittingAction || payingNow <= 0}
+                          className="w-full h-10 text-xs bg-[#1F5C4D] text-white hover:bg-[#164439] flex items-center justify-center gap-2"
+                        >
+                          <CheckCheck className="w-4 h-4" />
+                          {submittingAction
+                            ? "Processing..."
+                            : `Collect Payment (${formatLKR(payingNow)})`}
+                        </Button>
+                      </div>
+                    );
+                  })()}
+                </div>
               )}
             </div>
 
-            {/* Class Fees breakdown for this student */}
+            {/* Class Fees breakdown with Checkboxes & Per-Class Pay Input */}
             <div className="space-y-2">
-              <div className="font-semibold text-[#1C1F23]">Individual Class Fees</div>
+              <div className="font-semibold text-[#1C1F23]">
+                Select Classes &amp; Amounts
+              </div>
               {selectedStudentSheet.fees.map((fee) => {
                 const isPaid = fee.status === "paid";
+                const prevPaid = Math.max(0, fee.paidAmount || 0);
+                const remaining = Math.max(0, (fee.amount || 0) - prevPaid);
+                const isChecked = selectedFeeIds.has(fee.id);
+
                 return (
                   <div
                     key={fee.id}
-                    className="p-3 bg-white border border-[#E4E1DA] rounded flex flex-col gap-2"
+                    className={`p-3 bg-white border rounded flex flex-col gap-2 transition-colors ${
+                      !isPaid && isChecked ? "border-[#1F5C4D]/60" : "border-[#E4E1DA]"
+                    }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <ClassBadge name={fee.className} size="xs" />
-                          <span className="font-semibold text-[#1C1F23] text-xs">{fee.className}</span>
-                        </div>
-                        <div className="text-[11px] text-[#5F6670] mt-0.5">
-                          Share: {formatLKR(fee.teacherShare)}
-                          {fee.note && <span className="text-[#9A5B00] ml-1">({fee.note})</span>}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5">
+                        {!isPaid && (
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => handleToggleFeeCheck(fee)}
+                            aria-label={`Select ${fee.className}`}
+                            className="mt-0.5 h-4 w-4 accent-[#1F5C4D] cursor-pointer"
+                          />
+                        )}
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <ClassBadge name={fee.className} size="xs" />
+                            <span className="font-semibold text-[#1C1F23] text-xs">
+                              {fee.className}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[#5F6670] mt-0.5">
+                            Total: {formatLKR(fee.amount)}
+                            {prevPaid > 0 && !isPaid && (
+                              <span className="text-[#1F5C4D] font-medium ml-1.5">
+                                • Paid {formatLKR(prevPaid)} (Due: {formatLKR(remaining)})
+                              </span>
+                            )}
+                            {fee.note && (
+                              <span className="text-[#9A5B00] ml-1">({fee.note})</span>
+                            )}
+                          </div>
                         </div>
                       </div>
 
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
                         <div className="font-bold text-sm text-[#1C1F23]">
-                          {formatLKR(fee.amount)}
+                          {isPaid ? formatLKR(fee.amount) : formatLKR(remaining)}
                         </div>
                         <StatusChip status={fee.status} className="mt-0.5" />
                       </div>
                     </div>
+
+                    {!isPaid && isChecked && isPartialMode && (
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E4E1DA]/60">
+                        <label className="text-[11px] text-[#5F6670]">Pay now (LKR):</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max={remaining}
+                          step="50"
+                          value={payAmounts[fee.id] ?? String(remaining)}
+                          onChange={(e) =>
+                            setPayAmounts((prev) => ({ ...prev, [fee.id]: e.target.value }))
+                          }
+                          className="h-9 w-28 text-xs font-semibold text-right tabular-nums"
+                        />
+                      </div>
+                    )}
 
                     <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4E1DA]/60">
                       {!isPaid ? (
@@ -1514,27 +2065,14 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                           </Button>
                         </>
                       ) : (
-                        <>
-                          {fee.receiptNo && (
-                            <a
-                              href={`/api/owner/fees/receipt/${fee.receiptNo}/pdf`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="h-8 px-2.5 text-xs flex items-center gap-1 border border-[#C2DDD4] bg-[#E6F0EC] text-[#1F5C4D] rounded font-medium"
-                            >
-                              <Download className="w-3 h-3" />
-                              PDF
-                            </a>
-                          )}
-                          <Button
-                            variant="quiet"
-                            size="sm"
-                            onClick={() => handleRevertUnpaid(fee)}
-                            className="h-8 px-2 text-[11px] text-[#A32A2A]"
-                          >
-                            Revert
-                          </Button>
-                        </>
+                        <Button
+                          variant="quiet"
+                          size="sm"
+                          onClick={() => handleRevertUnpaid(fee)}
+                          className="h-8 px-2 text-[11px] text-[#A32A2A]"
+                        >
+                          Revert
+                        </Button>
                       )}
                     </div>
                   </div>

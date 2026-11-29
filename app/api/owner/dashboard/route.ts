@@ -3,6 +3,7 @@ import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { getColomboNow } from "@/lib/dates";
+import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
 
 export async function GET(request: NextRequest) {
   const { errorResponse } = await verifyApiAuth(request, ["owner"]);
@@ -17,18 +18,24 @@ export async function GET(request: NextRequest) {
       "2026";
 
     const todayWeekday = getColomboNow().getDay();
+    const cacheKey = `owner_dashboard:${selectedYear}:${todayWeekday}`;
+    const cached = getServerCache<Record<string, unknown>>(cacheKey);
+    if (cached) {
+      return NextResponse.json(cached);
+    }
 
-    const [studentsSnap, classesSnap, teachersSnap, requestsSnap, slotsSnapPrimary] =
+    const [studentsCountSnap, classesCountSnap, teachersCountSnap, requestsCountSnap, slotsSnapPrimary] =
       await Promise.all([
-        adminDb.collection("students").where("active", "==", true).get(),
+        adminDb.collection("students").where("active", "==", true).count().get(),
         adminDb
           .collection("years")
           .doc(selectedYear)
           .collection("classes")
           .where("active", "==", true)
+          .count()
           .get(),
-        adminDb.collection("teachers").where("active", "==", true).get(),
-        adminDb.collection("requests").where("status", "==", "pending").get(),
+        adminDb.collection("teachers").where("active", "==", true).count().get(),
+        adminDb.collection("requests").where("status", "==", "pending").count().get(),
         adminDb
           .collection("years")
           .doc(selectedYear)
@@ -53,19 +60,20 @@ export async function GET(request: NextRequest) {
         (a.startTime || "").localeCompare(b.startTime || "")
       );
 
-    return NextResponse.json({
+    const payload = {
       selectedYear,
-      studentCount: studentsSnap.size,
-      classCount: classesSnap.size,
-      teacherCount: teachersSnap.size,
-      pendingRequestCount: requestsSnap.size,
+      studentCount: studentsCountSnap.data().count,
+      classCount: classesCountSnap.data().count,
+      teacherCount: teachersCountSnap.data().count,
+      pendingRequestCount: requestsCountSnap.data().count,
       todaySessions,
-    });
+    };
+
+    setServerCache(cacheKey, payload, 45 * 1000);
+    return NextResponse.json(payload);
   } catch (err: any) {
     console.error("Failed to fetch owner dashboard:", err);
-    return NextResponse.json(
-      { error: err?.message || "Failed to load dashboard data." },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(err, "Failed to load dashboard data.");
+    return NextResponse.json({ error: message }, { status });
   }
 }

@@ -4,6 +4,7 @@ import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { cookies } from "next/headers";
 import { invalidatePublicSiteDataCache } from "@/lib/public-data";
+import { getServerCache, setServerCache, deleteServerCache, getSafeApiError } from "@/lib/server-cache";
 import type { AcademicYear } from "@/types";
 
 export const YEAR_COOKIE_NAME = "tcm_year";
@@ -19,15 +20,19 @@ export async function GET(request: NextRequest) {
   if (errorResponse) return errorResponse;
 
   try {
-    const snapshot = await adminDb
-      .collection("years")
-      .orderBy("id", "desc")
-      .get();
+    let years = getServerCache<AcademicYear[]>("owner:years");
+    if (!years) {
+      const snapshot = await adminDb
+        .collection("years")
+        .orderBy("id", "desc")
+        .get();
 
-    const years: AcademicYear[] = [];
-    snapshot.forEach((doc) => {
-      years.push(doc.data() as AcademicYear);
-    });
+      years = [];
+      snapshot.forEach((doc) => {
+        years!.push(doc.data() as AcademicYear);
+      });
+      setServerCache("owner:years", years, 5 * 60 * 1000);
+    }
 
     const cookieStore = await cookies();
     let selectedYear = cookieStore.get(YEAR_COOKIE_NAME)?.value;
@@ -46,10 +51,8 @@ export async function GET(request: NextRequest) {
       selectedYear: selectedYear || null,
     });
   } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to retrieve academic years." },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to retrieve academic years.");
+    return NextResponse.json({ error: message }, { status });
   }
 }
 
@@ -87,6 +90,7 @@ export async function POST(request: NextRequest) {
     };
 
     await yearDocRef.set(newYear);
+    deleteServerCache("owner:years");
 
     // Update active year cookie
     const cookieStore = await cookies();

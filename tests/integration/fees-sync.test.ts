@@ -5,6 +5,7 @@ import {
   shouldGenerateFeeForStudent,
   calculateFeeSummary,
   filterFees,
+  splitPaymentProportionally,
 } from "@/lib/fees";
 import type { FeeRecord } from "@/types";
 
@@ -130,5 +131,48 @@ describe("Integration: Monthly Fee Sync & Payroll Accounting", () => {
     const searched = filterFees(fees, { search: "alice" });
     expect(searched).toHaveLength(1);
     expect(searched[0].studentName).toBe("Alice Perera");
+  });
+
+  it("proportionally splits partial payments across multiple classes (e.g. 2000 across 4x700)", () => {
+    const items = [
+      { id: "eng", remaining: 700 },
+      { id: "mat", remaining: 700 },
+      { id: "sci", remaining: 700 },
+      { id: "ict", remaining: 700 },
+    ];
+    const split = splitPaymentProportionally(items, 2000);
+    expect(split).toEqual({ eng: 500, mat: 500, sci: 500, ict: 500 });
+    expect(Object.values(split).reduce((a, b) => a + b, 0)).toBe(2000);
+  });
+
+  it("includes partial paidAmount in calculateFeeSummary totals", () => {
+    const mockFees: FeeRecord[] = [
+      {
+        id: "f1",
+        yearId: "2027",
+        classId: "c1",
+        studentId: "s1",
+        month: "2027-05",
+        amount: 700,
+        paidAmount: 500,
+        teacherShare: 500,
+        status: "unpaid",
+      },
+      {
+        id: "f2",
+        yearId: "2027",
+        classId: "c2",
+        studentId: "s1",
+        month: "2027-05",
+        amount: 700,
+        paidAmount: 700,
+        teacherShare: 500,
+        status: "paid",
+      },
+    ];
+    const summary = calculateFeeSummary(mockFees);
+    expect(summary.totalExpected).toBe(1400);
+    expect(summary.totalCollected).toBe(1200);
+    expect(summary.totalUnpaid).toBe(200);
   });
 });

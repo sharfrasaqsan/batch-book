@@ -6,6 +6,7 @@ import { createTeacherAccount } from "@/lib/auth";
 import { sendTeacherWelcomeEmail } from "@/lib/email";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { invalidatePublicSiteDataCache } from "@/lib/public-data";
+import { getServerCache, setServerCache, deleteServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
 import type { Teacher, TeacherAssignedClass } from "@/types";
 
 /**
@@ -21,6 +22,11 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
     const activeYear = searchParams.get("yearId") || cookieYear || new Date().getFullYear().toString();
+    const cacheKey = `owner:teachers:${activeYear}`;
+    const cached = getServerCache<Record<string, unknown>>(cacheKey);
+    if (cached) {
+      return NextResponse.json(cached);
+    }
 
     // 1. Fetch teachers snapshot
     const snapshot = await adminDb.collection("teachers").get();
@@ -104,12 +110,12 @@ export async function GET(request: NextRequest) {
     // Sort by name
     teachers.sort((a, b) => a.name.localeCompare(b.name));
 
-    return NextResponse.json({ teachers, yearId: activeYear });
+    const payload = { teachers, yearId: activeYear };
+    setServerCache(cacheKey, payload, 2 * 60 * 1000);
+    return NextResponse.json(payload);
   } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to fetch teachers: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to fetch teachers.");
+    return NextResponse.json({ error: message }, { status });
   }
 }
 
@@ -180,6 +186,9 @@ export async function POST(request: NextRequest) {
       loginUrl,
     });
 
+    invalidateServerCachePrefix("owner:teachers");
+    deleteServerCache("teachers:meta");
+    invalidateServerCachePrefix("owner:dashboard");
     invalidatePublicSiteDataCache();
 
     return NextResponse.json(

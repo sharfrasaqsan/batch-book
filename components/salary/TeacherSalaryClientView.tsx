@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatLKR } from "@/lib/money";
 import type { ClassSalaryRecord, Invoice } from "@/types";
@@ -197,11 +198,12 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
         </div>
       </div>
 
-      {errorMsg && (
-        <div className="p-4 bg-[#FBE9E7] border border-[#F5C7C3] rounded-[6px] text-sm text-[#A32A2A] flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
+      {!loading && errorMsg && (
+        <ErrorState
+          title="Could not load salary progress"
+          message={errorMsg}
+          onRetry={() => fetchData()}
+        />
       )}
 
       {loading && (
@@ -227,7 +229,7 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
       )}
 
       {/* DESKTOP VIEW (>=1024px): Table of class records on left, Invoices on right */}
-      {!loading && (
+      {!loading && !errorMsg && (
         <div className="hidden lg:grid lg:grid-cols-12 lg:gap-6 items-start">
           {/* Left Column: Classes Table */}
           <div className="lg:col-span-7 xl:col-span-8 space-y-3">
@@ -372,6 +374,7 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
       )}
 
       {/* MOBILE & TABLET VIEW (<1024px): Tabs for Classes & Invoices */}
+      {!loading && !errorMsg && (
       <div className="block lg:hidden space-y-4">
         {/* Navigation Tabs */}
         <div className="flex border-b border-[#E4E1DA] gap-6">
@@ -572,6 +575,7 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

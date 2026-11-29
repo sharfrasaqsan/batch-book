@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { TimeInput12h } from "@/components/ui/TimeInput12h";
 import { Select } from "@/components/ui/Select";
 import { Field } from "@/components/ui/Field";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -14,6 +15,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Toast } from "@/components/ui/Toast";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getClassColor } from "@/lib/class-colors";
 import { getSlotActivityInfo, validateSlotDatesNotInPast, isSlotLiveNow } from "@/lib/timetable";
@@ -63,6 +65,7 @@ export default function OwnerTimetablePage() {
   const [slots, setSlots] = useState<TimetableSlot[]>([]);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeYear, setActiveYear] = useState<string>("");
   const [toastMessage, setToastMessage] = useState<{
     text: string;
@@ -128,17 +131,20 @@ export default function OwnerTimetablePage() {
   const loadTimetableData = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await fetch("/api/owner/timetable/slots");
-      if (!res.ok) throw new Error("Failed to load timetable slots.");
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load timetable slots.");
       setSlots(data.slots || []);
       setClasses(data.classes || []);
       if (data.yearId) {
         setActiveYear(data.yearId);
       }
     } catch (err: any) {
+      const msg = err.message || "Failed to load timetable.";
+      setLoadError(msg);
       setToastMessage({
-        text: err.message || "Failed to load timetable.",
+        text: msg,
         variant: "danger",
       });
     } finally {
@@ -678,6 +684,12 @@ export default function OwnerTimetablePage() {
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-28 w-full" />
         </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load timetable"
+          message={loadError}
+          onRetry={loadTimetableData}
+        />
       ) : slots.length === 0 ? (
         <EmptyState
           icon={<Calendar className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
@@ -1039,25 +1051,21 @@ export default function OwnerTimetablePage() {
 
               {/* Time Span */}
               <div className="grid grid-cols-2 gap-3">
-                <Field id="slot-start-time" label="Start Time (24h)" required>
-                  <Input
+                <Field id="slot-start-time" label="Start Time" required>
+                  <TimeInput12h
                     id="slot-start-time"
-                    type="time"
                     value={formStartTime}
-                    onChange={(e) => setFormStartTime(e.target.value)}
+                    onChange={setFormStartTime}
                     disabled={formSubmitting}
-                    className="tabular-nums"
                   />
                 </Field>
 
-                <Field id="slot-end-time" label="End Time (24h)" required>
-                  <Input
+                <Field id="slot-end-time" label="End Time" required>
+                  <TimeInput12h
                     id="slot-end-time"
-                    type="time"
                     value={formEndTime}
-                    onChange={(e) => setFormEndTime(e.target.value)}
+                    onChange={setFormEndTime}
                     disabled={formSubmitting}
-                    className="tabular-nums"
                   />
                 </Field>
               </div>
@@ -1136,25 +1144,21 @@ export default function OwnerTimetablePage() {
 
               {/* Time Span */}
               <div className="grid grid-cols-2 gap-3">
-                <Field id="slot-start-time" label="Start Time (24h)" required>
-                  <Input
+                <Field id="slot-start-time" label="Start Time" required>
+                  <TimeInput12h
                     id="slot-start-time"
-                    type="time"
                     value={formStartTime}
-                    onChange={(e) => setFormStartTime(e.target.value)}
+                    onChange={setFormStartTime}
                     disabled={formSubmitting}
-                    className="tabular-nums"
                   />
                 </Field>
 
-                <Field id="slot-end-time" label="End Time (24h)" required>
-                  <Input
+                <Field id="slot-end-time" label="End Time" required>
+                  <TimeInput12h
                     id="slot-end-time"
-                    type="time"
                     value={formEndTime}
-                    onChange={(e) => setFormEndTime(e.target.value)}
+                    onChange={setFormEndTime}
                     disabled={formSubmitting}
-                    className="tabular-nums"
                   />
                 </Field>
               </div>

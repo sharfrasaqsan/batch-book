@@ -7,9 +7,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { TimeInput12h } from "@/components/ui/TimeInput12h";
 import { Select } from "@/components/ui/Select";
 import { Field } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -58,6 +60,7 @@ export default function OwnerClassesPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [activeYear, setActiveYear] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Filters
   const [selectedGrade, setSelectedGrade] = useState("all");
@@ -134,15 +137,19 @@ export default function OwnerClassesPage() {
   async function loadClasses() {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await fetch("/api/owner/classes");
       const data = await res.json();
       if (res.ok) {
         setClasses(data.classes || []);
         if (data.yearId) setActiveYear(data.yearId);
       } else {
-        showToast(data.error || "Failed to load classes.", "danger");
+        const msg = data.error || "Failed to load classes.";
+        setLoadError(msg);
+        showToast(msg, "danger");
       }
     } catch {
+      setLoadError("Unable to connect to server.");
       showToast("Unable to connect to server.", "danger");
     } finally {
       setLoading(false);
@@ -1166,6 +1173,12 @@ export default function OwnerClassesPage() {
           <Skeleton height="180px" />
           <Skeleton height="180px" />
         </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load classes"
+          message={loadError}
+          onRetry={loadClasses}
+        />
       ) : filteredClasses.length === 0 ? (
         <EmptyState
           title={
@@ -1678,8 +1691,9 @@ export default function OwnerClassesPage() {
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <Field id={`create-weekday-${idx}`} label="Day of Week" required>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="sm:col-span-2">
+                          <Field id={`create-weekday-${idx}`} label="Day of Week" required>
                           <Select
                             value={sch.weekday}
                             onChange={(e) =>
@@ -1694,24 +1708,23 @@ export default function OwnerClassesPage() {
                             ))}
                           </Select>
                         </Field>
+                        </div>
 
                         <Field id={`create-start-${idx}`} label="Start Time" required>
-                          <Input
-                            type="time"
+                          <TimeInput12h
                             value={sch.startTime}
-                            onChange={(e) =>
-                              updateCreateSchedule(idx, "startTime", e.target.value)
+                            onChange={(val) =>
+                              updateCreateSchedule(idx, "startTime", val)
                             }
                             required
                           />
                         </Field>
 
                         <Field id={`create-end-${idx}`} label="End Time" required>
-                          <Input
-                            type="time"
+                          <TimeInput12h
                             value={sch.endTime}
-                            onChange={(e) =>
-                              updateCreateSchedule(idx, "endTime", e.target.value)
+                            onChange={(val) =>
+                              updateCreateSchedule(idx, "endTime", val)
                             }
                             required
                           />
@@ -2170,8 +2183,9 @@ export default function OwnerClassesPage() {
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <Field id={`edit-weekday-${idx}`} label="Day of Week" required>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="sm:col-span-2">
+                          <Field id={`edit-weekday-${idx}`} label="Day of Week" required>
                           <Select
                             value={sch.weekday}
                             onChange={(e) =>
@@ -2186,24 +2200,23 @@ export default function OwnerClassesPage() {
                             ))}
                           </Select>
                         </Field>
+                        </div>
 
                         <Field id={`edit-start-${idx}`} label="Start Time" required>
-                          <Input
-                            type="time"
+                          <TimeInput12h
                             value={sch.startTime}
-                            onChange={(e) =>
-                              updateEditSchedule(idx, "startTime", e.target.value)
+                            onChange={(val) =>
+                              updateEditSchedule(idx, "startTime", val)
                             }
                             required
                           />
                         </Field>
 
                         <Field id={`edit-end-${idx}`} label="End Time" required>
-                          <Input
-                            type="time"
+                          <TimeInput12h
                             value={sch.endTime}
-                            onChange={(e) =>
-                              updateEditSchedule(idx, "endTime", e.target.value)
+                            onChange={(val) =>
+                              updateEditSchedule(idx, "endTime", val)
                             }
                             required
                           />

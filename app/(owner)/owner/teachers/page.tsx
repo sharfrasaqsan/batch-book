@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Field } from "@/components/ui/Field";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -46,6 +47,7 @@ export default function OwnerTeachersPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [availableSubjects, setAvailableSubjects] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "deactivated">("all");
   const [subjectFilter, setSubjectFilter] = useState<string>("all");
@@ -124,6 +126,7 @@ export default function OwnerTeachersPage() {
   async function loadTeachers(yearOverride?: string) {
     try {
       setLoading(true);
+      setLoadError(null);
       const targetYear = yearOverride || activeYear;
       const url = targetYear
         ? `/api/owner/teachers?yearId=${encodeURIComponent(targetYear)}`
@@ -136,9 +139,12 @@ export default function OwnerTeachersPage() {
           setActiveYear(data.yearId);
         }
       } else {
-        showToast(data.error || "Failed to load teachers.", "danger");
+        const msg = data.error || "Failed to load teachers.";
+        setLoadError(msg);
+        showToast(msg, "danger");
       }
     } catch {
+      setLoadError("Unable to connect to server.");
       showToast("Unable to connect to server.", "danger");
     } finally {
       setLoading(false);
@@ -742,6 +748,13 @@ export default function OwnerTeachersPage() {
             },
           ]}
           emptyState={
+            loadError ? (
+              <ErrorState
+                title="Could not load teachers"
+                message={loadError}
+                onRetry={() => loadTeachers()}
+              />
+            ) : (
             <EmptyState
               title={hasActiveFilters ? "No matching teachers found" : "No teachers registered yet"}
               description={
@@ -762,6 +775,7 @@ export default function OwnerTeachersPage() {
                 )
               }
             />
+            )
           }
           renderCard={(teacher) => (
             <Card key={teacher.id} className="p-4 flex flex-col gap-3">

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { invalidatePublicSiteDataCache } from "@/lib/public-data";
+import { getServerCache, setServerCache, deleteServerCache, getSafeApiError } from "@/lib/server-cache";
 import type { CollegeProfile } from "@/types";
 
 const CollegeProfileSchema = z.object({
@@ -20,6 +21,11 @@ export async function GET(request: NextRequest) {
   if (errorResponse) return errorResponse;
 
   try {
+    const cached = getServerCache<CollegeProfile>("settings:college");
+    if (cached) {
+      return NextResponse.json({ profile: cached });
+    }
+
     const docSnap = await adminDb.collection("settings").doc("college").get();
 
     if (!docSnap.exists) {
@@ -34,15 +40,16 @@ export async function GET(request: NextRequest) {
         openingHours: "Mon - Sat: 08:00 AM - 06:00 PM, Sun: 08:00 AM - 01:00 PM",
         updatedAt: new Date().toISOString(),
       };
+      setServerCache("settings:college", defaultProfile, 5 * 60 * 1000);
       return NextResponse.json({ profile: defaultProfile });
     }
 
-    return NextResponse.json({ profile: docSnap.data() as CollegeProfile });
+    const profile = docSnap.data() as CollegeProfile;
+    setServerCache("settings:college", profile, 5 * 60 * 1000);
+    return NextResponse.json({ profile });
   } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to retrieve college profile." },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to retrieve college profile.");
+    return NextResponse.json({ error: message }, { status });
   }
 }
 
@@ -67,6 +74,7 @@ export async function POST(request: NextRequest) {
     };
 
     await adminDb.collection("settings").doc("college").set(profileData, { merge: true });
+    deleteServerCache("settings:college");
     invalidatePublicSiteDataCache();
 
     return NextResponse.json({

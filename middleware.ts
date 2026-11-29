@@ -41,8 +41,9 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(role === "teacher" ? "/teacher" : "/login", request.url));
   }
 
-  // Non-teacher opening /teacher is redirected to /owner (or /login if role invalid)
-  if (isTeacherRoute && role !== "teacher") {
+  // Teacher routes allow "teacher" OR an "owner" who has isTeacher enabled
+  const isTeacherCapable = role === "teacher" || (role === "owner" && claims?.isTeacher === true);
+  if (isTeacherRoute && !isTeacherCapable) {
     return NextResponse.redirect(new URL(role === "owner" ? "/owner" : "/login", request.url));
   }
 

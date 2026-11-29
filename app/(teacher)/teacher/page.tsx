@@ -7,11 +7,13 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
+import { TimeInput12h } from "@/components/ui/TimeInput12h";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import {
@@ -54,6 +56,7 @@ export default function TeacherTodayPage() {
   const [upcomingSessions, setUpcomingSessions] = useState<SessionWithMarking[]>([]);
   const [todayDateStr, setTodayDateStr] = useState("");
   const [teacherName, setTeacherName] = useState("Teacher");
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<{
     text: string;
     variant: "success" | "danger" | "warning";
@@ -85,16 +88,19 @@ export default function TeacherTodayPage() {
   const loadDashboard = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await fetch("/api/teacher/today");
-      if (!res.ok) throw new Error("Failed to load sessions.");
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load sessions.");
       setUnmarkedUrgent(data.unmarkedUrgent || []);
       setTodaySessions(data.todaySessions || []);
       setUpcomingSessions(data.upcomingSessions || []);
       setTodayDateStr(data.today || "");
       if (data.teacherName) setTeacherName(data.teacherName);
     } catch (err: any) {
-      setToastMessage({ text: err.message, variant: "danger" });
+      const msg = err.message || "Failed to load sessions.";
+      setLoadError(msg);
+      setToastMessage({ text: msg, variant: "danger" });
     } finally {
       setLoading(false);
     }
@@ -300,6 +306,12 @@ export default function TeacherTodayPage() {
             <Skeleton className="h-32 w-full" />
           </div>
         </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load today's sessions"
+          message={loadError}
+          onRetry={loadDashboard}
+        />
       ) : (
         <>
           <PageHeader
@@ -521,25 +533,21 @@ export default function TeacherTodayPage() {
 
           {/* Times */}
           <div className="grid grid-cols-2 gap-3">
-            <Field id="makeup-start" label="Start Time (24h)" required>
-              <Input
+            <Field id="makeup-start" label="Start Time" required>
+              <TimeInput12h
                 id="makeup-start"
-                type="time"
                 value={makeupStartTime}
-                onChange={(e) => setMakeupStartTime(e.target.value)}
+                onChange={setMakeupStartTime}
                 disabled={makeupSubmitting}
-                className="tabular-nums"
               />
             </Field>
 
-            <Field id="makeup-end" label="End Time (24h)" required>
-              <Input
+            <Field id="makeup-end" label="End Time" required>
+              <TimeInput12h
                 id="makeup-end"
-                type="time"
                 value={makeupEndTime}
-                onChange={(e) => setMakeupEndTime(e.target.value)}
+                onChange={setMakeupEndTime}
                 disabled={makeupSubmitting}
-                className="tabular-nums"
               />
             </Field>
           </div>

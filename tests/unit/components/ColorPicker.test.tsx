@@ -5,11 +5,11 @@ import { ColorPicker } from "@/components/ui/ColorPicker";
 import { CLASS_COLOR_PALETTE } from "@/lib/class-colors";
 
 describe("ColorPicker Component", () => {
-  it("renders all 12 accessible color palette swatches", () => {
+  it("renders all 24 accessible color palette swatches", () => {
     render(<ColorPicker value="emerald" onChange={() => {}} />);
     const buttons = screen.getAllByRole("button");
     expect(buttons).toHaveLength(CLASS_COLOR_PALETTE.length);
-    expect(buttons.length).toBe(12);
+    expect(buttons.length).toBe(24);
   });
 
   it("marks the selected color with check indicator", () => {
@@ -32,7 +32,7 @@ describe("ColorPicker Component", () => {
     expect(screen.getByText("Subject Accent")).toBeInTheDocument();
   });
 
-  it("shows in-use indicator and accessibility label for colors in usedColors", () => {
+  it("hides colors in usedColors while keeping the currently selected color visible", () => {
     render(
       <ColorPicker
         value="emerald"
@@ -41,18 +41,20 @@ describe("ColorPicker Component", () => {
       />
     );
 
-    // Blue should be marked as in use
-    const blueBtn = screen.getByRole("button", { name: /select royal blue color \(in use\)/i });
-    expect(blueBtn).toBeInTheDocument();
-    expect(blueBtn).toHaveAttribute("title", "Royal Blue (In use by another class)");
+    // Blue and Indigo should NOT be rendered
+    expect(screen.queryByRole("button", { name: /select royal blue color/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /select deep indigo color/i })).not.toBeInTheDocument();
 
-    // Emerald is selected so it shouldn't say in use
+    // Emerald is selected so it remains visible
     const emeraldBtn = screen.getByRole("button", { name: /select emerald green color$/i });
     expect(emeraldBtn).toBeInTheDocument();
 
-    // Helper text explaining used colors should appear
+    // Total buttons should be palette length minus 2 used colors
+    expect(screen.getAllByRole("button")).toHaveLength(CLASS_COLOR_PALETTE.length - 2);
+
+    // Helper text explaining hidden colors should appear
     expect(
-      screen.getByText(/swatches with a center dot are already in use by other classes/i)
+      screen.getByText(/colors already assigned to other classes are hidden/i)
     ).toBeInTheDocument();
   });
 });

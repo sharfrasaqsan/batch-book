@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Pagination } from "@/components/ui/Pagination";
 import { PushPermissionPrompt } from "@/components/notifications/PushPermissionPrompt";
@@ -29,6 +30,7 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [markingAll, setMarkingAll] = useState<boolean>(false);
   const [filter, setFilter] = useState<"all" | "unread">("all");
@@ -42,16 +44,19 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
   const fetchNotifications = useCallback(async (isBg = false) => {
     if (!isBg) setLoading(true);
     else setRefreshing(true);
+    setLoadError(null);
 
     try {
       const res = await fetch("/api/notifications");
-      if (res.ok) {
-        const data = await res.json();
-        setNotifications(data.notifications || []);
-        setUnreadCount(data.unreadCount || 0);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to load notifications.");
       }
-    } catch (err) {
+      setNotifications(data.notifications || []);
+      setUnreadCount(data.unreadCount || 0);
+    } catch (err: any) {
       console.error("Failed to load notifications:", err);
+      setLoadError(err.message || "Failed to load notifications.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -203,8 +208,17 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
         </div>
       )}
 
+      {/* Error State */}
+      {!loading && loadError && (
+        <ErrorState
+          title="Could not load notifications"
+          message={loadError}
+          onRetry={() => fetchNotifications()}
+        />
+      )}
+
       {/* Empty State */}
-      {!loading && displayedNotifications.length === 0 && (
+      {!loading && !loadError && displayedNotifications.length === 0 && (
         <EmptyState
           title={filter === "unread" ? "No unread notifications" : "No notifications yet"}
           description={
@@ -217,7 +231,7 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
       )}
 
       {/* Notifications List */}
-      {!loading && displayedNotifications.length > 0 && (
+      {!loading && !loadError && displayedNotifications.length > 0 && (
         <div className="flex flex-col gap-3">
           <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] divide-y divide-[#E4E1DA] overflow-hidden">
             {displayedNotifications

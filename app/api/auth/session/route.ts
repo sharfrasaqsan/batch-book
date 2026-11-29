@@ -29,23 +29,28 @@ export async function POST(request: NextRequest) {
 
     // 2. Read role strictly from Firebase Auth custom claims or Firestore users collection
     let role: "owner" | "teacher" | null = null;
+    let isTeacher = false;
 
     if (decodedIdToken.role === "owner" || decodedIdToken.role === "teacher") {
       role = decodedIdToken.role;
+      isTeacher = role === "teacher" || decodedIdToken.isTeacher === true;
     } else {
       // Check Firebase Auth user record directly
       const userRecord = await adminAuth.getUser(uid);
       if (userRecord.customClaims?.role === "owner" || userRecord.customClaims?.role === "teacher") {
         role = userRecord.customClaims.role;
+        isTeacher = role === "teacher" || userRecord.customClaims.isTeacher === true;
       } else {
         // Check Firestore database
         const userDoc = await adminDb.collection("users").doc(uid).get();
         if (userDoc.exists) {
-          const docRole = userDoc.data()?.role;
+          const data = userDoc.data();
+          const docRole = data?.role;
           if (docRole === "owner" || docRole === "teacher") {
             role = docRole;
+            isTeacher = role === "teacher" || data?.isTeacher === true;
             // Sync claim back to Firebase Auth so subsequent tokens contain it
-            await adminAuth.setCustomUserClaims(uid, { role });
+            await adminAuth.setCustomUserClaims(uid, role === "owner" ? { role, isTeacher } : { role });
           }
         } else {
           // Fallback / Self-healing: check if user document was created with an auto-generated ID or matched by uid / email
@@ -55,22 +60,33 @@ export async function POST(request: NextRequest) {
           }
           if (!snap.empty) {
             const matchedDoc = snap.docs[0];
-            const docRole = matchedDoc.data()?.role;
+            const data = matchedDoc.data();
+            const docRole = data?.role;
             if (docRole === "owner" || docRole === "teacher") {
               role = docRole;
+              isTeacher = role === "teacher" || data?.isTeacher === true;
               // Auto-heal: Ensure users/{uid} exists with proper document ID
               await adminDb.collection("users").doc(uid).set(
                 {
-                  ...matchedDoc.data(),
+                  ...data,
                   uid,
                   updatedAt: new Date().toISOString(),
                 },
                 { merge: true }
               );
-              await adminAuth.setCustomUserClaims(uid, { role });
+              await adminAuth.setCustomUserClaims(uid, role === "owner" ? { role, isTeacher } : { role });
             }
           }
         }
+      }
+    }
+
+    // For owners, also ensure isTeacher is synced from Firestore if customClaims didn't have it explicitly
+    if (role === "owner" && decodedIdToken.isTeacher === undefined) {
+      const userDoc = await adminDb.collection("users").doc(uid).get();
+      if (userDoc.exists && userDoc.data()?.isTeacher === true) {
+        isTeacher = true;
+        await adminAuth.setCustomUserClaims(uid, { role: "owner", isTeacher: true });
       }
     }
 
@@ -91,6 +107,7 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({
       status: "ok",
       role,
+      isTeacher,
       uid,
       email,
     });

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import {
   BookOpen,
   GraduationCap,
@@ -43,29 +44,35 @@ interface TeacherClass {
 export default function TeacherClassesPage() {
   const [classes, setClasses] = useState<TeacherClass[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [expandedClassId, setExpandedClassId] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadClasses() {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/teacher/classes");
-        if (res.ok) {
-          const data = await res.json();
-          setClasses(data.classes || []);
-          if (data.classes?.length > 0) {
-            setExpandedClassId(data.classes[0].id);
-          }
+  const loadClasses = React.useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError(null);
+      const res = await fetch("/api/teacher/classes");
+      const data = await res.json();
+      if (res.ok) {
+        setClasses(data.classes || []);
+        if (data.classes?.length > 0) {
+          setExpandedClassId(data.classes[0].id);
         }
-      } catch (err) {
-        console.error("Failed to load teacher classes:", err);
-      } finally {
-        setLoading(false);
+      } else {
+        setLoadError(data.error || "Failed to load classes.");
       }
+    } catch (err) {
+      console.error("Failed to load teacher classes:", err);
+      setLoadError("Unable to connect to server.");
+    } finally {
+      setLoading(false);
     }
-    loadClasses();
   }, []);
+
+  useEffect(() => {
+    loadClasses();
+  }, [loadClasses]);
 
   const filteredClasses = classes.map((cls) => {
     if (!search.trim()) return cls;
@@ -107,6 +114,12 @@ export default function TeacherClassesPage() {
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-28 w-full" />
         </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load your classes"
+          message={loadError}
+          onRetry={loadClasses}
+        />
       ) : classes.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}

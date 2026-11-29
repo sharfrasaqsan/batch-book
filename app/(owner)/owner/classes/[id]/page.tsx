@@ -8,10 +8,12 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { TimeInput12h } from "@/components/ui/TimeInput12h";
 import { Select } from "@/components/ui/Select";
 import { Field } from "@/components/ui/Field";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -90,6 +92,7 @@ export default function OwnerClassDetailPage() {
   const [allClasses, setAllClasses] = useState<ClassItem[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Toast
   const [toastMessage, setToastMessage] = useState("");
@@ -155,6 +158,7 @@ export default function OwnerClassDetailPage() {
   async function loadClassDetail() {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await fetch(`/api/owner/classes/${classId}`);
       const data = await res.json();
       if (res.ok) {
@@ -162,10 +166,16 @@ export default function OwnerClassDetailPage() {
         setEnrolledStudents(data.enrolledStudents || []);
         setSessionProgress(data.sessionProgress || null);
       } else {
-        showToast(data.error || "Failed to load class.", "danger");
+        const msg = data.error || "Failed to load class.";
+        if (res.status !== 404) {
+          setLoadError(msg);
+        }
+        showToast(msg, "danger");
       }
     } catch {
-      showToast("Unable to connect to server.", "danger");
+      const msg = "Unable to connect to server.";
+      setLoadError(msg);
+      showToast(msg, "danger");
     } finally {
       setLoading(false);
     }
@@ -773,6 +783,18 @@ export default function OwnerClassDetailPage() {
           <Skeleton height="140px" />
           <Skeleton height="180px" />
         </div>
+      </OwnerShell>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <OwnerShell pageTitle="Class Detail">
+        <ErrorState
+          title="Could not load class"
+          message={loadError}
+          onRetry={loadClassDetail}
+        />
       </OwnerShell>
     );
   }
@@ -1499,8 +1521,9 @@ export default function OwnerClassDetailPage() {
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <Field id={`detail-edit-weekday-${idx}`} label="Day of Week" required>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="sm:col-span-2">
+                          <Field id={`detail-edit-weekday-${idx}`} label="Day of Week" required>
                           <Select
                             value={sch.weekday}
                             onChange={(e) =>
@@ -1515,24 +1538,23 @@ export default function OwnerClassDetailPage() {
                             ))}
                           </Select>
                         </Field>
+                        </div>
 
                         <Field id={`detail-edit-start-${idx}`} label="Start Time" required>
-                          <Input
-                            type="time"
+                          <TimeInput12h
                             value={sch.startTime}
-                            onChange={(e) =>
-                              updateEditSchedule(idx, "startTime", e.target.value)
+                            onChange={(val) =>
+                              updateEditSchedule(idx, "startTime", val)
                             }
                             required
                           />
                         </Field>
 
                         <Field id={`detail-edit-end-${idx}`} label="End Time" required>
-                          <Input
-                            type="time"
+                          <TimeInput12h
                             value={sch.endTime}
-                            onChange={(e) =>
-                              updateEditSchedule(idx, "endTime", e.target.value)
+                            onChange={(val) =>
+                              updateEditSchedule(idx, "endTime", val)
                             }
                             required
                           />

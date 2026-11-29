@@ -23,6 +23,17 @@ export function ColorPicker({
 }: ColorPickerProps) {
   const normalizedUsed = new Set(usedColors.map((c) => c.toLowerCase()));
 
+  // Hide colors already in use by other classes (always keep the currently selected color visible)
+  const availableColors = CLASS_COLOR_PALETTE.filter((color) => {
+    const isSelected = value?.toLowerCase() === color.id.toLowerCase();
+    const isUsed = normalizedUsed.has(color.id.toLowerCase());
+    return isSelected || !isUsed;
+  });
+
+  // Fallback only if every palette color is exhausted
+  const allExhausted = availableColors.length === 0;
+  const visibleColors = allExhausted ? CLASS_COLOR_PALETTE : availableColors;
+
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       <div className="flex items-center justify-between">
@@ -35,9 +46,8 @@ export function ColorPicker({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {CLASS_COLOR_PALETTE.map((color) => {
+        {visibleColors.map((color) => {
           const isSelected = value?.toLowerCase() === color.id.toLowerCase();
-          const isUsed = normalizedUsed.has(color.id.toLowerCase()) && !isSelected;
 
           return (
             <button
@@ -47,25 +57,13 @@ export function ColorPicker({
               className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer relative ${
                 isSelected
                   ? "ring-2 ring-offset-2 ring-[#1F5C4D] scale-110 shadow-xs z-10"
-                  : isUsed
-                  ? "opacity-60 hover:opacity-100 hover:scale-105"
                   : "hover:scale-105 opacity-90 hover:opacity-100 ring-1 ring-black/10"
               }`}
               style={{ backgroundColor: color.hex }}
-              title={
-                isUsed
-                  ? `${color.name} (In use by another class)`
-                  : `${color.name} (Available)`
-              }
-              aria-label={`Select ${color.name} color${isUsed ? " (in use)" : ""}`}
+              title={`${color.name} (Available)`}
+              aria-label={`Select ${color.name} color`}
             >
               {isSelected && <Check className="w-3.5 h-3.5 text-white stroke-[2.5]" />}
-              {isUsed && !isSelected && (
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-white/90 shadow-2xs pointer-events-none"
-                  aria-hidden="true"
-                />
-              )}
             </button>
           );
         })}
@@ -73,10 +71,13 @@ export function ColorPicker({
 
       {helperText ? (
         <p className="text-[11px] text-[#5F6670]">{helperText}</p>
+      ) : allExhausted ? (
+        <p className="text-[11px] text-[#5F6670]">
+          All {CLASS_COLOR_PALETTE.length} colors are currently in use.
+        </p>
       ) : normalizedUsed.size > 0 ? (
-        <p className="text-[11px] text-[#5F6670] flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-gray-400 inline-block" />
-          <span>Swatches with a center dot are already in use by other classes.</span>
+        <p className="text-[11px] text-[#5F6670]">
+          Colors already assigned to other classes are hidden ({visibleColors.length} available).
         </p>
       ) : null}
     </div>

@@ -6,12 +6,14 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { TimeInput12h } from "@/components/ui/TimeInput12h";
 import { Select } from "@/components/ui/Select";
 import { Field } from "@/components/ui/Field";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Toast } from "@/components/ui/Toast";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getClassColor } from "@/lib/class-colors";
 import { getSlotActivityInfo, validateSlotDatesNotInPast, isSlotLiveNow } from "@/lib/timetable";
@@ -69,6 +71,7 @@ export default function TeacherTimetablePage() {
   }, []);
 
   // Modal State
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingSlot, setEditingSlot] = useState<TimetableSlot | null>(null);
   const [formClassId, setFormClassId] = useState("");
@@ -96,13 +99,16 @@ export default function TeacherTimetablePage() {
   const loadTimetable = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await fetch("/api/teacher/timetable/slots");
-      if (!res.ok) throw new Error("Failed to load timetable.");
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load timetable.");
       setSlots(data.slots || []);
       setClasses(data.classes || []);
     } catch (err: any) {
-      setToastMessage({ text: err.message, variant: "danger" });
+      const msg = err.message || "Failed to load timetable.";
+      setLoadError(msg);
+      setToastMessage({ text: msg, variant: "danger" });
     } finally {
       setLoading(false);
     }
@@ -412,6 +418,12 @@ export default function TeacherTimetablePage() {
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-28 w-full" />
         </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load timetable"
+          message={loadError}
+          onRetry={loadTimetable}
+        />
       ) : slots.length === 0 ? (
         <EmptyState
           icon={<Clock className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
@@ -862,24 +874,20 @@ export default function TeacherTimetablePage() {
 
           <div className="grid grid-cols-2 gap-3">
             <Field id="t-start" label="Start Time" required>
-              <Input
+              <TimeInput12h
                 id="t-start"
-                type="time"
                 value={formStartTime}
-                onChange={(e) => setFormStartTime(e.target.value)}
+                onChange={setFormStartTime}
                 disabled={formSubmitting}
-                className="tabular-nums"
               />
             </Field>
 
             <Field id="t-end" label="End Time" required>
-              <Input
+              <TimeInput12h
                 id="t-end"
-                type="time"
                 value={formEndTime}
-                onChange={(e) => setFormEndTime(e.target.value)}
+                onChange={setFormEndTime}
                 disabled={formSubmitting}
-                className="tabular-nums"
               />
             </Field>
           </div>

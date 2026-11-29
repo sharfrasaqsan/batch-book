@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -16,6 +16,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import {
   LogOut,
@@ -26,6 +27,9 @@ import {
   Bell,
   ChevronRight,
   UserCheck,
+  User as UserIcon,
+  Mail,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function TeacherMorePage() {
@@ -39,6 +43,72 @@ export default function TeacherMorePage() {
   const [signingOut, setSigningOut] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Teacher Profile state
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileBio, setProfileBio] = useState("");
+  const [profileSubjects, setProfileSubjects] = useState<string[]>([]);
+  const [isOwnerAccount, setIsOwnerAccount] = useState(false);
+
+  useEffect(() => {
+    async function loadProfile() {
+      try {
+        const res = await fetch("/api/teacher/profile");
+        if (res.ok) {
+          const data = await res.json();
+          const p = data.profile;
+          if (p) {
+            setProfileName(p.name || "");
+            setProfileEmail(p.email || "");
+            setProfilePhone(p.phone || "");
+            setProfileBio(p.bio || "");
+            setProfileSubjects(Array.isArray(p.subjects) ? p.subjects : []);
+            setIsOwnerAccount(Boolean(p.isOwner));
+          }
+        }
+      } catch {
+        // ignore
+      } finally {
+        setProfileLoading(false);
+      }
+    }
+    loadProfile();
+  }, []);
+
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMessage("");
+    setSuccessMessage("");
+    if (profileName.trim().length < 2) {
+      setErrorMessage("Display name must be at least 2 characters.");
+      return;
+    }
+    setProfileSaving(true);
+    try {
+      const res = await fetch("/api/teacher/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: profileName.trim(),
+          phone: profilePhone.trim(),
+          bio: profileBio.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update profile.");
+      }
+      setSuccessMessage("Your teacher profile has been updated.");
+    } catch (err: any) {
+      setErrorMessage(err?.message || "Failed to update profile.");
+    } finally {
+      setProfileSaving(false);
+    }
+  }
 
   async function handlePasswordChange(e: React.FormEvent) {
     e.preventDefault();
@@ -130,8 +200,115 @@ export default function TeacherMorePage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pb-12">
-        {/* Left Column (7 cols): Change Password Card */}
-        <div className="lg:col-span-7">
+        {/* Left Column (7 cols): Personal Profile + Change Password Cards */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Teacher Personal Profile Card */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <UserIcon
+                    className="w-4 h-4 text-[#1F5C4D]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <CardTitle>My Teacher Profile</CardTitle>
+                </div>
+                {isOwnerAccount && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#1F5C4D] text-[11px] font-medium">
+                    <ShieldCheck className="w-3 h-3" />
+                    Owner + Teacher
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-[#5F6670] mt-1">
+                {profileEmail ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Mail className="w-3 h-3" />
+                    {profileEmail}
+                  </span>
+                ) : (
+                  "Update your display name, contact phone, and short faculty bio."
+                )}
+              </p>
+            </CardHeader>
+
+            <form onSubmit={handleSaveProfile} className="flex flex-col gap-4">
+              {profileLoading ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <Skeleton className="h-9 w-full" />
+                    <Skeleton className="h-9 w-full" />
+                  </div>
+                  <Skeleton className="h-20 w-full" />
+                  <div className="flex justify-end">
+                    <Skeleton className="h-9 w-28" />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <Field id="teacher-name" label="Display Name" required>
+                      <Input
+                        value={profileName}
+                        onChange={(e) => setProfileName(e.target.value)}
+                        placeholder="Your name"
+                        disabled={profileSaving}
+                      />
+                    </Field>
+                    <Field id="teacher-phone" label="Phone Number">
+                      <Input
+                        value={profilePhone}
+                        onChange={(e) => setProfilePhone(e.target.value)}
+                        placeholder="e.g. 0771234567"
+                        disabled={profileSaving}
+                      />
+                    </Field>
+                  </div>
+
+                  <Field id="teacher-bio" label="Short Bio / Qualifications" hint="Optional (max 500 characters)">
+                    <textarea
+                      id="teacher-bio"
+                      rows={3}
+                      maxLength={500}
+                      value={profileBio}
+                      onChange={(e) => setProfileBio(e.target.value)}
+                      disabled={profileSaving}
+                      placeholder="e.g. B.Sc. in Mathematics, 8 years teaching experience..."
+                      className="w-full rounded-[6px] border border-[#E4E1DA] bg-white px-3 py-2 text-xs text-[#1C1F23] placeholder:text-[#8E95A0] focus:border-[#1F5C4D] focus:outline-none disabled:opacity-60"
+                    />
+                  </Field>
+
+                  {profileSubjects.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-[#5F6670] mr-1">Subjects:</span>
+                      {profileSubjects.map((subj) => (
+                        <span
+                          key={subj}
+                          className="px-2 py-0.5 rounded-full bg-[#FAF9F6] border border-[#E4E1DA] text-[11px] font-medium text-[#1C1F23]"
+                        >
+                          {subj}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex justify-end">
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      className="w-full sm:w-auto px-6 h-9"
+                      loading={profileSaving}
+                      disabled={profileSaving}
+                    >
+                      Save Profile
+                    </Button>
+                  </div>
+                </>
+              )}
+            </form>
+          </Card>
+
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -300,7 +477,15 @@ export default function TeacherMorePage() {
                 Signed in as verified teacher
               </p>
             </CardHeader>
-            <div className="mt-3">
+            <div className="mt-3 space-y-2">
+              {isOwnerAccount && (
+                <Link href="/owner" className="block">
+                  <Button type="button" variant="primary" fullWidth className="text-xs h-9">
+                    <ShieldCheck className="w-4 h-4 mr-2" />
+                    Switch to Owner Portal
+                  </Button>
+                </Link>
+              )}
               <Button
                 type="button"
                 variant="secondary"

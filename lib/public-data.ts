@@ -1,4 +1,5 @@
 import { adminDb } from "./firebase-admin.ts";
+import { isFirestoreQuotaError } from "./server-cache.ts";
 import type {
   CollegeProfile,
   PublicSiteSettings,
@@ -33,15 +34,18 @@ export const DEFAULT_PUBLIC_SETTINGS: PublicSiteSettings = {
 
 let cachedPublicSiteData: PublicSiteData | null = null;
 let cachedPublicSiteDataExpiresAt = 0;
-// Cache TTL 0 ensures real-time instant synchronization with database updates
-const PUBLIC_DATA_CACHE_TTL_MS = 0;
+// 5-minute in-memory cache (invalidated immediately via invalidatePublicSiteDataCache on owner edits)
+const PUBLIC_DATA_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function invalidatePublicSiteDataCache(): void {
   cachedPublicSiteData = null;
   cachedPublicSiteDataExpiresAt = 0;
   try {
     import("next/cache")
-      .then((mod) => mod.revalidatePath?.("/", "layout"))
+      .then((mod) => {
+        mod.revalidatePath?.("/", "layout");
+        mod.revalidateTag?.("public-site-data", "max");
+      })
       .catch(() => {});
   } catch {
     // Gracefully ignore outside request contexts
@@ -83,6 +87,9 @@ export async function getPublicSiteData(): Promise<PublicSiteData> {
         }
       }
     } catch (err) {
+      if (isFirestoreQuotaError(err)) {
+        throw err;
+      }
       console.warn("Failed to determine active year for public site:", err);
     }
 
@@ -257,8 +264,19 @@ export async function getPublicSiteData(): Promise<PublicSiteData> {
 
     return result;
   } catch (err) {
-    console.error("Error generating public site data:", err);
-    return {
+    if (isFirestoreQuotaError(err)) {
+      console.warn("Firestore quota exceeded while loading public site data; serving fallback.");
+      // Brief cooldown so consecutive renders don't keep hitting an exhausted quota
+      cachedPublicSiteDataExpiresAt = Date.now() + 60 * 1000;
+    } else {
+      console.warn("Error generating public site data:", err);
+    }
+
+    if (cachedPublicSiteData) {
+      return cachedPublicSiteData;
+    }
+
+    const fallback: PublicSiteData = {
       college: {
         name: "Tutorial College",
         address: "Colombo, Sri Lanka",
@@ -275,5 +293,9 @@ export async function getPublicSiteData(): Promise<PublicSiteData> {
       slots: [],
       activeYear: new Date().getFullYear().toString(),
     };
+    if (isFirestoreQuotaError(err)) {
+      cachedPublicSiteData = fallback;
+    }
+    return fallback;
   }
 }

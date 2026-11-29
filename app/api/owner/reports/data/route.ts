@@ -8,6 +8,7 @@ import {
   getTeacherSalaryReport,
   getMonthSummaryReport,
 } from "@/lib/reports";
+import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
 
 /**
  * GET /api/owner/reports/data
@@ -28,49 +29,48 @@ export async function GET(request: NextRequest) {
     const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
     const month = searchParams.get("month") || currentMonth;
     const type = searchParams.get("type") || "month-summary";
+    const cacheKey = `owner:reports:${yearId}:${month}:${type}`;
+    const cached = getServerCache<Record<string, unknown>>(cacheKey);
+    if (cached) {
+      return NextResponse.json(cached);
+    }
 
+    let payload: Record<string, unknown>;
     if (type === "student-payments") {
       const data = await getStudentPaymentsReport(yearId, month);
-      return NextResponse.json({ type, data });
-    }
-
-    if (type === "pending-fees") {
+      payload = { type, data };
+    } else if (type === "pending-fees") {
       const data = await getPendingFeesReport(yearId, month);
-      return NextResponse.json({ type, data });
-    }
-
-    if (type === "teacher-salary") {
+      payload = { type, data };
+    } else if (type === "teacher-salary") {
       const data = await getTeacherSalaryReport(yearId, month);
-      return NextResponse.json({ type, data });
-    }
-
-    if (type === "month-summary") {
+      payload = { type, data };
+    } else if (type === "month-summary") {
       const data = await getMonthSummaryReport(yearId, month);
-      return NextResponse.json({ type, data });
+      payload = { type, data };
+    } else {
+      const [studentPayments, pendingFees, teacherSalary, monthSummary] = await Promise.all([
+        getStudentPaymentsReport(yearId, month),
+        getPendingFeesReport(yearId, month),
+        getTeacherSalaryReport(yearId, month),
+        getMonthSummaryReport(yearId, month),
+      ]);
+      payload = {
+        type: "all",
+        data: {
+          studentPayments,
+          pendingFees,
+          teacherSalary,
+          monthSummary,
+        },
+      };
     }
 
-    // Default or "all"
-    const [studentPayments, pendingFees, teacherSalary, monthSummary] = await Promise.all([
-      getStudentPaymentsReport(yearId, month),
-      getPendingFeesReport(yearId, month),
-      getTeacherSalaryReport(yearId, month),
-      getMonthSummaryReport(yearId, month),
-    ]);
-
-    return NextResponse.json({
-      type: "all",
-      data: {
-        studentPayments,
-        pendingFees,
-        teacherSalary,
-        monthSummary,
-      },
-    });
+    setServerCache(cacheKey, payload, 2 * 60 * 1000);
+    return NextResponse.json(payload);
   } catch (error: any) {
     console.error("GET /api/owner/reports/data error:", error);
-    return NextResponse.json(
-      { error: "Failed to load report data: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to load report data.");
+    return NextResponse.json({ error: message }, { status });
   }
 }

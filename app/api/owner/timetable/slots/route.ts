@@ -16,6 +16,7 @@ import {
 } from "@/lib/notifications";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { invalidatePublicSiteDataCache } from "@/lib/public-data";
+import { getServerCache, setServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
 import type { TimetableSlot, TimeInterval, Session } from "@/types";
 
 /**
@@ -38,6 +39,12 @@ export async function GET(request: NextRequest) {
         .limit(1)
         .get();
       yearId = !activeYearSnap.empty ? activeYearSnap.docs[0].id : "2026";
+    }
+
+    const cacheKey = `owner:slots:${yearId}`;
+    const cached = getServerCache<Record<string, unknown>>(cacheKey);
+    if (cached) {
+      return NextResponse.json(cached);
     }
 
     // Fetch slots and classes in parallel
@@ -110,12 +117,12 @@ export async function GET(request: NextRequest) {
 
     classes.sort((a, b) => a.name.localeCompare(b.name));
 
-    return NextResponse.json({ slots, classes, yearId });
+    const payload = { slots, classes, yearId };
+    setServerCache(cacheKey, payload, 60 * 1000);
+    return NextResponse.json(payload);
   } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to list slots: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to list slots.");
+    return NextResponse.json({ error: message }, { status });
   }
 }
 
@@ -140,6 +147,12 @@ export async function POST(request: NextRequest) {
         .limit(1)
         .get();
       yearId = !activeYearSnap.empty ? activeYearSnap.docs[0].id : "2026";
+    }
+
+    const cacheKey = `owner:slots:${yearId}`;
+    const cached = getServerCache<Record<string, unknown>>(cacheKey);
+    if (cached) {
+      return NextResponse.json(cached);
     }
 
     // 1. Validate payload
@@ -317,6 +330,8 @@ export async function POST(request: NextRequest) {
       }
     });
 
+    invalidateServerCachePrefix("owner:slots");
+    invalidateServerCachePrefix("owner:dashboard");
     invalidatePublicSiteDataCache();
 
     // 4. Trigger teacher notification hook (Step 10 wired)

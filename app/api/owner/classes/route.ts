@@ -19,7 +19,12 @@ import {
 } from "@/lib/notifications";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { invalidatePublicSiteDataCache } from "@/lib/public-data";
-import { getAvailableClassColor, getUsedClassColors } from "@/lib/class-colors";
+import { getServerCache, setServerCache, deleteServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
+import {
+  CLASS_COLOR_PALETTE,
+  getAvailableClassColor,
+  getUsedClassColors,
+} from "@/lib/class-colors";
 import type { ClassItem, TimetableSlot, TimeInterval, Session } from "@/types";
 
 /**
@@ -34,6 +39,11 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
     const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const cacheKey = `owner:classes:${yearId}`;
+    const cachedClasses = getServerCache<ClassItem[]>(cacheKey);
+    if (cachedClasses) {
+      return NextResponse.json({ classes: cachedClasses });
+    }
 
     // 1. Fetch all slots and classes for this academic year in parallel
     const [slotsSnap, classesSnap] = await Promise.all([
@@ -66,9 +76,9 @@ export async function GET(request: NextRequest) {
       classesSnap.docs.map(async (doc) => {
         const data = doc.data();
 
-        // Count enrolled students in parallel
-        const enrolmentsSnap = await doc.ref.collection("enrolments").get();
-        const studentCount = enrolmentsSnap.size;
+        // Count enrolled students using server-side count() aggregation (1 read instead of N docs)
+        const enrolmentsCountSnap = await doc.ref.collection("enrolments").count().get();
+        const studentCount = enrolmentsCountSnap.data().count;
 
         const monthlyFee = data.currentTerms?.monthlyFee ?? 0;
         const teacherShare = data.currentTerms?.teacherSharePerStudent ?? 0;
@@ -115,12 +125,11 @@ export async function GET(request: NextRequest) {
     // Sort by name
     classes.sort((a, b) => a.name.localeCompare(b.name));
 
+    setServerCache(cacheKey, classes, 45 * 1000);
     return NextResponse.json({ classes, yearId });
   } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to list classes: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to list classes.");
+    return NextResponse.json({ error: message }, { status });
   }
 }
 
@@ -235,7 +244,7 @@ export async function POST(request: NextRequest) {
     const usedColors = getUsedClassColors(existingClasses);
     let resolvedColor = (parsed.data.color || "").trim().toLowerCase();
     // If color is not specified or already in use, auto-select the next available color
-    if (!resolvedColor || (usedColors.has(resolvedColor) && usedColors.size < 12)) {
+    if (!resolvedColor || (usedColors.has(resolvedColor) && usedColors.size < CLASS_COLOR_PALETTE.length)) {
       resolvedColor = getAvailableClassColor(existingClasses, { grade, subject, name });
     }
 
@@ -475,6 +484,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    deleteServerCache(`owner:classes:${yearId}`);
+    invalidateServerCachePrefix("owner:dashboard");
+    invalidateServerCachePrefix("fees_synced");
     invalidatePublicSiteDataCache();
 
     return NextResponse.json(

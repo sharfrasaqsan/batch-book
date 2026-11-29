@@ -11,6 +11,7 @@ import {
   filterFees,
 } from "@/lib/fees";
 import { formatColomboPattern } from "@/lib/dates";
+import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
 import type { FeeRecord, ClassTerms } from "@/types";
 
 /**
@@ -44,11 +45,37 @@ export async function GET(request: NextRequest) {
     const gradeFilter = searchParams.get("grade") || "all";
     const statusFilter = (searchParams.get("status") || "all") as "all" | "unpaid" | "paid";
     const search = searchParams.get("search") || "";
+    const summaryOnly = searchParams.get("summaryOnly") === "true";
+    const forceSync = searchParams.get("sync") === "true";
 
     const feesCollection = adminDb
       .collection("years")
       .doc(yearId)
       .collection("fees");
+
+    // Fast path for past-month summary pills: skip class & enrolment reads/sync
+    if (summaryOnly) {
+      const existingFeesSnap = await feesCollection.where("month", "==", month).get();
+      const summaryFees: FeeRecord[] = existingFeesSnap.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          yearId: data.yearId || yearId,
+          classId: data.classId || "",
+          studentId: data.studentId || "",
+          month: data.month || month,
+          amount: data.amount ?? 0,
+          paidAmount: data.paidAmount ?? 0,
+          teacherShare: data.teacherShare ?? 0,
+          status: data.status || "unpaid",
+        };
+      });
+      return NextResponse.json({
+        summary: calculateFeeSummary(summaryFees),
+        month,
+        yearId,
+      });
+    }
 
     // 1. Fetch active classes and existing monthly fees in parallel
     const [classesSnap, existingFeesSnap] = await Promise.all([
@@ -79,8 +106,10 @@ export async function GET(request: NextRequest) {
         studentName: data.studentName || "",
         month: data.month || month,
         amount: data.amount ?? 0,
+        paidAmount: data.paidAmount ?? 0,
         teacherShare: data.teacherShare ?? 0,
         status: data.status || "unpaid",
+        paymentHistory: data.paymentHistory,
         paidAt: data.paidAt || data.paidDate || undefined,
         paymentMethod: data.paymentMethod || data.method || undefined,
         receiptNo: data.receiptNo,
@@ -95,91 +124,111 @@ export async function GET(request: NextRequest) {
       });
     });
 
-    // 2. Fetch enrolments for all classes in parallel
-    const enrolmentsSnapshots = await Promise.all(
-      classesSnap.docs.map((classDoc) => classDoc.ref.collection("enrolments").get())
-    );
+    // 2. Only run the heavy enrolment-to-fee sync when ?sync=true OR not synced in last 5 min
+    const syncCacheKey = `fees_synced:${yearId}:${month}`;
+    const recentlySynced = Boolean(getServerCache<boolean>(syncCacheKey));
 
-    const batch = adminDb.batch();
-    let batchWritesCount = 0;
-    const now = new Date().toISOString();
+    if (forceSync || !recentlySynced) {
+      const enrolmentsSnapshots = await Promise.all(
+        classesSnap.docs.map((classDoc) => classDoc.ref.collection("enrolments").get())
+      );
 
-    // 3. Evaluate enrolments and sync missing fee records in memory
-    classesSnap.docs.forEach((classDoc, idx) => {
-      const classData = classDoc.data();
-      classMetadataList.push({
-        id: classDoc.id,
-        name: classData.name || `${classData.grade} ${classData.subject}`,
-        grade: classData.grade,
-        subject: classData.subject,
+      const batch = adminDb.batch();
+      let batchWritesCount = 0;
+      const now = new Date().toISOString();
+
+      // 3. Evaluate enrolments and sync missing fee records in memory
+      classesSnap.docs.forEach((classDoc, idx) => {
+        const classData = classDoc.data();
+        classMetadataList.push({
+          id: classDoc.id,
+          name: classData.name || `${classData.grade} ${classData.subject}`,
+          grade: classData.grade,
+          subject: classData.subject,
+        });
+        if (classData.grade) {
+          distinctGrades.add(classData.grade);
+        }
+
+        const enrolmentsSnap = enrolmentsSnapshots[idx];
+        if (enrolmentsSnap.empty) return;
+
+        const termsHistory: ClassTerms[] =
+          classData.termsHistory || (classData.currentTerms ? [classData.currentTerms] : []);
+        if (termsHistory.length === 0) return;
+
+        let effectiveTerms: ClassTerms;
+        try {
+          effectiveTerms = findEffectiveTermsForMonth(termsHistory, month);
+        } catch {
+          effectiveTerms = classData.currentTerms || termsHistory[0];
+        }
+
+        for (const enrDoc of enrolmentsSnap.docs) {
+          const enr = enrDoc.data();
+          const studentId = enr.studentId || enrDoc.id;
+          const joinedMonth = enr.joinedMonth || `${yearId}-01`;
+
+          if (!shouldGenerateFeeForStudent(joinedMonth, month)) {
+            continue;
+          }
+
+          const canonicalDocId = generateFeeDocId(studentId, classDoc.id, month);
+          const legacyDocId = `${classDoc.id}_${studentId}_${month}`;
+
+          const alreadyExists =
+            existingFeeDocIds.has(canonicalDocId) || existingFeeDocIds.has(legacyDocId);
+
+          if (!alreadyExists) {
+            const newFeeRecord: FeeRecord = {
+              id: canonicalDocId,
+              yearId,
+              classId: classDoc.id,
+              studentId,
+              studentName: enr.studentName || "Student",
+              month,
+              amount: effectiveTerms.monthlyFee,
+              teacherShare: effectiveTerms.teacherSharePerStudent,
+              status: "unpaid",
+            };
+
+            const newDocPayload = {
+              ...newFeeRecord,
+              className: classData.name || `${classData.grade} ${classData.subject}`,
+              grade: classData.grade,
+              subject: classData.subject,
+              teacherId: classData.teacherId,
+              teacherName: classData.teacherName || "",
+              createdAt: now,
+              updatedAt: now,
+            };
+
+            batch.set(feesCollection.doc(canonicalDocId), newDocPayload);
+            existingFeeDocIds.add(canonicalDocId);
+            existingFeesMap.set(canonicalDocId, newDocPayload);
+            batchWritesCount++;
+          }
+        }
       });
-      if (classData.grade) {
-        distinctGrades.add(classData.grade);
+
+      if (batchWritesCount > 0) {
+        await batch.commit();
       }
-
-      const enrolmentsSnap = enrolmentsSnapshots[idx];
-      if (enrolmentsSnap.empty) return;
-
-      const termsHistory: ClassTerms[] =
-        classData.termsHistory || (classData.currentTerms ? [classData.currentTerms] : []);
-      if (termsHistory.length === 0) return;
-
-      let effectiveTerms: ClassTerms;
-      try {
-        effectiveTerms = findEffectiveTermsForMonth(termsHistory, month);
-      } catch {
-        effectiveTerms = classData.currentTerms || termsHistory[0];
-      }
-
-      for (const enrDoc of enrolmentsSnap.docs) {
-        const enr = enrDoc.data();
-        const studentId = enr.studentId || enrDoc.id;
-        const joinedMonth = enr.joinedMonth || `${yearId}-01`;
-
-        if (!shouldGenerateFeeForStudent(joinedMonth, month)) {
-          continue;
+      setServerCache(syncCacheKey, true, 5 * 60 * 1000);
+    } else {
+      // Populate class metadata & grades without reading enrolments subcollections
+      classesSnap.docs.forEach((classDoc) => {
+        const classData = classDoc.data();
+        classMetadataList.push({
+          id: classDoc.id,
+          name: classData.name || `${classData.grade} ${classData.subject}`,
+          grade: classData.grade,
+          subject: classData.subject,
+        });
+        if (classData.grade) {
+          distinctGrades.add(classData.grade);
         }
-
-        const canonicalDocId = generateFeeDocId(studentId, classDoc.id, month);
-        const legacyDocId = `${classDoc.id}_${studentId}_${month}`;
-
-        const alreadyExists =
-          existingFeeDocIds.has(canonicalDocId) || existingFeeDocIds.has(legacyDocId);
-
-        if (!alreadyExists) {
-          const newFeeRecord: FeeRecord = {
-            id: canonicalDocId,
-            yearId,
-            classId: classDoc.id,
-            studentId,
-            studentName: enr.studentName || "Student",
-            month,
-            amount: effectiveTerms.monthlyFee,
-            teacherShare: effectiveTerms.teacherSharePerStudent,
-            status: "unpaid",
-          };
-
-          const newDocPayload = {
-            ...newFeeRecord,
-            className: classData.name || `${classData.grade} ${classData.subject}`,
-            grade: classData.grade,
-            subject: classData.subject,
-            teacherId: classData.teacherId,
-            teacherName: classData.teacherName || "",
-            createdAt: now,
-            updatedAt: now,
-          };
-
-          batch.set(feesCollection.doc(canonicalDocId), newDocPayload);
-          existingFeeDocIds.add(canonicalDocId);
-          existingFeesMap.set(canonicalDocId, newDocPayload);
-          batchWritesCount++;
-        }
-      }
-    });
-
-    if (batchWritesCount > 0) {
-      await batch.commit();
+      });
     }
 
     // 4. Use the in-memory map of fees
@@ -223,9 +272,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("GET /api/owner/fees error:", error);
-    return NextResponse.json(
-      { error: "Failed to load fee collections: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to load fee collections.");
+    return NextResponse.json({ error: message }, { status });
   }
 }

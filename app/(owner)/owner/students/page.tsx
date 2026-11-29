@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Field } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -41,6 +42,7 @@ export default function OwnerStudentsPage() {
   const [grades, setGrades] = useState<AcademicGrade[]>([]);
   const [activeYear, setActiveYear] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -107,6 +109,7 @@ export default function OwnerStudentsPage() {
   async function loadStudents() {
     try {
       setLoading(true);
+      setLoadError(null);
       const url = new URL("/api/owner/students", window.location.origin);
       if (selectedGrade && selectedGrade !== "all") {
         url.searchParams.set("grade", selectedGrade);
@@ -124,9 +127,12 @@ export default function OwnerStudentsPage() {
           loadClasses(data.yearId);
         }
       } else {
-        showToast(data.error || "Failed to load students.", "danger");
+        const msg = data.error || "Failed to load students.";
+        setLoadError(msg);
+        showToast(msg, "danger");
       }
     } catch {
+      setLoadError("Unable to connect to server.");
       showToast("Unable to connect to server.", "danger");
     } finally {
       setLoading(false);
@@ -553,6 +559,13 @@ export default function OwnerStudentsPage() {
             },
           ]}
           emptyState={
+            loadError ? (
+              <ErrorState
+                title="Could not load students"
+                message={loadError}
+                onRetry={loadStudents}
+              />
+            ) : (
             <EmptyState
               title={search || selectedGrade !== "all" ? "No matching students found" : "No students registered"}
               description={
@@ -569,6 +582,7 @@ export default function OwnerStudentsPage() {
                 ) : undefined
               }
             />
+            )
           }
           renderCard={(student) => {
             const isUnpaid = student.admissionFee?.status === "unpaid";
