@@ -36,6 +36,7 @@ import type { Student, AcademicGrade, AdmissionFeeStatus, PaymentMethod, ClassIt
 import { formatColomboDate, formatTimeRange, getWeekdayName } from "@/lib/dates";
 import { getDeduplicatedSubjectAbbreviations } from "@/lib/students";
 import { getClassColor } from "@/lib/class-colors";
+import { cachedFetchJson, invalidateClientCache } from "@/lib/client-cache";
 
 export default function OwnerStudentsPage() {
   const [students, setStudents] = useState<Array<Student & { grade: string }>>([]);
@@ -44,9 +45,12 @@ export default function OwnerStudentsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Filters
+  // Filters & Cursor Pagination (50 per page)
   const [search, setSearch] = useState("");
   const [selectedGrade, setSelectedGrade] = useState("all");
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // Toast
   const [toastMessage, setToastMessage] = useState("");
@@ -85,19 +89,24 @@ export default function OwnerStudentsPage() {
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
-    loadStudents();
+    const timer = setTimeout(() => {
+      loadStudents();
+    }, search ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [selectedGrade, search]);
+
+  useEffect(() => {
     loadGrades();
     loadClasses();
-  }, [selectedGrade]);
+  }, []);
 
   async function loadClasses(yearToLoad?: string) {
     try {
       setLoadingClasses(true);
       const y = yearToLoad || activeYear;
       if (!y) return;
-      const res = await fetch(`/api/owner/classes?yearId=${y}`);
-      const data = await res.json();
-      if (res.ok && data.classes) {
+      const { ok, data } = await cachedFetchJson<{ classes?: ClassItem[] }>(`/api/owner/classes?yearId=${y}`);
+      if (ok && data.classes) {
         setAvailableClasses(data.classes);
       }
     } catch {
@@ -106,25 +115,36 @@ export default function OwnerStudentsPage() {
     }
   }
 
-  async function loadStudents() {
+  async function loadStudents(cursorParam?: string | null) {
     try {
-      setLoading(true);
+      const isLoadMore = Boolean(cursorParam);
+      if (isLoadMore) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
       setLoadError(null);
       const url = new URL("/api/owner/students", window.location.origin);
+      url.searchParams.set("limit", "50");
       if (selectedGrade && selectedGrade !== "all") {
         url.searchParams.set("grade", selectedGrade);
       }
       if (search.trim()) {
         url.searchParams.set("search", search.trim());
       }
+      if (cursorParam) {
+        url.searchParams.set("cursor", cursorParam);
+      }
 
-      const res = await fetch(url.toString());
-      const data = await res.json();
-      if (res.ok) {
-        setStudents(data.students || []);
+      const { ok, data } = await cachedFetchJson<any>(url.pathname + url.search, { forceRefresh: isLoadMore });
+      if (ok) {
+        const incoming = data.students || [];
+        setStudents((prev) => (isLoadMore ? [...prev, ...incoming] : incoming));
+        setNextCursor(data.nextCursor || null);
+        setHasMore(Boolean(data.hasMore));
         if (data.yearId) {
           setActiveYear(data.yearId);
-          loadClasses(data.yearId);
+          if (!isLoadMore) loadClasses(data.yearId);
         }
       } else {
         const msg = data.error || "Failed to load students.";
@@ -136,14 +156,14 @@ export default function OwnerStudentsPage() {
       showToast("Unable to connect to server.", "danger");
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }
 
   async function loadGrades() {
     try {
-      const res = await fetch("/api/owner/settings/academic");
-      const data = await res.json();
-      if (res.ok && data.grades) {
+      const { ok, data } = await cachedFetchJson<{ grades?: AcademicGrade[] }>("/api/owner/settings/academic");
+      if (ok && data.grades) {
         const sortedGrades = (data.grades as AcademicGrade[])
           .filter((g) => !g.hidden)
           .sort((a, b) => a.order - b.order);
@@ -300,6 +320,7 @@ export default function OwnerStudentsPage() {
         const data = await res.json();
         if (res.ok) {
           setSheetOpen(false);
+          invalidateClientCache("/api/owner/students");
           showToast(data.message || "Student profile updated successfully.", "success");
           loadStudents();
         } else {
@@ -315,6 +336,7 @@ export default function OwnerStudentsPage() {
         const data = await res.json();
         if (res.ok) {
           setSheetOpen(false);
+          invalidateClientCache("/api/owner/students");
           showToast(data.message || "Student registered successfully.", "success");
           loadStudents();
         } else {
@@ -337,6 +359,7 @@ export default function OwnerStudentsPage() {
       });
       const data = await res.json();
       if (res.ok) {
+        invalidateClientCache("/api/owner/students");
         showToast(data.message || `Deleted ${deletingStudent.name} successfully.`, "success");
         setDeletingStudent(null);
         loadStudents();
@@ -431,6 +454,7 @@ export default function OwnerStudentsPage() {
           <Skeleton height="96px" />
         </div>
       ) : (
+        <>
         <DataTable
           data={filteredStudents}
           keyExtractor={(s) => s.id}
@@ -700,6 +724,18 @@ export default function OwnerStudentsPage() {
             );
           }}
         />
+        {hasMore && nextCursor && (
+          <div className="flex justify-center mt-4">
+            <Button
+              variant="secondary"
+              onClick={() => loadStudents(nextCursor)}
+              disabled={loadingMore}
+            >
+              {loadingMore ? "Loading more..." : "Load More Students"}
+            </Button>
+          </div>
+        )}
+        </>
       )}
 
       {/* Add / Edit Student Bottom Sheet */}

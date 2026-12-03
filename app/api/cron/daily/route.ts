@@ -9,6 +9,9 @@ import {
 import { formatLKR } from "@/lib/money";
 import { notify, getOwnerUserId } from "@/lib/notifications";
 import { recalculateClassSalary } from "@/lib/salary-recalc";
+import { generateAllClassesFeesForMonth } from "@/lib/fee-sync";
+import { runWithFirestoreMetrics } from "@/lib/firestore-metrics";
+import { addMonths, subDays } from "date-fns";
 import type { Session, FeeRecord } from "@/types";
 
 /**
@@ -35,6 +38,7 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleDailyCron(request: NextRequest) {
+  const { result } = await runWithFirestoreMetrics("CRON /api/cron/daily", async () => {
   try {
     // 1. Authenticate with CRON_SECRET
     const authHeader = request.headers.get("authorization");
@@ -55,17 +59,21 @@ async function handleDailyCron(request: NextRequest) {
     const now = getColomboNow();
     const nowIso = new Date().toISOString();
     const todayDateStr = formatColomboPattern(now, "yyyy-MM-dd");
+    const fiveDaysAgoStr = formatColomboPattern(subDays(now, 5), "yyyy-MM-dd");
     const currentMonth = formatColomboPattern(now, "yyyy-MM");
     const isMonday = now.getDay() === 1;
+    const isFirstOfMonth = now.getDate() === 1;
 
     const yearId = searchParams.get("yearId") || todayDateStr.slice(0, 4) || "2026";
 
-    // 2. Task A: Lock Expired Sessions & Task B/C: Reminders
+    // 2. Task A: Lock Expired Sessions & Task B/C: Reminders (only last 5 days up to today)
     const sessionsSnap = await adminDb
       .collection("years")
       .doc(yearId)
       .collection("sessions")
       .where("status", "==", "scheduled")
+      .where("date", ">=", fiveDaysAgoStr)
+      .where("date", "<=", todayDateStr)
       .get();
 
     let lockedCount = 0;
@@ -174,11 +182,20 @@ async function handleDailyCron(request: NextRequest) {
       }
     }
 
+    // 6. On the 1st of the month, pre-generate next month's fee records for all enrolments
+    let nextMonthFeesGenerated = 0;
+    if (isFirstOfMonth) {
+      const nextMonthStr = formatColomboPattern(addMonths(now, 1), "yyyy-MM");
+      const genRes = await generateAllClassesFeesForMonth(yearId, nextMonthStr);
+      nextMonthFeesGenerated = genRes.createdCount;
+    }
+
     return NextResponse.json({
       success: true,
       timestamp: nowIso,
       colomboTime: formatColomboPattern(now, "yyyy-MM-dd HH:mm:ss"),
       lockedSessionsCount: lockedCount,
+      nextMonthFeesGenerated,
       remindersSent: {
         sameDayReminders: sameDayRemindersSent,
         finalDayReminders: finalDayRemindersSent,
@@ -192,4 +209,6 @@ async function handleDailyCron(request: NextRequest) {
       { status: 500 }
     );
   }
+  });
+  return result;
 }

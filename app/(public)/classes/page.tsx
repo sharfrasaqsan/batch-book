@@ -12,7 +12,7 @@ import {
   Calendar,
 } from "lucide-react";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { college } = await getPublicSiteData();

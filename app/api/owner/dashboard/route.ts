@@ -4,8 +4,9 @@ import { adminDb } from "@/lib/firebase-admin";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { getColomboNow } from "@/lib/dates";
 import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
+import { withFirestoreMetrics } from "@/lib/firestore-metrics";
 
-export async function GET(request: NextRequest) {
+export const GET = withFirestoreMetrics("GET /api/owner/dashboard", async (request: NextRequest) => {
   const { errorResponse } = await verifyApiAuth(request, ["owner"]);
   if (errorResponse) return errorResponse;
 
@@ -76,4 +77,4 @@ export async function GET(request: NextRequest) {
     const { status, message } = getSafeApiError(err, "Failed to load dashboard data.");
     return NextResponse.json({ error: message }, { status });
   }
-}
+});

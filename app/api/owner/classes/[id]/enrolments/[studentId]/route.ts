@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { formatColomboPattern } from "@/lib/dates";
 import { recalculateClassSalary } from "@/lib/salary-recalc";
+import { invalidateServerCachePrefix } from "@/lib/server-cache";
 
 interface RouteParams {
   params: Promise<{ id: string; studentId: string }>;
@@ -33,13 +35,46 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       .doc(id);
 
     const enrolmentRef = classRef.collection("enrolments").doc(studentId);
-    const existing = await enrolmentRef.get();
+    const rosterRef = adminDb.collection("years").doc(yearId).collection("roster").doc(studentId);
+    const now = new Date().toISOString();
 
-    if (!existing.exists) {
+    const txResult = await adminDb.runTransaction(async (tx) => {
+      const [existing, classDoc, rosterDoc] = await Promise.all([
+        tx.get(enrolmentRef),
+        tx.get(classRef),
+        tx.get(rosterRef),
+      ]);
+      if (!existing.exists) return null;
+
+      const cData = classDoc.exists ? classDoc.data() : null;
+      const className = cData?.name || (cData ? `${cData.grade} ${cData.subject}` : "");
+      const currentCount = cData?.enrolledStudentCount ?? cData?.studentCount ?? 1;
+      const remainingCount = Math.max(0, currentCount - 1);
+
+      tx.delete(enrolmentRef);
+      if (classDoc.exists) {
+        tx.update(classRef, {
+          enrolledStudentCount: remainingCount,
+          studentCount: remainingCount,
+          updatedAt: now,
+        });
+      }
+      if (rosterDoc.exists) {
+        const rData = rosterDoc.data() || {};
+        const nextClassCount = Math.max(0, (rData.classCount ?? 1) - 1);
+        tx.update(rosterRef, {
+          classCount: nextClassCount,
+          ...(className ? { classNames: FieldValue.arrayRemove(className) } : {}),
+          updatedAt: now,
+        });
+      }
+
+      return { cData, remainingCount };
+    });
+
+    if (!txResult) {
       return NextResponse.json({ error: "Enrolment record not found." }, { status: 404 });
     }
-
-    await enrolmentRef.delete();
 
     // Remove only unpaid fee records for later months
     const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
@@ -66,16 +101,12 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       await batch.commit();
     }
 
-    // Update count on class
-    const totalSnap = await classRef.collection("enrolments").get();
-    await classRef.update({
-      enrolledStudentCount: totalSnap.size,
-      updatedAt: new Date().toISOString(),
-    });
+    invalidateServerCachePrefix(`owner:classes:${yearId}`);
+    invalidateServerCachePrefix(`owner:students:${yearId}`);
 
     // Recalculate salary for this class and currentMonth
     try {
-      const cData = (await classRef.get()).data();
+      const cData = txResult.cData;
       if (cData?.teacherId) {
         await recalculateClassSalary(
           yearId,
@@ -91,7 +122,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({
       success: true,
       message: `Student removed from class. Removed ${removedLaterFeesCount} unpaid future fee record(s).`,
-      remainingCount: totalSnap.size,
+      remainingCount: txResult.remainingCount,
     });
   } catch (error: any) {
     return NextResponse.json(

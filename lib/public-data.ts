@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { adminDb } from "./firebase-admin.ts";
 import { isFirestoreQuotaError } from "./server-cache.ts";
 import type {
@@ -41,18 +42,36 @@ export function invalidatePublicSiteDataCache(): void {
   cachedPublicSiteData = null;
   cachedPublicSiteDataExpiresAt = 0;
   try {
-    import("next/cache")
-      .then((mod) => {
-        mod.revalidatePath?.("/", "layout");
-        mod.revalidateTag?.("public-site-data", "max");
-      })
-      .catch(() => {});
+    revalidateTag("public-site-data", "max");
   } catch {
-    // Gracefully ignore outside request contexts
+    // Gracefully ignore outside request/cache contexts
+  }
+  try {
+    revalidatePath("/", "layout");
+  } catch {
+    // Gracefully ignore outside request/cache contexts
   }
 }
 
+const getCachedPublicSiteData = unstable_cache(
+  async (): Promise<PublicSiteData> => fetchPublicSiteDataUncached(),
+  ["public-site-data"],
+  {
+    revalidate: 86400,
+    tags: ["public-site-data"],
+  }
+);
+
 export async function getPublicSiteData(): Promise<PublicSiteData> {
+  try {
+    return await getCachedPublicSiteData();
+  } catch {
+    // Fallback outside Next.js incrementalCache context (e.g. unit tests / scripts)
+    return fetchPublicSiteDataUncached();
+  }
+}
+
+async function fetchPublicSiteDataUncached(): Promise<PublicSiteData> {
   const now = Date.now();
   if (PUBLIC_DATA_CACHE_TTL_MS > 0 && cachedPublicSiteData && now < cachedPublicSiteDataExpiresAt) {
     return cachedPublicSiteData;

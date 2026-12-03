@@ -5,6 +5,7 @@ import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { formatColomboPattern } from "@/lib/dates";
 import { syncAllSalariesForMonth } from "@/lib/salary-recalc";
 import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
+import { withFirestoreMetrics } from "@/lib/firestore-metrics";
 import type { ClassSalaryRecord, Invoice } from "@/types";
 
 export interface TeacherSalaryGroup {
@@ -30,7 +31,7 @@ export interface TeacherSalaryGroup {
  * Teacher total for Ready classes.
  * Lists all generated invoices for that month.
  */
-export async function GET(request: NextRequest) {
+export const GET = withFirestoreMetrics("GET /api/owner/salaries", async (request: NextRequest) => {
   const { errorResponse } = await verifyApiAuth(request, ["owner"]);
   if (errorResponse) return errorResponse;
 
@@ -42,15 +43,10 @@ export async function GET(request: NextRequest) {
     const month = searchParams.get("month") || currentMonth;
     const forceSync = searchParams.get("sync") === "true";
 
-    const syncKey = `salaries_synced:${yearId}:${month}`;
-    const recentlySynced = Boolean(getServerCache<boolean>(syncKey));
-
-    // 1. Fetch salaries (sync only if forced or not synced in last 5 min) and cached teachers map
+    // 1. Read stored salary records for the month; recalculate only on ?sync=true or if none exist yet
     const fetchSalaries = async (): Promise<ClassSalaryRecord[]> => {
-      if (forceSync || !recentlySynced) {
-        const synced = await syncAllSalariesForMonth(yearId, month);
-        setServerCache(syncKey, true, 5 * 60 * 1000);
-        return synced;
+      if (forceSync) {
+        return await syncAllSalariesForMonth(yearId, month);
       }
       const salSnap = await adminDb
         .collection("years")
@@ -58,6 +54,9 @@ export async function GET(request: NextRequest) {
         .collection("salaries")
         .where("month", "==", month)
         .get();
+      if (salSnap.empty) {
+        return await syncAllSalariesForMonth(yearId, month);
+      }
       return salSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ClassSalaryRecord, "id">) }));
     };
 
@@ -153,9 +152,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("GET /api/owner/salaries error:", error);
-    return NextResponse.json(
-      { error: "Failed to load salaries: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to load salaries.");
+    return NextResponse.json({ error: message }, { status });
   }
-}
+});

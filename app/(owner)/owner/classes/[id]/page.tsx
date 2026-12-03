@@ -214,10 +214,17 @@ export default function OwnerClassDetailPage() {
     } catch {}
   }
 
-  async function loadAllStudentsForEnrolment() {
+  async function loadAllStudentsForEnrolment(searchTerm = "") {
     try {
       const yearId = classItem?.yearId || "2026";
-      const res = await fetch(`/api/owner/students?yearId=${yearId}`);
+      const params = new URLSearchParams({ yearId, limit: "50" });
+      if (!showAllGrades && classItem?.grade) {
+        params.set("grade", classItem.grade);
+      }
+      if (searchTerm.trim()) {
+        params.set("search", searchTerm.trim());
+      }
+      const res = await fetch(`/api/owner/students?${params.toString()}`);
       const data = await res.json();
       if (res.ok && data.students) {
         setAllStudents(data.students);

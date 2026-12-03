@@ -20,6 +20,7 @@ import {
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { invalidatePublicSiteDataCache } from "@/lib/public-data";
 import { getServerCache, setServerCache, deleteServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
+import { withFirestoreMetrics } from "@/lib/firestore-metrics";
 import {
   CLASS_COLOR_PALETTE,
   getAvailableClassColor,
@@ -31,7 +32,7 @@ import type { ClassItem, TimetableSlot, TimeInterval, Session } from "@/types";
  * GET /api/owner/classes
  * Lists all classes for the active academic year with student counts and all timetable slots.
  */
-export async function GET(request: NextRequest) {
+export const GET = withFirestoreMetrics("GET /api/owner/classes", async (request: NextRequest) => {
   const { errorResponse } = await verifyApiAuth(request, ["owner"]);
   if (errorResponse) return errorResponse;
 
@@ -71,56 +72,51 @@ export async function GET(request: NextRequest) {
       slotsByClassId.set(data.classId, list);
     });
 
-    // 2. Build class records with enrolment counts in parallel
-    const classes: ClassItem[] = await Promise.all(
-      classesSnap.docs.map(async (doc) => {
-        const data = doc.data();
+    // 2. Build class records using stored enrolment counts (no subcollection scans)
+    const classes: ClassItem[] = classesSnap.docs.map((doc) => {
+      const data = doc.data();
+      const studentCount = Number(data.enrolledStudentCount ?? data.studentCount ?? 0);
 
-        // Count enrolled students using server-side count() aggregation (1 read instead of N docs)
-        const enrolmentsCountSnap = await doc.ref.collection("enrolments").count().get();
-        const studentCount = enrolmentsCountSnap.data().count;
+      const monthlyFee = data.currentTerms?.monthlyFee ?? 0;
+      const teacherShare = data.currentTerms?.teacherSharePerStudent ?? 0;
 
-        const monthlyFee = data.currentTerms?.monthlyFee ?? 0;
-        const teacherShare = data.currentTerms?.teacherSharePerStudent ?? 0;
+      const classSlots = slotsByClassId.get(doc.id) || [];
+      // Sort slots by Monday-first weekday order (1..6 then 0) then startTime
+      classSlots.sort((a, b) => {
+        const orderA = a.weekday === 0 ? 7 : a.weekday;
+        const orderB = b.weekday === 0 ? 7 : b.weekday;
+        if (orderA !== orderB) return orderA - orderB;
+        return a.startTime.localeCompare(b.startTime);
+      });
 
-        const classSlots = slotsByClassId.get(doc.id) || [];
-        // Sort slots by Monday-first weekday order (1..6 then 0) then startTime
-        classSlots.sort((a, b) => {
-          const orderA = a.weekday === 0 ? 7 : a.weekday;
-          const orderB = b.weekday === 0 ? 7 : b.weekday;
-          if (orderA !== orderB) return orderA - orderB;
-          return a.startTime.localeCompare(b.startTime);
-        });
-
-        return {
-          id: doc.id,
-          yearId,
-          grade: data.grade || "",
-          subject: data.subject || "",
-          teacherId: data.teacherId || "",
-          teacherName: data.teacherName || "Unassigned",
-          isMultiTeacher: Boolean(data.isMultiTeacher),
-          teachers: data.teachers || [],
-          teacherIds: data.teacherIds || (data.teacherId ? [data.teacherId] : []),
-          name: data.name || `${data.grade} ${data.subject}`,
-          color: data.color || undefined,
-          currentTerms: {
-            monthlyFee,
-            teacherSharePerStudent: teacherShare,
-            ownerShare: calculateOwnerShare(monthlyFee, teacherShare),
-            requiredSessionsPerMonth: data.currentTerms?.requiredSessionsPerMonth ?? 8,
-            effectiveFromMonth: data.currentTerms?.effectiveFromMonth ?? `${yearId}-01`,
-          },
-          termsHistory: data.termsHistory || [],
-          enrolledStudentCount: studentCount,
-          active: data.active !== false,
-          slot: classSlots[0],
-          slots: classSlots,
-          createdAt: data.createdAt || new Date().toISOString(),
-          updatedAt: data.updatedAt,
-        };
-      })
-    );
+      return {
+        id: doc.id,
+        yearId,
+        grade: data.grade || "",
+        subject: data.subject || "",
+        teacherId: data.teacherId || "",
+        teacherName: data.teacherName || "Unassigned",
+        isMultiTeacher: Boolean(data.isMultiTeacher),
+        teachers: data.teachers || [],
+        teacherIds: data.teacherIds || (data.teacherId ? [data.teacherId] : []),
+        name: data.name || `${data.grade} ${data.subject}`,
+        color: data.color || undefined,
+        currentTerms: {
+          monthlyFee,
+          teacherSharePerStudent: teacherShare,
+          ownerShare: calculateOwnerShare(monthlyFee, teacherShare),
+          requiredSessionsPerMonth: data.currentTerms?.requiredSessionsPerMonth ?? 8,
+          effectiveFromMonth: data.currentTerms?.effectiveFromMonth ?? `${yearId}-01`,
+        },
+        termsHistory: data.termsHistory || [],
+        enrolledStudentCount: studentCount,
+        active: data.active !== false,
+        slot: classSlots[0],
+        slots: classSlots,
+        createdAt: data.createdAt || new Date().toISOString(),
+        updatedAt: data.updatedAt,
+      };
+    });
 
     // Sort by name
     classes.sort((a, b) => a.name.localeCompare(b.name));
@@ -131,7 +127,7 @@ export async function GET(request: NextRequest) {
     const { status, message } = getSafeApiError(error, "Failed to list classes.");
     return NextResponse.json({ error: message }, { status });
   }
-}
+});
 
 /**
  * POST /api/owner/classes

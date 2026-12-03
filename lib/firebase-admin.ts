@@ -5,6 +5,7 @@ import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getStorage, type Storage } from "firebase-admin/storage";
 import { getMessaging, type Messaging } from "firebase-admin/messaging";
+import { wrapFirestoreForMetrics } from "./firestore-metrics";
 
 let cachedApp: App | null = null;
 let cachedAuth: Auth | null = null;
@@ -99,12 +100,13 @@ export const adminAuth = new Proxy({} as Auth, {
 export const adminDb = new Proxy({} as Firestore, {
   get(_target, prop) {
     if (!cachedDb) {
-      cachedDb = getFirestore(getAdminApp());
+      const rawDb = getFirestore(getAdminApp());
       try {
-        cachedDb.settings({ ignoreUndefinedProperties: true });
+        rawDb.settings({ ignoreUndefinedProperties: true });
       } catch {
         // Settings already initialized
       }
+      cachedDb = wrapFirestoreForMetrics(rawDb);
     }
     const val = (cachedDb as any)[prop];
     return typeof val === "function" ? val.bind(cachedDb) : val;

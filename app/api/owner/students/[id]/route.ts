@@ -222,7 +222,14 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         {
           studentId: id,
           studentName: name,
+          nameLower: name.trim().toLowerCase(),
           grade,
+          school: school || "",
+          address: address || "",
+          guardianName: guardianName || "",
+          guardianPhone: guardianPhone || "",
+          ...(studentPhone ? { studentPhone } : {}),
+          ...(updatedStudentRecord.admissionFee ? { admissionFee: updatedStudentRecord.admissionFee } : {}),
           updatedAt: now,
         },
         { merge: true }

@@ -7,6 +7,7 @@ import {
   calculateSalaryAmount,
 } from "./salary";
 import { notify, getOwnerUserId } from "./notifications";
+import { ensureClassFeesForMonth } from "./fee-sync";
 import type { ClassSalaryRecord, FeeRecord } from "@/types";
 
 /**
@@ -82,7 +83,7 @@ export async function recalculateClassSalary(
     .get();
   const heldSessions = sessionsSnap.size;
 
-  // Query fees for this class and month
+  // Query fees for this class and month; if missing, generate them on demand
   const feesSnap = await adminDb
     .collection("years")
     .doc(yearId)
@@ -91,12 +92,18 @@ export async function recalculateClassSalary(
     .where("month", "==", month)
     .get();
 
-  const studentCount = feesSnap.size;
-  const feeRecords: Array<{ teacherShare: number }> = [];
-  feesSnap.forEach((doc) => {
-    const f = doc.data() as FeeRecord;
-    feeRecords.push({ teacherShare: f.teacherShare || 0 });
-  });
+  let studentCount = feesSnap.size;
+  let feeRecords: Array<{ teacherShare: number }> = [];
+  if (feesSnap.empty) {
+    const ensured = await ensureClassFeesForMonth(yearId, classId, month, classData);
+    studentCount = ensured.length;
+    feeRecords = ensured.map((f) => ({ teacherShare: f.teacherShare || 0 }));
+  } else {
+    feesSnap.forEach((doc) => {
+      const f = doc.data() as FeeRecord;
+      feeRecords.push({ teacherShare: f.teacherShare || 0 });
+    });
+  }
   const rawTotalTeacherShare = calculateSalaryAmount(feeRecords);
   const amount = Math.round((rawTotalTeacherShare * splitPercentage) / 100);
 
@@ -111,6 +118,25 @@ export async function recalculateClassSalary(
   const displayName = classData.isMultiTeacher
     ? `${generateSalaryDisplayName(month, className)} (${teacherName} - ${splitPercentage}%)`
     : generateSalaryDisplayName(month, className);
+
+  // Skip Firestore write if nothing changed
+  if (
+    existing &&
+    existing.amount === amount &&
+    existing.studentCount === studentCount &&
+    existing.heldSessions === heldSessions &&
+    existing.requiredSessions === requiredSessions &&
+    existing.status === status &&
+    existing.isPaid === isPaid &&
+    existing.teacherName === teacherName &&
+    existing.className === className &&
+    existing.grade === grade &&
+    existing.subject === subject &&
+    existing.displayName === displayName
+  ) {
+    return existing;
+  }
+
   const now = new Date().toISOString();
 
   const record: ClassSalaryRecord = {

@@ -1,21 +1,151 @@
 import { NextRequest, NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
-import { CreateStudentSchema, filterStudents } from "@/lib/students";
+import { CreateStudentSchema } from "@/lib/students";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { formatColomboPattern } from "@/lib/dates";
 import { findEffectiveTermsForMonth } from "@/lib/classes";
 import { generateFeeDocId } from "@/lib/fees";
 import { recalculateClassSalary } from "@/lib/salary-recalc";
 import { getServerCache, setServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
+import { withFirestoreMetrics } from "@/lib/firestore-metrics";
 import type { Student, ClassTerms } from "@/types";
+
+async function backfillYearRoster(yearId: string) {
+  const [rosterSnap, studentsSnap, classesSnap] = await Promise.all([
+    adminDb.collection("years").doc(yearId).collection("roster").get(),
+    adminDb.collection("students").where("active", "==", true).get(),
+    adminDb.collection("years").doc(yearId).collection("classes").get(),
+  ]);
+
+  const enrolmentsSnapshots = await Promise.all(
+    classesSnap.docs.map((classDoc) => classDoc.ref.collection("enrolments").get())
+  );
+
+  const studentSubjectsMap = new Map<string, Set<string>>();
+  const studentClassNamesMap = new Map<string, Set<string>>();
+  const studentClassCountMap = new Map<string, number>();
+
+  classesSnap.docs.forEach((classDoc, idx) => {
+    const classData = classDoc.data();
+    const subject = (classData.subject || "").trim();
+    const className = (classData.name || `${classData.grade || ""} ${subject}`.trim()).trim();
+    const enrolmentsSnap = enrolmentsSnapshots[idx];
+    enrolmentsSnap.forEach((enrolDoc) => {
+      const studentId = enrolDoc.id;
+      studentClassCountMap.set(studentId, (studentClassCountMap.get(studentId) || 0) + 1);
+      if (subject) {
+        if (!studentSubjectsMap.has(studentId)) studentSubjectsMap.set(studentId, new Set());
+        studentSubjectsMap.get(studentId)!.add(subject);
+      }
+      if (className) {
+        if (!studentClassNamesMap.has(studentId)) studentClassNamesMap.set(studentId, new Set());
+        studentClassNamesMap.get(studentId)!.add(className);
+      }
+    });
+  });
+
+  const rosterGradeMap = new Map<string, string>();
+  rosterSnap.forEach((doc) => {
+    rosterGradeMap.set(doc.id, doc.data().grade || "");
+  });
+
+  const rosterRef = adminDb.collection("years").doc(yearId).collection("roster");
+  let batch = adminDb.batch();
+  let opCount = 0;
+
+  for (const doc of studentsSnap.docs) {
+    const data = doc.data();
+    if (data.deleted === true) continue;
+    if (data.deletedInYear && yearId && yearId >= data.deletedInYear) continue;
+    if (data.active === false) continue;
+
+    const studentGrade = rosterGradeMap.get(doc.id) || data.gradesByYear?.[yearId] || "Not Enrolled";
+    const enrolledSubjects = Array.from(studentSubjectsMap.get(doc.id) || []).sort((a, b) => a.localeCompare(b));
+    const classNames = Array.from(studentClassNamesMap.get(doc.id) || []).sort((a, b) => a.localeCompare(b));
+    const classCount = studentClassCountMap.get(doc.id) || 0;
+    const name = data.name || "";
+
+    batch.set(
+      rosterRef.doc(doc.id),
+      {
+        studentId: doc.id,
+        studentName: name,
+        nameLower: name.trim().toLowerCase(),
+        grade: studentGrade,
+        school: data.school || "",
+        address: data.address || "",
+        guardianName: data.guardianName || "",
+        guardianPhone: data.guardianPhone || "",
+        ...(data.studentPhone ? { studentPhone: data.studentPhone } : {}),
+        joinedAt: data.joinedAt || data.createdAt || new Date().toISOString(),
+        admissionFee: {
+          amount: data.admissionFee?.amount ?? 0,
+          status: data.admissionFee?.status ?? "unpaid",
+          ...(data.admissionFee?.method ? { method: data.admissionFee.method } : {}),
+          ...(data.admissionFee?.paidDate ? { paidDate: data.admissionFee.paidDate } : {}),
+          ...(data.admissionFee?.receiptNo ? { receiptNo: data.admissionFee.receiptNo } : {}),
+        },
+        classCount,
+        classNames,
+        enrolledSubjects,
+        active: true,
+        status: "enrolled",
+      },
+      { merge: true }
+    );
+    opCount++;
+    if (opCount >= 450) {
+      await batch.commit();
+      batch = adminDb.batch();
+      opCount = 0;
+    }
+  }
+
+  if (opCount > 0) {
+    await batch.commit();
+  }
+
+  await adminDb.collection("years").doc(yearId).set({ rosterDenormalized: true }, { merge: true });
+}
+
+function mapRosterDocToStudent(doc: FirebaseFirestore.QueryDocumentSnapshot, yearId: string): Student & { grade: string; classCount?: number; classNames?: string[] } {
+  const data = doc.data();
+  const studentName = data.studentName || data.name || "";
+  return {
+    id: doc.id,
+    name: studentName,
+    school: data.school || "",
+    address: data.address || "",
+    guardianName: data.guardianName || "",
+    guardianPhone: data.guardianPhone || "",
+    studentPhone: data.studentPhone || undefined,
+    joinedAt: data.joinedAt || data.createdAt || new Date().toISOString(),
+    admissionFee: {
+      amount: data.admissionFee?.amount ?? 0,
+      status: data.admissionFee?.status ?? "unpaid",
+      method: data.admissionFee?.method || undefined,
+      paidDate: data.admissionFee?.paidDate || undefined,
+      receiptNo: data.admissionFee?.receiptNo || undefined,
+    },
+    gradesByYear: { [yearId]: data.grade || "Not Enrolled" },
+    grade: data.grade || "Not Enrolled",
+    enrolledSubjects: Array.isArray(data.enrolledSubjects) ? data.enrolledSubjects : [],
+    classCount: typeof data.classCount === "number" ? data.classCount : 0,
+    classNames: Array.isArray(data.classNames) ? data.classNames : [],
+    active: data.active !== false,
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
 
 /**
  * GET /api/owner/students
- * Lists students for the specified (or cookie-selected) academic year,
- * supporting search and grade filter.
+ * Cursor-paginated (50 per page) student list backed by years/{yearId}/roster.
+ * Supports name prefix search (nameLower) and grade filter without scanning enrolments.
  */
-export async function GET(request: NextRequest) {
+export const GET = withFirestoreMetrics("GET /api/owner/students", async (request: NextRequest) => {
   const { errorResponse } = await verifyApiAuth(request, ["owner"]);
   if (errorResponse) return errorResponse;
 
@@ -23,125 +153,100 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
     const yearId = searchParams.get("yearId") || cookieYear || "2026";
-    const search = searchParams.get("search") || "";
-    const grade = searchParams.get("grade") || "";
+    const search = (searchParams.get("search") || "").trim();
+    const grade = (searchParams.get("grade") || "").trim();
+    const cursor = (searchParams.get("cursor") || "").trim();
+    const requestedLimit = parseInt(searchParams.get("limit") || "50", 10);
+    const pageLimit = Math.min(50, Math.max(1, Number.isFinite(requestedLimit) && requestedLimit > 0 ? requestedLimit : 50));
 
-    const cacheKey = `owner:students:${yearId}`;
-    let allStudents = getServerCache<Array<Student & { grade: string }>>(cacheKey);
-
-    if (!allStudents) {
-      // 1. Fetch roster, active permanent student records, and classes for this year in parallel
-      const [rosterSnap, studentsSnap, classesSnap] = await Promise.all([
-        adminDb.collection("years").doc(yearId).collection("roster").get(),
-        adminDb.collection("students").where("active", "==", true).get(),
-        adminDb.collection("years").doc(yearId).collection("classes").get(),
-      ]);
-
-      // 2. Fetch enrolments for all classes in parallel
-      const enrolmentsSnapshots = await Promise.all(
-        classesSnap.docs.map((classDoc) => classDoc.ref.collection("enrolments").get())
-      );
-
-      // Map each student to their enrolled unique subjects (Set for automatic deduplication)
-      const studentSubjectsMap = new Map<string, Set<string>>();
-      classesSnap.docs.forEach((classDoc, idx) => {
-        const classData = classDoc.data();
-        const subject = (classData.subject || "").trim();
-        if (!subject) return;
-
-        const enrolmentsSnap = enrolmentsSnapshots[idx];
-        enrolmentsSnap.forEach((enrolDoc) => {
-          const studentId = enrolDoc.id;
-          if (!studentSubjectsMap.has(studentId)) {
-            studentSubjectsMap.set(studentId, new Set());
-          }
-          studentSubjectsMap.get(studentId)!.add(subject);
-        });
-      });
-
-      const rosterMap = new Map<string, { grade: string; status: string }>();
-      rosterSnap.forEach((doc) => {
-        const data = doc.data();
-        rosterMap.set(doc.id, {
-          grade: data.grade || "",
-          status: data.status || "enrolled",
-        });
-      });
-
-      allStudents = [];
-
-      studentsSnap.forEach((doc) => {
-        const data = doc.data();
-
-        // If student was deleted, exclude them from active directory
-        if (data.deleted === true) return;
-        if (data.deletedInYear && yearId && yearId >= data.deletedInYear) return;
-        if (data.active === false) return;
-
-        const rosterEntry = rosterMap.get(doc.id);
-        const studentGrade = rosterEntry?.grade || data.gradesByYear?.[yearId] || "Not Enrolled";
-        const enrolledSubjects = Array.from(studentSubjectsMap.get(doc.id) || []);
-        enrolledSubjects.sort((a, b) => a.localeCompare(b));
-
-        allStudents!.push({
-          id: doc.id,
-          name: data.name || "",
-          school: data.school || "",
-          address: data.address || "",
-          guardianName: data.guardianName || "",
-          guardianPhone: data.guardianPhone || "",
-          studentPhone: data.studentPhone || undefined,
-          joinedAt: data.joinedAt || data.createdAt || new Date().toISOString(),
-          admissionFee: {
-            amount: data.admissionFee?.amount ?? 0,
-            status: data.admissionFee?.status ?? "unpaid",
-            method: data.admissionFee?.method || undefined,
-            paidDate: data.admissionFee?.paidDate || undefined,
-            receiptNo: data.admissionFee?.receiptNo || undefined,
-          },
-          gradesByYear: data.gradesByYear || {},
-          grade: studentGrade,
-          enrolledSubjects,
-          active: data.active !== false,
-          createdAt: data.createdAt,
-          updatedAt: data.updatedAt,
-        });
-      });
-
-      setServerCache(cacheKey, allStudents, 45 * 1000);
+    const cacheKey = `owner:students:${yearId}:${grade}:${search.toLowerCase()}:${cursor}:${pageLimit}`;
+    const cached = getServerCache<{
+      students: Array<Student & { grade: string }>;
+      nextCursor: string | null;
+      hasMore: boolean;
+      limit: number;
+      yearId: string;
+    }>(cacheKey);
+    if (cached) {
+      return NextResponse.json(cached);
     }
 
-    // 3. Apply search and grade filter
-    const filtered = filterStudents(allStudents, search, grade);
-
-    // Sort by name
-    filtered.sort((a, b) => a.name.localeCompare(b.name));
-
-    // 4. Pagination support
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-    const limit = Math.max(0, parseInt(searchParams.get("limit") || "0", 10));
-    const totalCount = filtered.length;
-
-    let paginatedStudents = filtered;
-    if (limit > 0) {
-      const startIndex = (page - 1) * limit;
-      paginatedStudents = filtered.slice(startIndex, startIndex + limit);
+    // Ensure roster has denormalized summary fields (cached per year)
+    const denormKey = `roster:denorm:${yearId}`;
+    if (!getServerCache<boolean>(denormKey)) {
+      const yearDoc = await adminDb.collection("years").doc(yearId).get();
+      if (!yearDoc.exists || !yearDoc.data()?.rosterDenormalized) {
+        await backfillYearRoster(yearId);
+      }
+      setServerCache(denormKey, true, 10 * 60 * 1000);
     }
 
-    return NextResponse.json({
-      students: paginatedStudents,
-      totalCount,
-      page: limit > 0 ? page : 1,
-      totalPages: limit > 0 ? Math.ceil(totalCount / limit) : 1,
+    const rosterRef = adminDb.collection("years").doc(yearId).collection("roster");
+    let query: FirebaseFirestore.Query = rosterRef;
+
+    if (grade && grade !== "all") {
+      query = query.where("grade", "==", grade);
+    }
+
+    if (search) {
+      const prefix = search.toLowerCase();
+      query = query
+        .where("nameLower", ">=", prefix)
+        .where("nameLower", "<=", prefix + "\uf8ff");
+    }
+
+    query = query.orderBy("nameLower", "asc");
+
+    if (cursor) {
+      const cursorDoc = await rosterRef.doc(cursor).get();
+      if (cursorDoc.exists) {
+        query = query.startAfter(cursorDoc);
+      }
+    }
+
+    let snap: FirebaseFirestore.QuerySnapshot;
+    try {
+      snap = await query.limit(pageLimit + 1).get();
+    } catch (err: any) {
+      if (err?.code === 9 || String(err?.message || "").includes("index")) {
+        let fallbackQuery: FirebaseFirestore.Query = rosterRef.orderBy("nameLower", "asc");
+        if (search) {
+          const prefix = search.toLowerCase();
+          fallbackQuery = fallbackQuery
+            .where("nameLower", ">=", prefix)
+            .where("nameLower", "<=", prefix + "\uf8ff");
+        }
+        snap = await fallbackQuery.limit(pageLimit + 1).get();
+      } else {
+        throw err;
+      }
+    }
+
+    let docs = snap.docs;
+    if (grade && grade !== "all") {
+      docs = docs.filter((d) => (d.data().grade || "").toLowerCase() === grade.toLowerCase());
+    }
+
+    const hasMore = docs.length > pageLimit;
+    const pageDocs = hasMore ? docs.slice(0, pageLimit) : docs;
+    const students = pageDocs.map((doc) => mapRosterDocToStudent(doc, yearId));
+    const nextCursor = hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1].id : null;
+
+    const payload = {
+      students,
+      nextCursor,
+      hasMore,
+      limit: pageLimit,
       yearId,
-    });
+    };
+
+    setServerCache(cacheKey, payload, 45 * 1000);
+    return NextResponse.json(payload);
   } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to list students: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to list students.");
+    return NextResponse.json({ error: message }, { status });
   }
-}
+});
 
 /**
  * POST /api/owner/students
@@ -210,21 +315,35 @@ export async function POST(request: NextRequest) {
     await newStudentRef.set(studentRecord);
 
     // 3. Add to years/{year}/roster/{studentId}
-    await adminDb
+    const rosterRef = adminDb
       .collection("years")
       .doc(yearId)
       .collection("roster")
-      .doc(studentId)
-      .set({
-        studentId,
-        studentName: name,
-        grade,
-        status: "enrolled",
-        createdAt: now,
-      });
+      .doc(studentId);
+    await rosterRef.set({
+      studentId,
+      studentName: name,
+      nameLower: name.trim().toLowerCase(),
+      grade,
+      school: school || "",
+      address: address || "",
+      guardianName: guardianName || "",
+      guardianPhone: guardianPhone || "",
+      ...(studentPhone ? { studentPhone } : {}),
+      joinedAt: now,
+      admissionFee: studentRecord.admissionFee,
+      classCount: 0,
+      classNames: [],
+      enrolledSubjects: [],
+      active: true,
+      status: "enrolled",
+      createdAt: now,
+    });
 
     // 4. Enroll student into selected classes if any
     let enrolledCount = 0;
+    const enrolledClassNames: string[] = [];
+    const enrolledSubjectsSet = new Set<string>();
     const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
 
     if (enrolledClassIds && Array.isArray(enrolledClassIds) && enrolledClassIds.length > 0) {
@@ -239,6 +358,9 @@ export async function POST(request: NextRequest) {
         if (!classDoc.exists) continue;
 
         const classData = classDoc.data()!;
+        const cName = (classData.name || `${classData.grade || ""} ${classData.subject || ""}`).trim();
+        if (cName) enrolledClassNames.push(cName);
+        if (classData.subject) enrolledSubjectsSet.add(String(classData.subject).trim());
 
         // Add enrolment doc
         await classRef.collection("enrolments").doc(studentId).set({
@@ -250,10 +372,10 @@ export async function POST(request: NextRequest) {
           enrolledAt: now,
         });
 
-        // Update class total enrolled count
-        const totalSnap = await classRef.collection("enrolments").get();
+        // Update class total enrolled count atomically without scanning enrolments
         await classRef.update({
-          enrolledStudentCount: totalSnap.size,
+          enrolledStudentCount: FieldValue.increment(1),
+          studentCount: FieldValue.increment(1),
           updatedAt: now,
         });
 
@@ -305,6 +427,17 @@ export async function POST(request: NextRequest) {
 
         enrolledCount++;
       }
+    }
+
+    if (enrolledCount > 0) {
+      await rosterRef.set(
+        {
+          classCount: enrolledCount,
+          classNames: enrolledClassNames,
+          enrolledSubjects: Array.from(enrolledSubjectsSet).sort((a, b) => a.localeCompare(b)),
+        },
+        { merge: true }
+      );
     }
 
     invalidateServerCachePrefix("owner:students");

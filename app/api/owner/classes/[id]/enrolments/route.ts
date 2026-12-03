@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import { BatchEnrollSchema, findEffectiveTermsForMonth } from "@/lib/classes";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { generateFeeDocId } from "@/lib/fees";
 import { recalculateClassSalary } from "@/lib/salary-recalc";
+import { invalidateServerCachePrefix } from "@/lib/server-cache";
 import type { ClassEnrolment, ClassTerms, FeeRecord } from "@/types";
 
 interface RouteParams {
@@ -102,45 +104,68 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const now = new Date().toISOString();
     const enrolmentsCollection = classRef.collection("enrolments");
 
+    const classData = classDoc.data()!;
+    const className = classData.name || `${classData.grade} ${classData.subject}`;
+    const subjectName = (classData.subject || "").trim();
+    const rosterCol = adminDb.collection("years").doc(yearId).collection("roster");
+
     let newlyEnrolledCount = 0;
 
     for (const studentId of studentIds) {
-      // Check if student doc exists
-      const studentDoc = await adminDb.collection("students").doc(studentId).get();
-      if (!studentDoc.exists) continue;
-
-      const studentData = studentDoc.data()!;
-
-      // Read student's grade for this academic year
-      const rosterDoc = await adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("roster")
-        .doc(studentId)
-        .get();
-
-      const studentGrade = rosterDoc.exists
-        ? rosterDoc.data()?.grade
-        : studentData.gradesByYear?.[yearId] || "Grade 10";
-
+      const studentRef = adminDb.collection("students").doc(studentId);
+      const rosterRef = rosterCol.doc(studentId);
       const enrolmentDocRef = enrolmentsCollection.doc(studentId);
-      const existingEnrolment = await enrolmentDocRef.get();
 
-      if (!existingEnrolment.exists) {
-        newlyEnrolledCount++;
-      }
+      const added = await adminDb.runTransaction(async (tx) => {
+        const [studentDoc, rosterDoc, existingEnrolment] = await Promise.all([
+          tx.get(studentRef),
+          tx.get(rosterRef),
+          tx.get(enrolmentDocRef),
+        ]);
+        if (!studentDoc.exists) return null;
 
-      await enrolmentDocRef.set({
-        studentId,
-        studentName: studentData.name,
-        studentSchool: studentData.school || "",
-        studentGrade,
-        joinedMonth,
-        enrolledAt: now,
+        const studentData = studentDoc.data()!;
+        const studentGrade = rosterDoc.exists
+          ? rosterDoc.data()?.grade
+          : studentData.gradesByYear?.[yearId] || "Grade 10";
+
+        tx.set(enrolmentDocRef, {
+          studentId,
+          studentName: studentData.name,
+          studentSchool: studentData.school || "",
+          studentGrade,
+          joinedMonth,
+          enrolledAt: now,
+        });
+
+        const isNew = !existingEnrolment.exists;
+        if (isNew) {
+          tx.update(classRef, {
+            enrolledStudentCount: FieldValue.increment(1),
+            studentCount: FieldValue.increment(1),
+            updatedAt: now,
+          });
+          tx.set(
+            rosterRef,
+            {
+              studentId,
+              grade: studentGrade,
+              classCount: FieldValue.increment(1),
+              classNames: FieldValue.arrayUnion(className),
+              ...(subjectName ? { enrolledSubjects: FieldValue.arrayUnion(subjectName) } : {}),
+              updatedAt: now,
+            },
+            { merge: true }
+          );
+        }
+
+        return { isNew, studentName: studentData.name };
       });
 
+      if (!added) continue;
+      if (added.isNew) newlyEnrolledCount++;
+
       // Idempotently generate fee record for enrolled student for joinedMonth
-      const classData = classDoc.data()!;
       const termsHistory: ClassTerms[] = classData.termsHistory || (classData.currentTerms ? [classData.currentTerms] : []);
       if (termsHistory.length > 0) {
         let terms: ClassTerms;
@@ -159,13 +184,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
             id: feeDocId,
             yearId,
             classId: id,
-            className: classData.name || `${classData.grade} ${classData.subject}`,
+            className,
             grade: classData.grade,
             subject: classData.subject,
             teacherId: classData.teacherId,
             teacherName: classData.teacherName || "",
             studentId,
-            studentName: studentData.name,
+            studentName: added.studentName,
             month: joinedMonth,
             amount: terms.monthlyFee,
             teacherShare: terms.teacherSharePerStudent,
@@ -177,22 +202,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       }
     }
 
-    // Refresh total count
-    const totalSnap = await enrolmentsCollection.get();
-    const totalCount = totalSnap.size;
+    const totalCount = (classData.enrolledStudentCount ?? classData.studentCount ?? 0) + newlyEnrolledCount;
 
-    await classRef.update({
-      enrolledStudentCount: totalCount,
-      updatedAt: now,
-    });
+    invalidateServerCachePrefix(`owner:classes:${yearId}`);
+    invalidateServerCachePrefix(`owner:students:${yearId}`);
 
     // Recalculate salary for this class and joinedMonth
     try {
-      const cData = classDoc.data();
-      if (cData?.teacherId) {
+      if (classData?.teacherId) {
         await recalculateClassSalary(
           yearId,
-          cData.teacherId,
+          classData.teacherId,
           id,
           joinedMonth
         );

@@ -4,8 +4,9 @@ import { adminDb } from "@/lib/firebase-admin";
 import { getColomboNow, getMarkingWindowDetails } from "@/lib/dates";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { resolveActiveYearId } from "@/lib/active-year";
-import { getSafeApiError } from "@/lib/server-cache";
-import { format, subDays } from "date-fns";
+import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
+import { withFirestoreMetrics } from "@/lib/firestore-metrics";
+import { addDays, format, subDays } from "date-fns";
 import type { Session } from "@/types";
 
 /**
@@ -13,7 +14,7 @@ import type { Session } from "@/types";
  * Returns today's sessions, unmarked urgent sessions from the last 3 days (with days left),
  * and upcoming sessions. Teachers can ONLY see their own sessions.
  */
-export async function GET(request: NextRequest) {
+export const GET = withFirestoreMetrics("GET /api/teacher/today", async (request: NextRequest) => {
   const { user, errorResponse } = await verifyApiAuth(request, ["teacher"]);
   if (errorResponse) return errorResponse;
 
@@ -26,35 +27,47 @@ export async function GET(request: NextRequest) {
     const todayStr = format(now, "yyyy-MM-dd");
     const todayWeekday = now.getDay();
     const threeDaysAgoStr = format(subDays(now, 3), "yyyy-MM-dd");
+    const fourteenDaysAheadStr = format(addDays(now, 14), "yyyy-MM-dd");
 
-    // Fetch teacher profile + sessions + today's slots in parallel
+    const sessionsCol = adminDb.collection("years").doc(yearId).collection("sessions");
+    const slotsCol = adminDb.collection("years").doc(yearId).collection("slots");
+
+    // Fetch teacher profile + date-windowed sessions + today's slots in parallel
     const [teacherDoc, primarySessionsSnap, multiSessionsSnap, primarySlotsSnap, multiSlotsSnap] =
       await Promise.all([
         adminDb.collection("teachers").doc(teacherId).get(),
-        adminDb
-          .collection("years")
-          .doc(yearId)
-          .collection("sessions")
+        sessionsCol
           .where("teacherId", "==", teacherId)
-          .get(),
-        adminDb
-          .collection("years")
-          .doc(yearId)
-          .collection("sessions")
+          .where("date", ">=", threeDaysAgoStr)
+          .where("date", "<=", fourteenDaysAheadStr)
+          .get()
+          .catch(async (err: any) => {
+            if (err?.code === 9 || String(err?.message || "").includes("index")) {
+              const dateSnap = await sessionsCol
+                .where("date", ">=", threeDaysAgoStr)
+                .where("date", "<=", fourteenDaysAheadStr)
+                .get();
+              return {
+                forEach: (cb: (doc: any) => void) => {
+                  dateSnap.forEach((doc) => {
+                    const d = doc.data();
+                    if (d.teacherId === teacherId || (Array.isArray(d.teacherIds) && d.teacherIds.includes(teacherId))) {
+                      cb(doc);
+                    }
+                  });
+                },
+              } as any;
+            }
+            throw err;
+          }),
+        sessionsCol
           .where("teacherIds", "array-contains", teacherId)
-          .get(),
-        adminDb
-          .collection("years")
-          .doc(yearId)
-          .collection("slots")
-          .where("teacherId", "==", teacherId)
-          .get(),
-        adminDb
-          .collection("years")
-          .doc(yearId)
-          .collection("slots")
-          .where("teacherIds", "array-contains", teacherId)
-          .get(),
+          .where("date", ">=", threeDaysAgoStr)
+          .where("date", "<=", fourteenDaysAheadStr)
+          .get()
+          .catch(() => ({ forEach: () => {} } as any)),
+        slotsCol.where("teacherId", "==", teacherId).get(),
+        slotsCol.where("teacherIds", "array-contains", teacherId).get(),
       ]);
 
     const teacherName = teacherDoc.exists ? teacherDoc.data()?.name || "Teacher" : "Teacher";
@@ -174,7 +187,7 @@ export async function GET(request: NextRequest) {
     upcomingSessions.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
     const nextUpcoming = upcomingSessions.slice(0, 10);
 
-    return NextResponse.json({
+    const payload = {
       today: todayStr,
       teacherName,
       teacherId,
@@ -182,9 +195,11 @@ export async function GET(request: NextRequest) {
       todaySessions,
       upcomingSessions: nextUpcoming,
       totalUnmarkedCount: unmarkedUrgent.length,
-    });
+    };
+
+    return NextResponse.json(payload);
   } catch (error: any) {
     const { status, message } = getSafeApiError(error, "Failed to load teacher dashboard.");
     return NextResponse.json({ error: message }, { status });
   }
-}
+});

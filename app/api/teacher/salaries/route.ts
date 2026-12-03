@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
 import { formatColomboPattern } from "@/lib/dates";
 import { recalculateClassSalary } from "@/lib/salary-recalc";
+import { getSafeApiError } from "@/lib/server-cache";
+import { withFirestoreMetrics } from "@/lib/firestore-metrics";
 import type { ClassSalaryRecord, Invoice } from "@/types";
 
 /**
@@ -11,7 +14,7 @@ import type { ClassSalaryRecord, Invoice } from "@/types";
  * Teacher's view of their monthly salaries, session progress, earnings, and paid invoices.
  * SECURITY: Student fee records and payment statuses are NEVER returned.
  */
-export async function GET(request: NextRequest) {
+export const GET = withFirestoreMetrics("GET /api/teacher/salaries", async (request: NextRequest) => {
   const { errorResponse, user } = await verifyApiAuth(request, ["teacher"]);
   if (errorResponse) return errorResponse;
 
@@ -20,50 +23,62 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const yearId = searchParams.get("yearId") || (await resolveActiveYearId(cookieYear));
     const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
     const month = searchParams.get("month") || currentMonth;
+    const forceSync = searchParams.get("sync") === "true";
 
-    // 1. Recalculate this teacher's active classes for this month (single and co-taught)
-    const [primaryClassesSnap, multiClassesSnap] = await Promise.all([
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("classes")
-        .where("teacherId", "==", teacherId)
-        .get(),
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("classes")
-        .where("teacherIds", "array-contains", teacherId)
-        .get(),
-    ]);
-
-    const seenRecalcIds = new Set<string>();
-    const recalcPromises: Promise<ClassSalaryRecord | null>[] = [];
-    primaryClassesSnap.docs.forEach((doc) => {
-      if (!seenRecalcIds.has(doc.id)) {
-        seenRecalcIds.add(doc.id);
-        recalcPromises.push(recalculateClassSalary(yearId, teacherId, doc.id, month));
-      }
-    });
-    multiClassesSnap.docs.forEach((doc) => {
-      if (!seenRecalcIds.has(doc.id)) {
-        seenRecalcIds.add(doc.id);
-        recalcPromises.push(recalculateClassSalary(yearId, teacherId, doc.id, month));
-      }
-    });
-    await Promise.all(recalcPromises);
-
-    // 2. Fetch salary records for this teacher and month
-    const salariesSnap = await adminDb
+    // 1. Read stored salary records for this teacher & month first
+    let salariesSnap = await adminDb
       .collection("years")
       .doc(yearId)
       .collection("salaries")
       .where("teacherId", "==", teacherId)
       .where("month", "==", month)
       .get();
+
+    // Only create/recalculate if forced (?sync=true) or no stored records exist yet
+    if (forceSync || salariesSnap.empty) {
+      const [primaryClassesSnap, multiClassesSnap] = await Promise.all([
+        adminDb
+          .collection("years")
+          .doc(yearId)
+          .collection("classes")
+          .where("teacherId", "==", teacherId)
+          .get(),
+        adminDb
+          .collection("years")
+          .doc(yearId)
+          .collection("classes")
+          .where("teacherIds", "array-contains", teacherId)
+          .get(),
+      ]);
+
+      const seenRecalcIds = new Set<string>();
+      const recalcPromises: Promise<ClassSalaryRecord | null>[] = [];
+      primaryClassesSnap.docs.forEach((doc) => {
+        if (!seenRecalcIds.has(doc.id)) {
+          seenRecalcIds.add(doc.id);
+          recalcPromises.push(recalculateClassSalary(yearId, teacherId, doc.id, month));
+        }
+      });
+      multiClassesSnap.docs.forEach((doc) => {
+        if (!seenRecalcIds.has(doc.id)) {
+          seenRecalcIds.add(doc.id);
+          recalcPromises.push(recalculateClassSalary(yearId, teacherId, doc.id, month));
+        }
+      });
+      if (recalcPromises.length > 0) {
+        await Promise.all(recalcPromises);
+        salariesSnap = await adminDb
+          .collection("years")
+          .doc(yearId)
+          .collection("salaries")
+          .where("teacherId", "==", teacherId)
+          .where("month", "==", month)
+          .get();
+      }
+    }
 
     const classes: ClassSalaryRecord[] = [];
     let totalAmount = 0;
@@ -142,9 +157,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("GET /api/teacher/salaries error:", error);
-    return NextResponse.json(
-      { error: "Failed to load teacher salary overview: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to load teacher salary overview.");
+    return NextResponse.json({ error: message }, { status });
   }
-}
+});
