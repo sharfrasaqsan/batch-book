@@ -129,19 +129,67 @@ export const GET = withFirestoreMetrics("GET /api/teacher/today", async (request
 
     // Ensure any active timetable slot scheduled for today's weekday has a session entry
     const existingSlotIdsToday = new Set(todaySessions.map((s) => s.slotId).filter(Boolean));
-    const seenTodaySlotIds = new Set<string>();
+    const seenSlotIds = new Set<string>();
+    const allTeacherSlots: Array<{ id: string; data: any }> = [];
     const missingSlotDocs: any[] = [];
     const collectSlot = (doc: any) => {
-      if (seenTodaySlotIds.has(doc.id) || existingSlotIdsToday.has(doc.id)) return;
+      if (seenSlotIds.has(doc.id)) return;
+      seenSlotIds.add(doc.id);
       const data = doc.data();
+      allTeacherSlots.push({ id: doc.id, data });
+
+      if (existingSlotIdsToday.has(doc.id)) return;
       if (Number(data.weekday) !== todayWeekday) return;
-      seenTodaySlotIds.add(doc.id);
       if (data.isTemporary && data.specificDate && data.specificDate !== todayStr) return;
       if (data.validTo && data.validTo < todayStr) return;
       missingSlotDocs.push(doc);
     };
     primarySlotsSnap.forEach(collectSlot);
     multiSlotsSnap.forEach(collectSlot);
+
+    // Project upcoming sessions from active timetable slots for the next 14 days (in-memory, 0 extra reads/writes)
+    const existingUpcomingKeys = new Set(
+      upcomingSessions.map((s) => `${s.slotId || ""}_${s.date}`)
+    );
+    for (let offset = 1; offset <= 14; offset++) {
+      const futureDate = addDays(now, offset);
+      const futureDateStr = format(futureDate, "yyyy-MM-dd");
+      const futureWeekday = futureDate.getDay();
+
+      for (const slot of allTeacherSlots) {
+        const s = slot.data;
+        if (Number(s.weekday) !== futureWeekday) continue;
+        if (s.isTemporary && s.specificDate && s.specificDate !== futureDateStr) continue;
+        if (s.validTo && s.validTo < futureDateStr) continue;
+
+        const key = `${slot.id}_${futureDateStr}`;
+        if (existingUpcomingKeys.has(key)) continue;
+        existingUpcomingKeys.add(key);
+
+        upcomingSessions.push({
+          id: key,
+          slotId: slot.id,
+          classId: s.classId,
+          className: s.className || "Class",
+          grade: s.grade || "",
+          subject: s.subject || "",
+          yearId,
+          teacherId: s.teacherId,
+          teacherName: s.teacherName || teacherName,
+          ...(s.isMultiTeacher ? { isMultiTeacher: s.isMultiTeacher } : {}),
+          ...(s.teachers ? { teachers: s.teachers } : {}),
+          ...(s.teacherIds ? { teacherIds: s.teacherIds } : {}),
+          date: futureDateStr,
+          startTime: s.startTime,
+          endTime: s.endTime,
+          type: s.isTemporary ? "extra" : "regular",
+          status: "scheduled",
+          countsForMonth: s.countsForMonth || futureDateStr.substring(0, 7),
+          locked: false,
+          markingDetails: getMarkingWindowDetails(futureDateStr, s.startTime, now),
+        });
+      }
+    }
 
     if (missingSlotDocs.length > 0) {
       const batch = adminDb.batch();
