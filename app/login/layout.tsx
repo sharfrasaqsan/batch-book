@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  manifest: "/manifest.webmanifest",
+  manifest: "/admin-manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

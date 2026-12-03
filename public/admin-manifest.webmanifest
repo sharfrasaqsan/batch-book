@@ -1,8 +1,10 @@
 {
+  "id": "/login",
   "name": "Tutorial College Manager",
   "short_name": "College Manager",
   "description": "Administrative management system for tutorial colleges in Sri Lanka",
   "start_url": "/login",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#FAF9F6",
   "theme_color": "#FAF9F6",
