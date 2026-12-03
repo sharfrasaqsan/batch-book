@@ -3,6 +3,8 @@ import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { getColomboNow, getMarkingWindowDetails } from "@/lib/dates";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
+import { getSafeApiError } from "@/lib/server-cache";
 import { format, subDays } from "date-fns";
 import type { Session } from "@/types";
 
@@ -18,31 +20,44 @@ export async function GET(request: NextRequest) {
   try {
     const teacherId = user!.uid;
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = cookieYear || "2026";
+    const yearId = await resolveActiveYearId(cookieYear);
 
     const now = getColomboNow();
     const todayStr = format(now, "yyyy-MM-dd");
+    const todayWeekday = now.getDay();
     const threeDaysAgoStr = format(subDays(now, 3), "yyyy-MM-dd");
 
-    // Fetch teacher profile
-    const teacherDoc = await adminDb.collection("teachers").doc(teacherId).get();
-    const teacherName = teacherDoc.exists ? teacherDoc.data()?.name || "Teacher" : "Teacher";
+    // Fetch teacher profile + sessions + today's slots in parallel
+    const [teacherDoc, primarySessionsSnap, multiSessionsSnap, primarySlotsSnap, multiSlotsSnap] =
+      await Promise.all([
+        adminDb.collection("teachers").doc(teacherId).get(),
+        adminDb
+          .collection("years")
+          .doc(yearId)
+          .collection("sessions")
+          .where("teacherId", "==", teacherId)
+          .get(),
+        adminDb
+          .collection("years")
+          .doc(yearId)
+          .collection("sessions")
+          .where("teacherIds", "array-contains", teacherId)
+          .get(),
+        adminDb
+          .collection("years")
+          .doc(yearId)
+          .collection("slots")
+          .where("teacherId", "==", teacherId)
+          .get(),
+        adminDb
+          .collection("years")
+          .doc(yearId)
+          .collection("slots")
+          .where("teacherIds", "array-contains", teacherId)
+          .get(),
+      ]);
 
-    // Query teacher sessions for the academic year (single and co-taught)
-    const [primarySessionsSnap, multiSessionsSnap] = await Promise.all([
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("sessions")
-        .where("teacherId", "==", teacherId)
-        .get(),
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("sessions")
-        .where("teacherIds", "array-contains", teacherId)
-        .get(),
-    ]);
+    const teacherName = teacherDoc.exists ? teacherDoc.data()?.name || "Teacher" : "Teacher";
 
     const seenSessionIds = new Set<string>();
     const allTeacherSessions: (Session & { markingDetails?: any })[] = [];
@@ -99,6 +114,59 @@ export async function GET(request: NextRequest) {
     // Sort unmarked urgent by date ascending (most urgent first)
     unmarkedUrgent.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
 
+    // Ensure any active timetable slot scheduled for today's weekday has a session entry
+    const existingSlotIdsToday = new Set(todaySessions.map((s) => s.slotId).filter(Boolean));
+    const seenTodaySlotIds = new Set<string>();
+    const missingSlotDocs: any[] = [];
+    const collectSlot = (doc: any) => {
+      if (seenTodaySlotIds.has(doc.id) || existingSlotIdsToday.has(doc.id)) return;
+      const data = doc.data();
+      if (Number(data.weekday) !== todayWeekday) return;
+      seenTodaySlotIds.add(doc.id);
+      if (data.isTemporary && data.specificDate && data.specificDate !== todayStr) return;
+      if (data.validTo && data.validTo < todayStr) return;
+      missingSlotDocs.push(doc);
+    };
+    primarySlotsSnap.forEach(collectSlot);
+    multiSlotsSnap.forEach(collectSlot);
+
+    if (missingSlotDocs.length > 0) {
+      const batch = adminDb.batch();
+      const sessionsCol = adminDb.collection("years").doc(yearId).collection("sessions");
+
+      for (const slotDoc of missingSlotDocs) {
+        const s = slotDoc.data();
+        const sessionId = `${slotDoc.id}_${todayStr}`;
+        const newSession: Session = {
+          id: sessionId,
+          slotId: slotDoc.id,
+          classId: s.classId,
+          className: s.className || "Class",
+          grade: s.grade || "",
+          subject: s.subject || "",
+          yearId,
+          teacherId: s.teacherId,
+          teacherName: s.teacherName || teacherName,
+          ...(s.isMultiTeacher ? { isMultiTeacher: s.isMultiTeacher } : {}),
+          ...(s.teachers ? { teachers: s.teachers } : {}),
+          ...(s.teacherIds ? { teacherIds: s.teacherIds } : {}),
+          date: todayStr,
+          startTime: s.startTime,
+          endTime: s.endTime,
+          type: s.isTemporary ? "extra" : "regular",
+          status: "scheduled",
+          countsForMonth: s.countsForMonth || todayStr.substring(0, 7),
+          locked: false,
+        };
+        batch.set(sessionsCol.doc(sessionId), newSession, { merge: true });
+        todaySessions.push({
+          ...newSession,
+          markingDetails: getMarkingWindowDetails(todayStr, s.startTime, now),
+        });
+      }
+      await batch.commit();
+    }
+
     // Sort today sessions by startTime
     todaySessions.sort((a, b) => a.startTime.localeCompare(b.startTime));
 
@@ -116,9 +184,7 @@ export async function GET(request: NextRequest) {
       totalUnmarkedCount: unmarkedUrgent.length,
     });
   } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to load teacher dashboard: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    const { status, message } = getSafeApiError(error, "Failed to load teacher dashboard.");
+    return NextResponse.json({ error: message }, { status });
   }
 }

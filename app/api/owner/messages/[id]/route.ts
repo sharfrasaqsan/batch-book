@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
+import { invalidateServerCachePrefix } from "@/lib/server-cache";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -42,6 +43,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       status: parsed.data.status,
       updatedAt: new Date().toISOString(),
     });
+    invalidateServerCachePrefix("owner:messages");
 
     return NextResponse.json({
       success: true,
@@ -75,6 +77,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     await docRef.delete();
+    invalidateServerCachePrefix("owner:messages");
 
     return NextResponse.json({
       success: true,

@@ -130,7 +130,7 @@ export function OwnerShell({
       try {
         const [notifRes, msgRes] = await Promise.all([
           fetch("/api/notifications"),
-          fetch("/api/owner/messages"),
+          fetch("/api/owner/messages?summary=1"),
         ]);
         if (notifRes.ok) {
           const data = await notifRes.json();

@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { getMarkingWindowDetails } from "@/lib/dates";
 import { recordAuditLog } from "@/lib/audit";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
 import { recalculateClassSalary } from "@/lib/salary-recalc";
 import type { Session } from "@/types";
 
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = body.yearId || cookieYear || "2026";
+    const yearId = await resolveActiveYearId(body.yearId || cookieYear);
     const teacherId = user!.uid;
 
     const sessionRef = adminDb
@@ -53,7 +54,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const sessionData = sessionDoc.data() as Session;
 
     // Enforce teacher data isolation
-    if (sessionData.teacherId !== teacherId) {
+    const isAssignedTeacher =
+      sessionData.teacherId === teacherId ||
+      (Array.isArray(sessionData.teacherIds) && sessionData.teacherIds.includes(teacherId));
+    if (!isAssignedTeacher) {
       return NextResponse.json(
         { error: "Access denied. You can only mark sessions for your own classes." },
         { status: 403 }

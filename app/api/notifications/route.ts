@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     const notifsSnap = await adminDb
       .collection("notifications")
       .where("userId", "==", userId)
-      .limit(50)
+      .limit(25)
       .get();
 
     const notifications: AppNotification[] = [];
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     notifications.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
     const payload = { notifications, unreadCount };
-    setServerCache(cacheKey, payload, 30 * 1000);
+    setServerCache(cacheKey, payload, 60 * 1000);
     return NextResponse.json(payload);
   } catch (error: any) {
     console.error("GET /api/notifications error:", error);

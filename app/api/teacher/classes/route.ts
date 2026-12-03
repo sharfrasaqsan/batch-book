@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
 
 /**
  * GET /api/teacher/classes
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
   try {
     const teacherId = user!.uid;
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = cookieYear || "2026";
+    const yearId = await resolveActiveYearId(cookieYear);
 
     // 1. Fetch classes where teacherId == authenticatedTeacherId OR teacherIds contains authenticatedTeacherId
     const [primarySnap, multiSnap] = await Promise.all([

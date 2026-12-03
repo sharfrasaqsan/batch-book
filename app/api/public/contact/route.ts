@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
+import { invalidateServerCachePrefix } from "@/lib/server-cache";
 import { notifyAdminContactMessage } from "@/lib/notifications";
 import { verifyRecaptchaToken } from "@/lib/captcha";
 import type { ContactMessage } from "@/types";
@@ -82,6 +83,7 @@ export async function POST(request: NextRequest) {
     };
 
     await docRef.set(record);
+    invalidateServerCachePrefix("owner:messages");
 
     // Dispatch in-app notification & FCM web push strictly to the administrator
     try {
