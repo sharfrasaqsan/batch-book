@@ -9,10 +9,10 @@ test.describe("E2E: Public Institutional Website User Flow", () => {
     const brand = page.locator("header, nav").first();
     await expect(brand).toBeVisible();
 
-    // Verify key public navigation links exist
-    const timetableLink = page.locator('a[href="/timetable"]').first();
-    const classesLink = page.locator('a[href="/classes"]').first();
-    const portalLink = page.locator('a[href="/owner"], a[href="/teacher"], a[href="/login"]').first();
+    // Verify key public navigation links exist (use :visible so hidden desktop nav on mobile isn't matched)
+    const timetableLink = page.locator('a[href="/timetable"]:visible').first();
+    const classesLink = page.locator('a[href="/classes"]:visible').first();
+    const portalLink = page.locator('a[href="/owner"]:visible, a[href="/teacher"]:visible, a[href="/login"]:visible').first();
 
     await expect(timetableLink).toBeVisible();
     await expect(classesLink).toBeVisible();
