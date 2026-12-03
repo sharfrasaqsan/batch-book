@@ -1,6 +1,23 @@
-import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { createRequire } from "module";
 import { adminDb } from "./firebase-admin.ts";
 import { isFirestoreQuotaError } from "./server-cache.ts";
+
+function getNextCache(): {
+  revalidatePath?: (path: string, type?: "page" | "layout") => void;
+  revalidateTag?: (tag: string, profile?: string) => void;
+  unstable_cache?: <T extends (...args: any[]) => Promise<any>>(
+    cb: T,
+    keyParts?: string[],
+    options?: { revalidate?: number | false; tags?: string[] }
+  ) => T;
+} {
+  try {
+    const req = createRequire(import.meta.url);
+    return req("next/cache");
+  } catch {
+    return {};
+  }
+}
 import type {
   CollegeProfile,
   PublicSiteSettings,
@@ -41,30 +58,37 @@ const PUBLIC_DATA_CACHE_TTL_MS = 5 * 60 * 1000;
 export function invalidatePublicSiteDataCache(): void {
   cachedPublicSiteData = null;
   cachedPublicSiteDataExpiresAt = 0;
+  const { revalidatePath, revalidateTag } = getNextCache();
   try {
-    revalidateTag("public-site-data", "max");
+    revalidateTag?.("public-site-data", "max");
   } catch {
     // Gracefully ignore outside request/cache contexts
   }
   try {
-    revalidatePath("/", "layout");
+    revalidatePath?.("/", "layout");
   } catch {
     // Gracefully ignore outside request/cache contexts
   }
 }
 
-const getCachedPublicSiteData = unstable_cache(
-  async (): Promise<PublicSiteData> => fetchPublicSiteDataUncached(),
-  ["public-site-data"],
-  {
-    revalidate: 86400,
-    tags: ["public-site-data"],
-  }
-);
+let cachedRunner: (() => Promise<PublicSiteData>) | null = null;
 
 export async function getPublicSiteData(): Promise<PublicSiteData> {
   try {
-    return await getCachedPublicSiteData();
+    if (!cachedRunner) {
+      const { unstable_cache } = getNextCache();
+      cachedRunner = unstable_cache
+        ? unstable_cache(
+            async (): Promise<PublicSiteData> => fetchPublicSiteDataUncached(),
+            ["public-site-data"],
+            {
+              revalidate: 86400,
+              tags: ["public-site-data"],
+            }
+          )
+        : fetchPublicSiteDataUncached;
+    }
+    return await cachedRunner();
   } catch {
     // Fallback outside Next.js incrementalCache context (e.g. unit tests / scripts)
     return fetchPublicSiteDataUncached();

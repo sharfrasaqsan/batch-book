@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert";
+import { toZonedTime } from "date-fns-tz";
 import {
+  COLLEGE_TIMEZONE,
   getColomboNow,
   formatColomboPattern,
   validateMakeupMonth,
@@ -55,13 +57,13 @@ describe("STEP 13: Core Edge Cases Test Suite", () => {
     it("evaluates session marking window end boundary at 23:59:59 on the 3rd day in Colombo time", () => {
       // Session held on 2026-11-10 at 10:00 AM
       // Marking window runs until 2026-11-13 23:59:59 Asia/Colombo
-      const openTime = new Date("2026-11-13T17:00:00Z"); // 22:30 Colombo time on day 3
+      const openTime = toZonedTime(new Date("2026-11-13T17:00:00Z"), COLLEGE_TIMEZONE); // 22:30 Colombo time on day 3
       const openWindow = getMarkingWindowDetails("2026-11-10", "10:00", openTime);
       assert.strictEqual(openWindow.isOpen, true);
       assert.strictEqual(openWindow.isPastWindow, false);
 
       // Just past midnight into Day 4: 2026-11-13 18:30:01 UTC -> 2026-11-14 00:00:01 Colombo
-      const closedTime = new Date("2026-11-13T18:30:01Z");
+      const closedTime = toZonedTime(new Date("2026-11-13T18:30:01Z"), COLLEGE_TIMEZONE);
       const closedWindow = getMarkingWindowDetails("2026-11-10", "10:00", closedTime);
       assert.strictEqual(closedWindow.isOpen, false);
       assert.strictEqual(closedWindow.isPastWindow, true);

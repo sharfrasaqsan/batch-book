@@ -7,8 +7,8 @@ import {
 } from "./class-colors.ts";
 
 describe("Class Color Domain & Palette Helpers", () => {
-  it("provides 12 distinct accessible color themes in the palette", () => {
-    assert.equal(CLASS_COLOR_PALETTE.length, 12);
+  it("provides 24 distinct accessible color themes in the palette", () => {
+    assert.equal(CLASS_COLOR_PALETTE.length, 24);
     for (const color of CLASS_COLOR_PALETTE) {
       assert.ok(color.id, "color must have id");
       assert.ok(color.hex.startsWith("#"), "color hex must be valid hex");

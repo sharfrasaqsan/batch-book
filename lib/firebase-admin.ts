@@ -5,7 +5,7 @@ import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getStorage, type Storage } from "firebase-admin/storage";
 import { getMessaging, type Messaging } from "firebase-admin/messaging";
-import { wrapFirestoreForMetrics } from "./firestore-metrics";
+import { wrapFirestoreForMetrics } from "./firestore-metrics.ts";
 
 let cachedApp: App | null = null;
 let cachedAuth: Auth | null = null;
