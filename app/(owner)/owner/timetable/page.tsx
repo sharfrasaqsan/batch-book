@@ -540,6 +540,7 @@ export default function OwnerTimetablePage() {
   return (
     <OwnerShell
       pageTitle={activeYear ? `Weekly Timetable (${activeYear})` : "Weekly Timetable"}
+      maxWidth="wide"
     >
       {/* Toast Notification */}
       {toastMessage && (
@@ -679,10 +680,17 @@ export default function OwnerTimetablePage() {
 
       {/* Main Timetable Content */}
       {loading ? (
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <Card key={i} className="p-4 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#E4E1DA]">
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-5 w-14 rounded-full" />
+              </div>
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-20 w-full" />
+            </Card>
+          ))}
         </div>
       ) : loadError ? (
         <ErrorState

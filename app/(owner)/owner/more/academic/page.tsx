@@ -136,7 +136,7 @@ export default function AcademicSettingsPage() {
 
   return (
     <OwnerShell pageTitle="Grades & Subjects" maxWidth="wide">
-      <div className="max-w-5xl mx-auto space-y-5 pb-12">
+      <div className="space-y-5 pb-12">
         <div>
           <Link
             href="/owner/more"

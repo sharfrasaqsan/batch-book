@@ -138,7 +138,7 @@ export default function OwnerClassDetailPage() {
 
   // Roster Pagination
   const [rosterPage, setRosterPage] = useState(1);
-  const [rosterPageSize, setRosterPageSize] = useState(10);
+  const [rosterPageSize, setRosterPageSize] = useState(25);
 
   // Remove Enrolment Dialog
   const [removeDialogStudent, setRemoveDialogStudent] = useState<ClassEnrolment | null>(null);
@@ -777,11 +777,27 @@ export default function OwnerClassDetailPage() {
 
   if (loading) {
     return (
-      <OwnerShell pageTitle="Class Detail">
-        <div className="flex flex-col gap-4">
-          <Skeleton height="36px" width="160px" />
-          <Skeleton height="140px" />
-          <Skeleton height="180px" />
+      <OwnerShell pageTitle="Class Detail" maxWidth="wide">
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-8 w-64" />
+            <Skeleton variant="text" className="w-80 max-w-full" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="p-4 space-y-2">
+                <Skeleton variant="text" className="w-24" />
+                <Skeleton className="h-7 w-28" />
+              </Card>
+            ))}
+          </div>
+          <Card className="p-5 space-y-3">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </Card>
         </div>
       </OwnerShell>
     );
@@ -789,7 +805,7 @@ export default function OwnerClassDetailPage() {
 
   if (loadError) {
     return (
-      <OwnerShell pageTitle="Class Detail">
+      <OwnerShell pageTitle="Class Detail" maxWidth="wide">
         <ErrorState
           title="Could not load class"
           message={loadError}
@@ -801,7 +817,7 @@ export default function OwnerClassDetailPage() {
 
   if (!classItem) {
     return (
-      <OwnerShell pageTitle="Class Not Found">
+      <OwnerShell pageTitle="Class Not Found" maxWidth="wide">
         <EmptyState
           title="Class Not Found"
           description="The class you requested does not exist or may have been deleted."
@@ -838,14 +854,14 @@ export default function OwnerClassDetailPage() {
   const classTheme = getClassColor(classItem);
 
   return (
-    <OwnerShell pageTitle={classItem.name}>
+    <OwnerShell pageTitle={classItem.name} maxWidth="wide">
       {/* Back Link */}
-      <div className="mb-3">
+      <div className="mb-2">
         <Link
           href="/owner/classes"
-          className="inline-flex items-center gap-1.5 text-xs text-[#5F6670] hover:text-[#1C1F23] transition-colors"
+          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
         >
-          <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+          <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
           <span>Back to Classes Directory</span>
         </Link>
       </div>
@@ -1192,7 +1208,7 @@ export default function OwnerClassDetailPage() {
                   totalItems={enrolledStudents.length}
                   pageSize={rosterPageSize}
                   onPageChange={setRosterPage}
-                  pageSizeOptions={[10, 20, 50]}
+                  pageSizeOptions={[25, 50, 100]}
                   onPageSizeChange={setRosterPageSize}
                   itemLabel="students"
                   compact

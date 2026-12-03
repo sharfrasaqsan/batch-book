@@ -253,127 +253,142 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
       )}
 
       {/* Month Navigator Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px]">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-3 rounded-md border border-[#E4E1DA]">
+        <div className="flex items-center space-x-2">
           <Button
-            variant="secondary"
+            variant="quiet"
             size="sm"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="h-9 w-9 p-0"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-5 h-5 text-[#5F6670]" />
           </Button>
 
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#5F6670]" />
-            <span className="font-semibold text-base text-[#1C1F23]">
-              {formatMonthDisplay(selectedMonth)}
-            </span>
+          <div className="px-3 py-1 font-semibold text-[#1C1F23] text-sm min-w-[170px] text-center bg-[#FAF9F6] border border-[#E4E1DA] rounded">
+            {formatMonthDisplay(selectedMonth)}
           </div>
 
           <Button
-            variant="secondary"
+            variant="quiet"
             size="sm"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="h-9 w-9 p-0"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-5 h-5 text-[#5F6670]" />
           </Button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center space-x-2">
           <Button
             variant="secondary"
             size="sm"
             onClick={() => fetchData(true)}
             disabled={refreshing}
-            className="flex items-center gap-1.5"
+            className="text-xs h-9 flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            <span>Sync & Recalc</span>
+            <span>{refreshing ? "Syncing..." : "Sync & Recalc"}</span>
           </Button>
         </div>
       </div>
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px]">
-          <div className="text-xs font-medium text-[#5F6670] uppercase tracking-wider mb-1">
-            Ready to Pay
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <Card className="p-3.5 border-[#C2DDD4] bg-[#E6F0EC]/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-[#1F5C4D] font-semibold">Ready to Pay</span>
+            <span className="text-[11px] font-medium text-[#1F5C4D] bg-white/80 px-2 py-0.5 rounded-full border border-[#C2DDD4]">
+              Ready
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-[#1F5C4D]">
+          <div className="text-xl font-bold text-[#1F5C4D] mt-1 tabular-nums">
             {formatLKR(totalReadyAcrossAll)}
           </div>
-          <div className="text-xs text-[#5F6670] mt-1">
+          <div className="text-[11px] text-[#5F6670] mt-0.5">
             Classes meeting session targets
           </div>
-        </div>
+        </Card>
 
-        <div className="p-4 bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px]">
-          <div className="text-xs font-medium text-[#5F6670] uppercase tracking-wider mb-1">
-            Paid Payouts
+        <Card className="p-3.5 border-[#E4E1DA] bg-white">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-[#5F6670] font-semibold">Paid Payouts</span>
+            <span className="text-[11px] font-medium text-[#5F6670] bg-[#FAF9F6] px-2 py-0.5 rounded-full border border-[#E4E1DA]">
+              {invoices.length} invoices
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-[#1C1F23]">
+          <div className="text-xl font-bold text-[#1C1F23] mt-1 tabular-nums">
             {formatLKR(totalPaidAcrossAll)}
           </div>
-          <div className="text-xs text-[#5F6670] mt-1">
+          <div className="text-[11px] text-[#5F6670] mt-0.5">
             Deposited for {formatMonthDisplay(selectedMonth)}
           </div>
-        </div>
+        </Card>
 
-        <div className="p-4 bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px]">
-          <div className="text-xs font-medium text-[#5F6670] uppercase tracking-wider mb-1">
-            On Hold
+        <Card className="p-3.5 border-[#EED9B7] bg-[#FBF1DE]/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-[#9A5B00] font-semibold">On Hold</span>
+            <span className="text-[11px] font-medium text-[#9A5B00] bg-white/80 px-2 py-0.5 rounded-full border border-[#EED9B7]">
+              Pending
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-[#9A5B00]">
+          <div className="text-xl font-bold text-[#9A5B00] mt-1 tabular-nums">
             {formatLKR(totalOnHoldAcrossAll)}
           </div>
-          <div className="text-xs text-[#5F6670] mt-1">
+          <div className="text-[11px] text-[#5F6670] mt-0.5">
             Target sessions pending
           </div>
-        </div>
+        </Card>
 
-        <div className="p-4 bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px]">
-          <div className="text-xs font-medium text-[#5F6670] uppercase tracking-wider mb-1">
-            Active Teachers
+        <Card className="p-3.5 border-[#E4E1DA] bg-white">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-[#5F6670] font-semibold">Active Teachers</span>
+            <span className="text-[11px] font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2 py-0.5 rounded-full">
+              {initialYearId}
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-[#1C1F23]">
+          <div className="text-xl font-bold text-[#1C1F23] mt-1 tabular-nums">
             {totalTeachersCount}
           </div>
-          <div className="text-xs text-[#5F6670] mt-1">
+          <div className="text-[11px] text-[#5F6670] mt-0.5">
             Assigned in {initialYearId}
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-[#E4E1DA] gap-6">
+      <div className="flex border-b border-[#E4E1DA] space-x-1 overflow-x-auto text-xs font-medium">
         <button
           type="button"
           onClick={() => setActiveTab("teachers")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px flex items-center gap-2 ${
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "teachers"
-              ? "border-[#1F5C4D] text-[#1F5C4D]"
+              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
               : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
           }`}
         >
           <UserCheck className="w-4 h-4" />
-          <span>Teachers & Classes ({teachers.length})</span>
+          <span>Teachers &amp; Classes</span>
+          <span className="text-[10px] font-bold bg-[#F0EFEB] text-[#5F6670] px-1.5 py-0.2 rounded-full">
+            {teachers.length}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("invoices")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px flex items-center gap-2 ${
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "invoices"
-              ? "border-[#1F5C4D] text-[#1F5C4D]"
+              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
               : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
           }`}
         >
           <FileText className="w-4 h-4" />
-          <span>Paid Invoices ({invoices.length})</span>
+          <span>Paid Invoices</span>
+          <span className="text-[10px] font-bold bg-[#F0EFEB] text-[#5F6670] px-1.5 py-0.2 rounded-full">
+            {invoices.length}
+          </span>
         </button>
       </div>
 

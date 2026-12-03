@@ -116,7 +116,7 @@ export default function CollegeProfilePage() {
   }
 
   return (
-    <OwnerShell pageTitle="College Profile">
+    <OwnerShell pageTitle="College Profile" maxWidth="wide">
       <div className="mb-2">
         <Link
           href="/owner/more"

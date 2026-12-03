@@ -45,7 +45,7 @@ export default function OwnerMessagesPage() {
 
   // Pagination
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(25);
 
   useEffect(() => {
     setPage(1);
@@ -170,7 +170,7 @@ export default function OwnerMessagesPage() {
   }
 
   return (
-    <OwnerShell pageTitle="Contact Messages">
+    <OwnerShell pageTitle="Contact Messages" maxWidth="wide">
       {toastMessage && (
         <div className="mb-4">
           <Toast
@@ -187,16 +187,16 @@ export default function OwnerMessagesPage() {
       />
 
       {/* Top Filter Tabs & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 border-b border-[#E4E1DA] pb-2">
         {/* Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[6px] overflow-x-auto">
+        <div className="flex items-center space-x-1 overflow-x-auto text-xs font-medium">
           <button
             type="button"
             onClick={() => setActiveTab("all")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap cursor-pointer ${
+            className={`py-2 px-3.5 border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "all"
-                ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
+                : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
             }`}
           >
             All ({messages.length})
@@ -205,17 +205,15 @@ export default function OwnerMessagesPage() {
           <button
             type="button"
             onClick={() => setActiveTab("unread")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+            className={`py-2 px-3.5 border-b-2 transition-colors whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
               activeTab === "unread"
-                ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
+                : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
             }`}
           >
             <span>Unread</span>
             {unreadCount > 0 && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                activeTab === "unread" ? "bg-[#FFFFFF] text-[#1F5C4D]" : "bg-[#A32A2A] text-[#FFFFFF]"
-              }`}>
+              <span className="text-[10px] font-bold bg-[#FBE9E7] text-[#A32A2A] px-1.5 py-0.2 rounded-full border border-[#F5C7C3]">
                 {unreadCount}
               </span>
             )}
@@ -224,10 +222,10 @@ export default function OwnerMessagesPage() {
           <button
             type="button"
             onClick={() => setActiveTab("read")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap cursor-pointer ${
+            className={`py-2 px-3.5 border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "read"
-                ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
+                : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
             }`}
           >
             Read ({readCount})
@@ -236,10 +234,10 @@ export default function OwnerMessagesPage() {
           <button
             type="button"
             onClick={() => setActiveTab("replied")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap cursor-pointer ${
+            className={`py-2 px-3.5 border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "replied"
-                ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
+                : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
             }`}
           >
             Replied ({repliedCount})
@@ -484,7 +482,7 @@ export default function OwnerMessagesPage() {
             totalItems={filteredMessages.length}
             pageSize={pageSize}
             onPageChange={setPage}
-            pageSizeOptions={[10, 25, 50]}
+            pageSizeOptions={[25, 50, 100]}
             onPageSizeChange={setPageSize}
             itemLabel="messages"
           />

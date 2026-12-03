@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 export default function OwnerDashboardLoading() {
   return (
-    <OwnerShell pageTitle="College Dashboard">
+    <OwnerShell pageTitle="College Dashboard" maxWidth="wide">
       <div className="mb-6 space-y-2">
         <Skeleton className="h-7 w-48" />
         <Skeleton variant="text" className="w-80 max-w-full" />

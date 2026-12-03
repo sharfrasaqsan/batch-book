@@ -373,12 +373,12 @@ export default function OwnerStudentsPage() {
     .reduce((sum, c) => sum + (c.currentTerms?.monthlyFee || 0), 0);
 
   return (
-    <OwnerShell pageTitle={activeYear ? `Students (${activeYear})` : "Students"}>
+    <OwnerShell pageTitle={activeYear ? `Students (${activeYear})` : "Students"} maxWidth="wide">
       <PageHeader
         title={activeYear ? `Student Directory (${activeYear})` : "Student Directory"}
         subtitle="Manage permanent student records, grade assignments and admission fees"
         action={
-          <Button variant="primary" onClick={openAddSheet} className="gap-1.5">
+          <Button variant="primary" onClick={openAddSheet} className="gap-1.5 text-xs h-9">
             <Plus className="w-4 h-4" strokeWidth={2} />
             <span>Add Student</span>
           </Button>
@@ -434,8 +434,8 @@ export default function OwnerStudentsPage() {
         <DataTable
           data={filteredStudents}
           keyExtractor={(s) => s.id}
-          pageSize={10}
-          pageSizeOptions={[10, 20, 50]}
+          pageSize={25}
+          pageSizeOptions={[25, 50, 100]}
           itemLabel="students"
           columns={[
             {

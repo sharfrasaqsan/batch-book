@@ -126,68 +126,66 @@ export function ReportsClientView({ initialYearId }: ReportsClientViewProps) {
   return (
     <div className="space-y-6 pb-12">
       {/* Month Navigator Header & PDF Download Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px]">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-3 rounded-md border border-[#E4E1DA]">
+        <div className="flex items-center space-x-2">
           <Button
-            variant="secondary"
+            variant="quiet"
             size="sm"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="h-9 w-9 p-0"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-5 h-5 text-[#5F6670]" />
           </Button>
 
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#5F6670]" />
-            <span className="font-semibold text-base text-[#1C1F23]">
-              {formatMonthDisplay(selectedMonth)}
-            </span>
+          <div className="px-3 py-1 font-semibold text-[#1C1F23] text-sm min-w-[170px] text-center bg-[#FAF9F6] border border-[#E4E1DA] rounded">
+            {formatMonthDisplay(selectedMonth)}
           </div>
 
           <Button
-            variant="secondary"
+            variant="quiet"
             size="sm"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="h-9 w-9 p-0"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-5 h-5 text-[#5F6670]" />
           </Button>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Button
             variant="secondary"
             size="sm"
             onClick={() => fetchData(true)}
             disabled={refreshing}
-            className="flex items-center gap-1.5"
+            className="text-xs h-9 flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
+            <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
           </Button>
 
           <a
             href={pdfDownloadUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF] bg-[#1F5C4D] rounded-[6px] hover:bg-[#164237] transition-colors"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Download PDF</span>
+            <Button variant="primary" size="sm" className="text-xs h-9 flex items-center gap-1.5">
+              <Download className="w-3.5 h-3.5" />
+              <span>Download PDF</span>
+            </Button>
           </a>
         </div>
       </div>
 
       {/* Tabs for the 4 Reports (Mobile & Tablet) */}
-      <div className="flex lg:hidden border-b border-[#E4E1DA] gap-2 sm:gap-6 overflow-x-auto no-scrollbar">
+      <div className="flex lg:hidden border-b border-[#E4E1DA] space-x-1 overflow-x-auto text-xs font-medium no-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab("month-summary")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px flex items-center gap-2 whitespace-nowrap ${
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "month-summary"
-              ? "border-[#1F5C4D] text-[#1F5C4D]"
+              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
               : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
           }`}
         >
@@ -198,9 +196,9 @@ export function ReportsClientView({ initialYearId }: ReportsClientViewProps) {
         <button
           type="button"
           onClick={() => setActiveTab("student-payments")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px flex items-center gap-2 whitespace-nowrap ${
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "student-payments"
-              ? "border-[#1F5C4D] text-[#1F5C4D]"
+              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
               : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
           }`}
         >
@@ -211,9 +209,9 @@ export function ReportsClientView({ initialYearId }: ReportsClientViewProps) {
         <button
           type="button"
           onClick={() => setActiveTab("pending-fees")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px flex items-center gap-2 whitespace-nowrap ${
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "pending-fees"
-              ? "border-[#1F5C4D] text-[#1F5C4D]"
+              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
               : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
           }`}
         >
@@ -224,9 +222,9 @@ export function ReportsClientView({ initialYearId }: ReportsClientViewProps) {
         <button
           type="button"
           onClick={() => setActiveTab("teacher-salary")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px flex items-center gap-2 whitespace-nowrap ${
+          className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "teacher-salary"
-              ? "border-[#1F5C4D] text-[#1F5C4D]"
+              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
               : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
           }`}
         >

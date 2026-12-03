@@ -161,14 +161,22 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
 
   // Pagination states
   const [groupedPage, setGroupedPage] = useState<number>(1);
-  const [groupedPageSize, setGroupedPageSize] = useState<number>(12);
+  const [groupedPageSize, setGroupedPageSize] = useState<number>(25);
+
+  const [arrearsPage, setArrearsPage] = useState<number>(1);
+  const [arrearsPageSize, setArrearsPageSize] = useState<number>(25);
+
+  const [unpaidAdmPage, setUnpaidAdmPage] = useState<number>(1);
+  const [unpaidAdmPageSize, setUnpaidAdmPageSize] = useState<number>(20);
 
   const [admissionPage, setAdmissionPage] = useState<number>(1);
-  const [admissionPageSize, setAdmissionPageSize] = useState<number>(10);
+  const [admissionPageSize, setAdmissionPageSize] = useState<number>(25);
 
   // Reset pages when filters change
   useEffect(() => {
     setGroupedPage(1);
+    setArrearsPage(1);
+    setUnpaidAdmPage(1);
     setAdmissionPage(1);
   }, [searchQuery, selectedClass, selectedGrade, statusFilter, selectedMonth]);
 
@@ -1355,7 +1363,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                 totalItems={groupedStudents.length}
                 pageSize={groupedPageSize}
                 onPageChange={setGroupedPage}
-                pageSizeOptions={[12, 24, 48]}
+                pageSizeOptions={[25, 50, 100]}
                 onPageSizeChange={setGroupedPageSize}
                 itemLabel="students"
               />
@@ -1565,12 +1573,15 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               icon={<CheckCircle2 className="w-8 h-8 text-[#1F5C4D]" strokeWidth={1.5} />}
             />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {pendingData.pendingStudents.map((s) => (
-                <Card
-                  key={s.studentId}
-                  className="p-3.5 bg-white border-[#E4E1DA] hover:border-[#A32A2A]/40 transition-colors"
-                >
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {pendingData.pendingStudents
+                  .slice((arrearsPage - 1) * arrearsPageSize, arrearsPage * arrearsPageSize)
+                  .map((s) => (
+                  <Card
+                    key={s.studentId}
+                    className="p-3.5 bg-white border-[#E4E1DA] hover:border-[#A32A2A]/40 transition-colors"
+                  >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
@@ -1614,7 +1625,17 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                     </div>
                   </div>
                 </Card>
-              ))}
+                ))}
+              </div>
+              <Pagination
+                currentPage={arrearsPage}
+                totalItems={pendingData.pendingStudents.length}
+                pageSize={arrearsPageSize}
+                onPageChange={setArrearsPage}
+                pageSizeOptions={[25, 50, 100]}
+                onPageSizeChange={setArrearsPageSize}
+                itemLabel="students in arrears"
+              />
             </div>
           )}
 
@@ -1633,32 +1654,45 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
             {pendingData.unpaidAdmissionStudents.length === 0 ? (
               <p className="text-xs text-[#5F6670]">No unpaid admission fees recorded.</p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {pendingData.unpaidAdmissionStudents.map((adm) => (
-                  <div
-                    key={adm.studentId}
-                    className="p-3 bg-white border border-[#E4E1DA] rounded flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <div className="font-semibold text-[#1C1F23]">{adm.studentName}</div>
-                      <div className="text-[11px] text-[#5F6670] mt-0.5">
-                        Guardian: {adm.guardianName}{" "}
-                        {adm.guardianPhone && (
-                          <a
-                            href={`tel:${adm.guardianPhone}`}
-                            className="text-[#1F5C4D] hover:underline ml-1 font-medium"
-                          >
-                            ({adm.guardianPhone})
-                          </a>
-                        )}
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {pendingData.unpaidAdmissionStudents
+                    .slice((unpaidAdmPage - 1) * unpaidAdmPageSize, unpaidAdmPage * unpaidAdmPageSize)
+                    .map((adm) => (
+                    <div
+                      key={adm.studentId}
+                      className="p-3 bg-white border border-[#E4E1DA] rounded flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <div className="font-semibold text-[#1C1F23]">{adm.studentName}</div>
+                        <div className="text-[11px] text-[#5F6670] mt-0.5">
+                          Guardian: {adm.guardianName}{" "}
+                          {adm.guardianPhone && (
+                            <a
+                              href={`tel:${adm.guardianPhone}`}
+                              className="text-[#1F5C4D] hover:underline ml-1 font-medium"
+                            >
+                              ({adm.guardianPhone})
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-[#A32A2A]">{formatLKR(adm.amount)}</div>
+                        <StatusChip status="unpaid" className="text-[10px] mt-0.5" />
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="font-bold text-[#A32A2A]">{formatLKR(adm.amount)}</div>
-                      <StatusChip status="unpaid" className="text-[10px] mt-0.5" />
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <Pagination
+                  currentPage={unpaidAdmPage}
+                  totalItems={pendingData.unpaidAdmissionStudents.length}
+                  pageSize={unpaidAdmPageSize}
+                  onPageChange={setUnpaidAdmPage}
+                  pageSizeOptions={[20, 40, 60]}
+                  onPageSizeChange={setUnpaidAdmPageSize}
+                  itemLabel="unpaid admissions"
+                />
               </div>
             )}
           </div>
@@ -1799,7 +1833,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               totalItems={filteredAdmissionStudents.length}
               pageSize={admissionPageSize}
               onPageChange={setAdmissionPage}
-              pageSizeOptions={[10, 20, 50]}
+              pageSizeOptions={[25, 50, 100]}
               onPageSizeChange={setAdmissionPageSize}
               itemLabel="students"
             />

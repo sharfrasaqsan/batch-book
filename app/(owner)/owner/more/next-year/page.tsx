@@ -94,8 +94,8 @@ export default function StartNextYearPage() {
   }
 
   return (
-    <OwnerShell pageTitle="Start Next Year">
-      <div className="max-w-3xl mx-auto space-y-6 pb-12">
+    <OwnerShell pageTitle="Start Next Year" maxWidth="wide">
+      <div className="space-y-6 pb-12">
         <div>
           <Link
             href="/owner/more"

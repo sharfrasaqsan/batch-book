@@ -94,7 +94,7 @@ export default function StudentDetailPage() {
 
   // Fee History Pagination
   const [feePage, setFeePage] = useState(1);
-  const [feePageSize, setFeePageSize] = useState(8);
+  const [feePageSize, setFeePageSize] = useState(20);
 
   useEffect(() => {
     if (studentId) {
@@ -320,11 +320,29 @@ export default function StudentDetailPage() {
 
   if (loading) {
     return (
-      <OwnerShell pageTitle="Student Profile">
-        <div className="flex flex-col gap-4">
-          <Skeleton height="40px" width="160px" />
-          <Skeleton height="160px" />
-          <Skeleton height="120px" />
+      <OwnerShell pageTitle="Student Profile" maxWidth="wide">
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-8 w-56" />
+            <Skeleton variant="text" className="w-72 max-w-full" />
+          </div>
+          <Card className="p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-6 w-44" />
+              <Skeleton className="h-8 w-24" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          </Card>
+          <Card className="p-5 space-y-3">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </Card>
         </div>
       </OwnerShell>
     );
@@ -332,7 +350,7 @@ export default function StudentDetailPage() {
 
   if (loadError) {
     return (
-      <OwnerShell pageTitle="Student Profile">
+      <OwnerShell pageTitle="Student Profile" maxWidth="wide">
         <ErrorState
           title="Could not load student"
           message={loadError}
@@ -344,7 +362,7 @@ export default function StudentDetailPage() {
 
   if (!student) {
     return (
-      <OwnerShell pageTitle="Student Not Found">
+      <OwnerShell pageTitle="Student Not Found" maxWidth="wide">
         <EmptyState
           title="Student Record Not Found"
           description="The student you requested does not exist or may have been deleted."
@@ -367,14 +385,14 @@ export default function StudentDetailPage() {
     feeStatus === "paid" ? "Admission Paid" : feeStatus === "unpaid" ? "Admission Unpaid" : "Not Applicable";
 
   return (
-    <OwnerShell pageTitle={student.name}>
+    <OwnerShell pageTitle={student.name} maxWidth="wide">
       {/* Back Button */}
-      <div className="mb-3">
+      <div className="mb-2">
         <Link
           href="/owner/students"
-          className="inline-flex items-center gap-1.5 text-xs text-[#5F6670] hover:text-[#1C1F23] transition-colors"
+          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
         >
-          <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+          <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
           <span>Back to Student Directory</span>
         </Link>
       </div>
@@ -690,7 +708,7 @@ export default function StudentDetailPage() {
                 totalItems={feeHistory.length}
                 pageSize={feePageSize}
                 onPageChange={setFeePage}
-                pageSizeOptions={[8, 16, 24]}
+                pageSizeOptions={[20, 40, 60]}
                 onPageSizeChange={setFeePageSize}
                 itemLabel="records"
                 compact

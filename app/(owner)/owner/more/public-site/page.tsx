@@ -130,10 +130,10 @@ export default function PublicSiteEditorPage() {
       <div className="flex items-center justify-between mb-2">
         <Link
           href="/owner/more"
-          className="inline-flex items-center text-xs text-[#5F6670] hover:text-[#1C1F23]"
+          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
         >
-          <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-          Back to Settings
+          <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
+          Back to More
         </Link>
         <Link
           href="/"

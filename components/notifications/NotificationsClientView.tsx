@@ -35,7 +35,7 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
   const [markingAll, setMarkingAll] = useState<boolean>(false);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [page, setPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(25);
 
   useEffect(() => {
     setPage(1);
@@ -294,7 +294,7 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
             totalItems={displayedNotifications.length}
             pageSize={pageSize}
             onPageChange={setPage}
-            pageSizeOptions={[10, 25, 50]}
+            pageSizeOptions={[25, 50, 100]}
             onPageSizeChange={setPageSize}
             itemLabel="notifications"
           />

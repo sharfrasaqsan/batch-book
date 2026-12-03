@@ -60,9 +60,9 @@ export default function OwnerRequestsPage() {
 
   // Pagination
   const [pendingPage, setPendingPage] = useState(1);
-  const [pendingPageSize, setPendingPageSize] = useState(10);
+  const [pendingPageSize, setPendingPageSize] = useState(20);
   const [resolvedPage, setResolvedPage] = useState(1);
-  const [resolvedPageSize, setResolvedPageSize] = useState(10);
+  const [resolvedPageSize, setResolvedPageSize] = useState(20);
 
   const loadRequests = useCallback(async () => {
     try {
@@ -122,7 +122,7 @@ export default function OwnerRequestsPage() {
 
   return (
     <OwnerShell pageTitle="Requests Inbox" maxWidth="wide">
-      <div className="max-w-5xl mx-auto space-y-5 pb-12">
+      <div className="space-y-5 pb-12">
         {toastMessage && (
           <div>
             <Toast
@@ -178,9 +178,20 @@ export default function OwnerRequestsPage() {
       </div>
 
       {loading ? (
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {[1, 2, 3, 4].map((i) => (
+            <Card key={i} className="p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-5 w-20 rounded-full" />
+              </div>
+              <Skeleton className="h-12 w-full" />
+              <div className="flex justify-end gap-2">
+                <Skeleton className="h-8 w-20" />
+                <Skeleton className="h-8 w-20" />
+              </div>
+            </Card>
+          ))}
         </div>
       ) : loadError ? (
         <ErrorState
@@ -214,7 +225,7 @@ export default function OwnerRequestsPage() {
               totalItems={pendingRequests.length}
               pageSize={pendingPageSize}
               onPageChange={setPendingPage}
-              pageSizeOptions={[10, 20, 50]}
+              pageSizeOptions={[20, 40, 60]}
               onPageSizeChange={setPendingPageSize}
               itemLabel="pending requests"
             />
@@ -240,7 +251,7 @@ export default function OwnerRequestsPage() {
             totalItems={resolvedRequests.length}
             pageSize={resolvedPageSize}
             onPageChange={setResolvedPage}
-            pageSizeOptions={[10, 20, 50]}
+            pageSizeOptions={[20, 40, 60]}
             onPageSizeChange={setResolvedPageSize}
             itemLabel="resolved requests"
           />

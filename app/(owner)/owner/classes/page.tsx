@@ -1096,7 +1096,7 @@ export default function OwnerClassesPage() {
   }
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(9);
+  const [pageSize, setPageSize] = useState(18);
 
   // Reset page when search or grade filter changes
   useEffect(() => {
@@ -1120,7 +1120,7 @@ export default function OwnerClassesPage() {
   );
 
   return (
-    <OwnerShell pageTitle={activeYear ? `Classes (${activeYear})` : "Classes"}>
+    <OwnerShell pageTitle={activeYear ? `Classes (${activeYear})` : "Classes"} maxWidth="wide">
       <PageHeader
         title={activeYear ? `Classes & Curriculum (${activeYear})` : "Classes & Curriculum"}
         subtitle="Manage grade and subject combinations, weekly timetable sessions, and fee terms"
@@ -1166,12 +1166,22 @@ export default function OwnerClassesPage() {
       {/* Classes List */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Skeleton height="180px" />
-          <Skeleton height="180px" />
-          <Skeleton height="180px" />
-          <Skeleton height="180px" />
-          <Skeleton height="180px" />
-          <Skeleton height="180px" />
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Card key={i} className="p-5 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-2 flex-1">
+                  <Skeleton className="h-5 w-40" />
+                  <Skeleton variant="text" className="w-28" />
+                </div>
+                <Skeleton className="h-6 w-16 rounded-full" />
+              </div>
+              <Skeleton className="h-4 w-36" />
+              <div className="pt-2 border-t border-[#E4E1DA] flex items-center justify-between">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-8 w-20" />
+              </div>
+            </Card>
+          ))}
         </div>
       ) : loadError ? (
         <ErrorState
@@ -1385,7 +1395,7 @@ export default function OwnerClassesPage() {
             totalItems={filteredClasses.length}
             pageSize={pageSize}
             onPageChange={setCurrentPage}
-            pageSizeOptions={[9, 18, 27]}
+            pageSizeOptions={[18, 36, 54]}
             onPageSizeChange={setPageSize}
             itemLabel="classes"
           />

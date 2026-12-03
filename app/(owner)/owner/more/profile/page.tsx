@@ -28,6 +28,7 @@ import {
   Building2,
   Users,
   Globe,
+  ArrowLeft,
   BookOpen,
   ChevronRight,
 } from "lucide-react";
@@ -178,7 +179,17 @@ export default function OwnerProfilePage() {
   }
 
   return (
-    <OwnerShell pageTitle="Profile & Settings" maxWidth="default">
+    <OwnerShell pageTitle="Profile & Settings" maxWidth="wide">
+      <div className="mb-2">
+        <Link
+          href="/owner/more"
+          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
+          Back to More
+        </Link>
+      </div>
+
       <PageHeader
         title="Owner Profile & Settings"
         subtitle="Manage your account details and whether you also teach classes"

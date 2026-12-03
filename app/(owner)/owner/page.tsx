@@ -5,6 +5,7 @@ import Link from "next/link";
 import { OwnerShell } from "@/components/layout/OwnerShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -98,7 +99,7 @@ export default function OwnerHomePage() {
   } = data;
 
   return (
-    <OwnerShell pageTitle="College Dashboard">
+    <OwnerShell pageTitle="College Dashboard" maxWidth="wide">
       {loading ? (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -154,12 +155,11 @@ export default function OwnerHomePage() {
             subtitle="Institution operations, live class schedules & quick management actions"
             action={
               <div className="flex items-center gap-2">
-                <Link
-                  href="/owner/fees"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] hover:bg-[#17473B] text-xs font-medium transition-colors"
-                >
-                  <CreditCard className="w-3.5 h-3.5" />
-                  <span>Collect Fees</span>
+                <Link href="/owner/fees">
+                  <Button variant="primary" className="gap-1.5 text-xs h-9">
+                    <CreditCard className="w-4 h-4" strokeWidth={1.75} />
+                    <span>Collect Fees</span>
+                  </Button>
                 </Link>
               </div>
             }
