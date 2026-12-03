@@ -26,7 +26,6 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Tutorial College Manager",
   description: "Mobile-first administration system for Sri Lanka tutorial colleges",
-  manifest: "/manifest.webmanifest",
   icons: {
     icon: "/icons/icon-192.svg",
     apple: "/icons/icon-192.svg",

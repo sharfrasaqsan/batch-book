@@ -219,10 +219,19 @@ export function NotificationModal({
         aria-expanded={isOpen}
         aria-haspopup="dialog"
       >
-        <Bell className="w-5 h-5" strokeWidth={1.75} />
+        <Bell
+          className={count > 0 ? "w-5 h-5 animate-pulse text-[#A32A2A]" : "w-5 h-5"}
+          strokeWidth={1.75}
+        />
         {(count > 0 || hasNotifications) && (
           <span className="absolute top-2 right-2 min-w-[16px] h-4 px-1 text-[10px] font-bold bg-[#A32A2A] text-[#FFFFFF] rounded-full flex items-center justify-center leading-none select-none">
-            {count > 9 ? "9+" : count || "•"}
+            {count > 0 && (
+              <span
+                className="animate-ping absolute inset-0 rounded-full bg-[#A32A2A] opacity-75"
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative">{count > 9 ? "9+" : count || "•"}</span>
           </span>
         )}
       </button>

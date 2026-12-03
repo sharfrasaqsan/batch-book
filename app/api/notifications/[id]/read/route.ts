@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
+import { invalidateServerCachePrefix } from "@/lib/server-cache";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -32,6 +33,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     await notifRef.update({
       readAt: now,
     });
+
+    invalidateServerCachePrefix(`notifications:${user!.uid}`);
 
     return NextResponse.json({ success: true, readAt: now });
   } catch (error: any) {

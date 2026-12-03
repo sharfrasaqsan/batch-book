@@ -38,24 +38,21 @@ export async function POST(request: NextRequest) {
 
     const { teacherId, month, classIds, depositDate, paymentMethod } = parsed.data;
 
-    // 1. Fetch teacher record
-    const teacherDoc = await adminDb.collection("teachers").doc(teacherId).get();
-    const teacherName = teacherDoc.exists ? teacherDoc.data()?.name || "Teacher" : "Teacher";
+    // 1, 2 & 3. Fetch teacher, college profile, and all selected class salary records in ONE parallel round-trip
+    const salariesCol = adminDb.collection("years").doc(yearId).collection("salaries");
+    const [teacherDoc, collegeDoc, ...salaryDocs] = await Promise.all([
+      adminDb.collection("teachers").doc(teacherId).get(),
+      adminDb.collection("settings").doc("college").get(),
+      ...classIds.map((classId) => salariesCol.doc(generateSalaryDocId(teacherId, classId, month)).get()),
+    ]);
 
-    // 2. Fetch college profile
-    const collegeDoc = await adminDb.collection("settings").doc("college").get();
+    const teacherName = teacherDoc.exists ? teacherDoc.data()?.name || "Teacher" : "Teacher";
     const collegeData = (collegeDoc.exists ? collegeDoc.data() : null) as CollegeProfile | null;
 
-    // 3. Fetch and validate each selected class salary record
     const selectedSalaries: ClassSalaryRecord[] = [];
-    for (const classId of classIds) {
-      const docId = generateSalaryDocId(teacherId, classId, month);
-      const salaryDoc = await adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("salaries")
-        .doc(docId)
-        .get();
+    for (let i = 0; i < classIds.length; i++) {
+      const classId = classIds[i];
+      const salaryDoc = salaryDocs[i];
 
       if (!salaryDoc.exists) {
         return NextResponse.json(

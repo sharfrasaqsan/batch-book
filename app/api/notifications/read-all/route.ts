@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
+import { invalidateServerCachePrefix } from "@/lib/server-cache";
 
 /**
  * POST /api/notifications/read-all
@@ -27,6 +28,8 @@ export async function POST(request: NextRequest) {
     });
 
     await batch.commit();
+
+    invalidateServerCachePrefix(`notifications:${userId}`);
 
     return NextResponse.json({
       success: true,

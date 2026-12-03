@@ -70,9 +70,14 @@ export function calculateSalaryAmount(
 
 /**
  * Transactional counter for salary invoices: SAL-YYYY-MM-NNN
+ * Uses the processed year & month (e.g. "2026-12" -> SAL-2026-12-001) rather than academic yearId.
  */
 export async function getNextInvoiceNo(yearId: string, month: string): Promise<string> {
-  const counterRef = adminDb.collection("years").doc(yearId).collection("counters").doc("invoices");
+  const match = month.match(/^(\d{4})-(\d{2})$/);
+  const invoiceYear = match ? match[1] : yearId;
+  const invoiceMonth = match ? match[2] : month;
+  const counterDocId = `invoices_${invoiceYear}_${invoiceMonth}`;
+  const counterRef = adminDb.collection("years").doc(yearId).collection("counters").doc(counterDocId);
   return await adminDb.runTransaction(async (t) => {
     const doc = await t.get(counterRef);
     let nextSeq = 1;
@@ -80,7 +85,7 @@ export async function getNextInvoiceNo(yearId: string, month: string): Promise<s
       nextSeq = (doc.data()?.lastSequence || 0) + 1;
     }
     t.set(counterRef, { lastSequence: nextSeq, updatedAt: new Date().toISOString() }, { merge: true });
-    return formatInvoiceNumber(yearId, month, nextSeq);
+    return formatInvoiceNumber(invoiceYear, invoiceMonth, nextSeq);
   });
 }
 

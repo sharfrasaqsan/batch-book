@@ -312,58 +312,38 @@ export async function POST(request: NextRequest) {
     if (admissionFee.receiptNo) studentRecord.admissionFee.receiptNo = admissionFee.receiptNo;
 
     // 2. Save in students collection
-    await newStudentRef.set(studentRecord);
-
-    // 3. Add to years/{year}/roster/{studentId}
+    // 2, 3 & 4. Batch student, roster, class enrolments, and current-month fee records
     const rosterRef = adminDb
       .collection("years")
       .doc(yearId)
       .collection("roster")
       .doc(studentId);
-    await rosterRef.set({
-      studentId,
-      studentName: name,
-      nameLower: name.trim().toLowerCase(),
-      grade,
-      school: school || "",
-      address: address || "",
-      guardianName: guardianName || "",
-      guardianPhone: guardianPhone || "",
-      ...(studentPhone ? { studentPhone } : {}),
-      joinedAt: now,
-      admissionFee: studentRecord.admissionFee,
-      classCount: 0,
-      classNames: [],
-      enrolledSubjects: [],
-      active: true,
-      status: "enrolled",
-      createdAt: now,
-    });
 
-    // 4. Enroll student into selected classes if any
     let enrolledCount = 0;
     const enrolledClassNames: string[] = [];
     const enrolledSubjectsSet = new Set<string>();
     const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
+    const salaryRecalcTargets: Array<{ teacherId: string; classId: string }> = [];
+
+    const writeBatch = adminDb.batch();
+    writeBatch.set(newStudentRef, studentRecord);
 
     if (enrolledClassIds && Array.isArray(enrolledClassIds) && enrolledClassIds.length > 0) {
-      for (const classId of enrolledClassIds) {
-        const classRef = adminDb
-          .collection("years")
-          .doc(yearId)
-          .collection("classes")
-          .doc(classId);
+      const classRefs = enrolledClassIds.map((cId) =>
+        adminDb.collection("years").doc(yearId).collection("classes").doc(cId)
+      );
+      const classDocs = await adminDb.getAll(...classRefs);
 
-        const classDoc = await classRef.get();
+      for (let i = 0; i < classDocs.length; i++) {
+        const classDoc = classDocs[i];
         if (!classDoc.exists) continue;
-
+        const classId = classDoc.id;
         const classData = classDoc.data()!;
         const cName = (classData.name || `${classData.grade || ""} ${classData.subject || ""}`).trim();
         if (cName) enrolledClassNames.push(cName);
         if (classData.subject) enrolledSubjectsSet.add(String(classData.subject).trim());
 
-        // Add enrolment doc
-        await classRef.collection("enrolments").doc(studentId).set({
+        writeBatch.set(classDoc.ref.collection("enrolments").doc(studentId), {
           studentId,
           studentName: name,
           studentSchool: school || "",
@@ -372,14 +352,12 @@ export async function POST(request: NextRequest) {
           enrolledAt: now,
         });
 
-        // Update class total enrolled count atomically without scanning enrolments
-        await classRef.update({
+        writeBatch.update(classDoc.ref, {
           enrolledStudentCount: FieldValue.increment(1),
           studentCount: FieldValue.increment(1),
           updatedAt: now,
         });
 
-        // Generate fee record for currentMonth if terms exist
         const termsHistory: ClassTerms[] =
           classData.termsHistory || (classData.currentTerms ? [classData.currentTerms] : []);
         if (termsHistory.length > 0) {
@@ -392,10 +370,9 @@ export async function POST(request: NextRequest) {
 
           const feeDocId = generateFeeDocId(studentId, classId, currentMonth);
           const feeDocRef = adminDb.collection("years").doc(yearId).collection("fees").doc(feeDocId);
-          const existingFee = await feeDocRef.get();
-
-          if (!existingFee.exists) {
-            await feeDocRef.set({
+          writeBatch.set(
+            feeDocRef,
+            {
               id: feeDocId,
               yearId,
               classId,
@@ -412,31 +389,44 @@ export async function POST(request: NextRequest) {
               status: "unpaid",
               createdAt: now,
               updatedAt: now,
-            });
-          }
+            },
+            { merge: true }
+          );
         }
 
-        // Recalculate teacher salary for this class
         if (classData.teacherId) {
-          try {
-            await recalculateClassSalary(yearId, classData.teacherId, classId, currentMonth);
-          } catch (salaryErr) {
-            console.warn("Salary recalc error on student create enrolment:", salaryErr);
-          }
+          salaryRecalcTargets.push({ teacherId: classData.teacherId, classId });
         }
 
         enrolledCount++;
       }
     }
 
-    if (enrolledCount > 0) {
-      await rosterRef.set(
-        {
-          classCount: enrolledCount,
-          classNames: enrolledClassNames,
-          enrolledSubjects: Array.from(enrolledSubjectsSet).sort((a, b) => a.localeCompare(b)),
-        },
-        { merge: true }
+    writeBatch.set(rosterRef, {
+      studentId,
+      studentName: name,
+      nameLower: name.trim().toLowerCase(),
+      grade,
+      school: school || "",
+      address: address || "",
+      guardianName: guardianName || "",
+      guardianPhone: guardianPhone || "",
+      ...(studentPhone ? { studentPhone } : {}),
+      joinedAt: now,
+      admissionFee: studentRecord.admissionFee,
+      classCount: enrolledCount,
+      classNames: enrolledClassNames.sort((a, b) => a.localeCompare(b)),
+      enrolledSubjects: Array.from(enrolledSubjectsSet).sort((a, b) => a.localeCompare(b)),
+      active: true,
+      status: "enrolled",
+      createdAt: now,
+    });
+
+    await writeBatch.commit();
+
+    if (salaryRecalcTargets.length > 0) {
+      await Promise.allSettled(
+        salaryRecalcTargets.map((t) => recalculateClassSalary(yearId, t.teacherId, t.classId, currentMonth))
       );
     }
 

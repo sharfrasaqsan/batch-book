@@ -149,12 +149,6 @@ export async function POST(request: NextRequest) {
       yearId = !activeYearSnap.empty ? activeYearSnap.docs[0].id : "2026";
     }
 
-    const cacheKey = `owner:slots:${yearId}`;
-    const cached = getServerCache<Record<string, unknown>>(cacheKey);
-    if (cached) {
-      return NextResponse.json(cached);
-    }
-
     // 1. Validate payload
     const parsed = CreateSlotSchema.safeParse({ ...body, yearId });
     if (!parsed.success) {
@@ -334,22 +328,23 @@ export async function POST(request: NextRequest) {
     invalidateServerCachePrefix("owner:dashboard");
     invalidatePublicSiteDataCache();
 
-    // 4. Trigger teacher notification hook (Step 10 wired)
-    await notifyTeacherTimetableChange({
-      teacherId,
-      slotId: newSlotRef.id,
-      action: "created",
-      className,
-      weekday,
-      startTime,
-      endTime,
-      yearId,
-    });
+    // 4 & 5. Trigger teacher & owner notifications in parallel
+    const notifTasks: Promise<unknown>[] = [
+      notifyTeacherTimetableChange({
+        teacherId,
+        slotId: newSlotRef.id,
+        action: "created",
+        className,
+        weekday,
+        startTime,
+        endTime,
+        yearId,
+      }).catch((err) => console.error("Non-fatal teacher timetable notification error:", err)),
+    ];
 
-    // 5. Notify owner if same grade scheduled concurrently
     if (hasGradeWarning) {
-      try {
-        await notifyOwnerConcurrentGradeSchedule({
+      notifTasks.push(
+        notifyOwnerConcurrentGradeSchedule({
           grade,
           classNameA: className,
           classNameB: gradeConflictClass || "Another class",
@@ -357,11 +352,11 @@ export async function POST(request: NextRequest) {
           startTime,
           endTime,
           yearId,
-        });
-      } catch (err) {
-        console.error("Non-fatal owner concurrent grade notification error:", err);
-      }
+        }).catch((err) => console.error("Non-fatal owner concurrent grade notification error:", err))
+      );
     }
+
+    await Promise.all(notifTasks);
 
     return NextResponse.json(
       {

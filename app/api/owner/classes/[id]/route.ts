@@ -227,15 +227,16 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     let newTeacherId = parsed.data.teacherId ?? existingClass.teacherId;
     let newTeacherName = existingClass.teacherName || "Unassigned";
 
-    // 1. If grade or subject changed, verify uniqueness
+    // 1. If grade or subject changed, verify uniqueness (and reuse classesSnap later)
+    let allClassesSnapCache: FirebaseFirestore.QuerySnapshot | null = null;
     if (newGrade !== existingClass.grade || newSubject !== existingClass.subject) {
-      const allOtherClassesSnap = await adminDb
+      allClassesSnapCache = await adminDb
         .collection("years")
         .doc(yearId)
         .collection("classes")
         .get();
 
-      const existingClasses = allOtherClassesSnap.docs
+      const existingClasses = allClassesSnapCache.docs
         .filter((d) => d.id !== id)
         .map((d) => ({
           id: d.id,
@@ -397,12 +398,13 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         }
       }
 
-      // Fetch all classes to build teacher map for accurate clash detection
-      const allClassesSnap = await adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("classes")
-        .get();
+      // Fetch all classes (if not already fetched) and all slots in parallel for clash detection
+      const [allClassesSnap, allSlotsSnap] = await Promise.all([
+        allClassesSnapCache
+          ? Promise.resolve(allClassesSnapCache)
+          : adminDb.collection("years").doc(yearId).collection("classes").get(),
+        slotsCol.get(),
+      ]);
 
       const classTeacherMap = new Map<string, { teacherId: string; teacherName: string }>();
       allClassesSnap.forEach((doc) => {
@@ -413,8 +415,6 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         });
       });
 
-      // Fetch all slots from other classes for clash detection
-      const allSlotsSnap = await slotsCol.get();
       const otherIntervals: TimeInterval[] = [];
 
       allSlotsSnap.forEach((doc) => {
@@ -523,88 +523,109 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
             existingSlot.validFrom !== validFrom ||
             existingSlot.validTo !== validTo;
 
-          const existingSessionsSnap = await sessionsCol.where("slotId", "==", slotId).get();
+          const existingTeacherIdsSorted = [
+            ...(existingSlot.teacherIds || (existingSlot.teacherId ? [existingSlot.teacherId] : [])),
+          ]
+            .sort()
+            .join(",");
+          const newTeacherIdsSorted = [...schTeacherIds].sort().join(",");
+          const isSlotTimetableChanged =
+            isDayOrRangeChanged ||
+            existingSlot.startTime !== sch.startTime ||
+            existingSlot.endTime !== sch.endTime ||
+            existingTeacherIdsSorted !== newTeacherIdsSorted;
 
-          if (isDayOrRangeChanged) {
-            // Delete future scheduled sessions
-            const batch = adminDb.batch();
-            existingSessionsSnap.forEach((sDoc) => {
-              const s = sDoc.data();
-              if (s.date >= todayStr && s.status === "scheduled") {
-                batch.delete(sDoc.ref);
-              }
-            });
-            await batch.commit();
+          const isClassMetadataChanged =
+            existingSlot.className !== newClassName ||
+            existingSlot.grade !== newGrade ||
+            existingSlot.subject !== newSubject;
 
-            // Regenerate future sessions
-            const startFrom = validFrom > todayStr ? validFrom : todayStr;
-            if (startFrom <= validTo) {
-              const newSessions = generateSessionsForSlot({
-                slotId,
-                yearId,
-                classId: id,
-                className: newClassName,
-                grade: newGrade,
-                subject: newSubject,
-                teacherId: schTeacherId,
-                teacherName: newTeacherName,
-                isMultiTeacher,
-                teachers: resolvedTeachers,
-                teacherIds: schTeacherIds,
-                weekday: sch.weekday,
-                startTime: sch.startTime,
-                endTime: sch.endTime,
-                validFrom: startFrom,
-                validTo,
-              });
+          if (isSlotTimetableChanged || isClassMetadataChanged) {
+            const existingSessionsSnap = await sessionsCol.where("slotId", "==", slotId).get();
 
-              const batchSize = 450;
-              for (let i = 0; i < newSessions.length; i += batchSize) {
-                const sessBatch = adminDb.batch();
-                const chunk = newSessions.slice(i, i + batchSize);
-                for (const session of chunk) {
-                  sessBatch.set(sessionsCol.doc(session.id), session);
+            if (isDayOrRangeChanged) {
+              // Delete future scheduled sessions
+              const batch = adminDb.batch();
+              existingSessionsSnap.forEach((sDoc) => {
+                const s = sDoc.data();
+                if (s.date >= todayStr && s.status === "scheduled") {
+                  batch.delete(sDoc.ref);
                 }
-                await sessBatch.commit();
-              }
-            }
-          } else {
-            // Only times or teacher changed: update future scheduled sessions
-            const batch = adminDb.batch();
-            existingSessionsSnap.forEach((sDoc) => {
-              const s = sDoc.data();
-              if (s.date >= todayStr && s.status === "scheduled") {
-                batch.update(sDoc.ref, {
-                  startTime: sch.startTime,
-                  endTime: sch.endTime,
+              });
+              await batch.commit();
+
+              // Regenerate future sessions
+              const startFrom = validFrom > todayStr ? validFrom : todayStr;
+              if (startFrom <= validTo) {
+                const newSessions = generateSessionsForSlot({
+                  slotId,
+                  yearId,
+                  classId: id,
+                  className: newClassName,
+                  grade: newGrade,
+                  subject: newSubject,
                   teacherId: schTeacherId,
                   teacherName: newTeacherName,
                   isMultiTeacher,
                   teachers: resolvedTeachers,
                   teacherIds: schTeacherIds,
-                  className: newClassName,
-                  grade: newGrade,
-                  subject: newSubject,
-                  updatedAt: now,
+                  weekday: sch.weekday,
+                  startTime: sch.startTime,
+                  endTime: sch.endTime,
+                  validFrom: startFrom,
+                  validTo,
                 });
+
+                const batchSize = 450;
+                for (let i = 0; i < newSessions.length; i += batchSize) {
+                  const sessBatch = adminDb.batch();
+                  const chunk = newSessions.slice(i, i + batchSize);
+                  for (const session of chunk) {
+                    sessBatch.set(sessionsCol.doc(session.id), session);
+                  }
+                  await sessBatch.commit();
+                }
               }
-            });
-            await batch.commit();
+            } else {
+              // Only times, teacher, or class metadata changed: update future scheduled sessions
+              const batch = adminDb.batch();
+              existingSessionsSnap.forEach((sDoc) => {
+                const s = sDoc.data();
+                if (s.date >= todayStr && s.status === "scheduled") {
+                  batch.update(sDoc.ref, {
+                    startTime: sch.startTime,
+                    endTime: sch.endTime,
+                    teacherId: schTeacherId,
+                    teacherName: newTeacherName,
+                    isMultiTeacher,
+                    teachers: resolvedTeachers,
+                    teacherIds: schTeacherIds,
+                    className: newClassName,
+                    grade: newGrade,
+                    subject: newSubject,
+                    updatedAt: now,
+                  });
+                }
+              });
+              await batch.commit();
+            }
           }
 
-          for (const tId of schTeacherIds) {
-            try {
-              await notifyTeacherTimetableChange({
-                teacherId: tId,
-                slotId,
-                action: "updated",
-                className: newClassName,
-                weekday: sch.weekday,
-                startTime: sch.startTime,
-                endTime: sch.endTime,
-                yearId,
-              });
-            } catch {}
+          if (isSlotTimetableChanged) {
+            for (const tId of schTeacherIds) {
+              try {
+                await notifyTeacherTimetableChange({
+                  teacherId: tId,
+                  slotId,
+                  action: "updated",
+                  className: newClassName,
+                  weekday: sch.weekday,
+                  startTime: sch.startTime,
+                  endTime: sch.endTime,
+                  yearId,
+                });
+              } catch {}
+            }
           }
         } else {
           // Brand new slot added: generate sessions

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { UpdateStudentSchema, protectStudentJoinedAt } from "@/lib/students";
@@ -239,16 +240,32 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (Array.isArray(enrolledClassIds)) {
       const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
       const classesSnap = await adminDb.collection("years").doc(yearId).collection("classes").get();
+      const enrolmentRefs = classesSnap.docs.map((classDoc) => classDoc.ref.collection("enrolments").doc(id));
+      const enrolmentDocs = enrolmentRefs.length > 0 ? await adminDb.getAll(...enrolmentRefs) : [];
 
-      for (const classDoc of classesSnap.docs) {
+      const enrolledClassNames: string[] = [];
+      const enrolledSubjectsSet = new Set<string>();
+      const writeBatch = adminDb.batch();
+      const feeCheckTargets: Array<{ classId: string; classData: any; feeRef: FirebaseFirestore.DocumentReference; feeDocId: string; terms: ClassTerms }> = [];
+      const unenrolledFeeQueries: Promise<FirebaseFirestore.QuerySnapshot>[] = [];
+      const salaryRecalcTargets: Array<{ teacherId: string; classId: string }> = [];
+
+      for (let i = 0; i < classesSnap.docs.length; i++) {
+        const classDoc = classesSnap.docs[i];
         const classId = classDoc.id;
-        const enrolmentRef = classDoc.ref.collection("enrolments").doc(id);
-        const enrolmentDoc = await enrolmentRef.get();
+        const classData = classDoc.data();
+        const enrolmentRef = enrolmentRefs[i];
+        const enrolmentDoc = enrolmentDocs[i];
         const shouldBeEnrolled = enrolledClassIds.includes(classId);
 
+        if (shouldBeEnrolled) {
+          const cName = (classData.name || `${classData.grade || ""} ${classData.subject || ""}`).trim();
+          if (cName) enrolledClassNames.push(cName);
+          if (classData.subject) enrolledSubjectsSet.add(String(classData.subject).trim());
+        }
+
         if (shouldBeEnrolled && !enrolmentDoc.exists) {
-          const classData = classDoc.data();
-          await enrolmentRef.set({
+          writeBatch.set(enrolmentRef, {
             studentId: id,
             studentName: name,
             studentSchool: school || "",
@@ -256,10 +273,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
             joinedMonth: currentMonth,
             enrolledAt: now,
           });
-
-          const totalSnap = await classDoc.ref.collection("enrolments").get();
-          await classDoc.ref.update({
-            enrolledStudentCount: totalSnap.size,
+          writeBatch.update(classDoc.ref, {
+            enrolledStudentCount: FieldValue.increment(1),
+            studentCount: FieldValue.increment(1),
             updatedAt: now,
           });
 
@@ -274,67 +290,92 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
             }
             const feeDocId = generateFeeDocId(id, classId, currentMonth);
             const feeRef = adminDb.collection("years").doc(yearId).collection("fees").doc(feeDocId);
-            const feeDoc = await feeRef.get();
-            if (!feeDoc.exists) {
-              await feeRef.set({
-                id: feeDocId,
-                yearId,
-                classId,
-                className: classData.name || `${classData.grade} ${classData.subject}`,
-                grade: classData.grade,
-                subject: classData.subject,
-                teacherId: classData.teacherId,
-                teacherName: classData.teacherName || "",
-                studentId: id,
-                studentName: name,
-                month: currentMonth,
-                amount: terms.monthlyFee,
-                teacherShare: terms.teacherSharePerStudent,
-                status: "unpaid",
-                createdAt: now,
-                updatedAt: now,
-              });
-            }
+            feeCheckTargets.push({ classId, classData, feeRef, feeDocId, terms });
           }
 
           if (classData.teacherId) {
-            try {
-              await recalculateClassSalary(yearId, classData.teacherId, classId, currentMonth);
-            } catch (e) {}
+            salaryRecalcTargets.push({ teacherId: classData.teacherId, classId });
           }
         } else if (!shouldBeEnrolled && enrolmentDoc.exists) {
-          await enrolmentRef.delete();
-          const totalSnap = await classDoc.ref.collection("enrolments").get();
-          await classDoc.ref.update({
-            enrolledStudentCount: totalSnap.size,
+          writeBatch.delete(enrolmentRef);
+          writeBatch.update(classDoc.ref, {
+            enrolledStudentCount: FieldValue.increment(-1),
+            studentCount: FieldValue.increment(-1),
             updatedAt: now,
           });
 
-          const feesSnap = await adminDb
-            .collection("years")
-            .doc(yearId)
-            .collection("fees")
-            .where("classId", "==", classId)
-            .where("studentId", "==", id)
-            .where("status", "==", "unpaid")
-            .get();
+          unenrolledFeeQueries.push(
+            adminDb
+              .collection("years")
+              .doc(yearId)
+              .collection("fees")
+              .where("classId", "==", classId)
+              .where("studentId", "==", id)
+              .where("status", "==", "unpaid")
+              .get()
+          );
 
-          const batch = adminDb.batch();
-          feesSnap.forEach((fDoc) => {
-            const fData = fDoc.data();
-            if (fData.month && fData.month > currentMonth) {
-              batch.delete(fDoc.ref);
-            }
-          });
-          await batch.commit();
-
-          const cData = classDoc.data();
-          if (cData?.teacherId) {
-            try {
-              await recalculateClassSalary(yearId, cData.teacherId, classId, currentMonth);
-            } catch (e) {}
+          if (classData?.teacherId) {
+            salaryRecalcTargets.push({ teacherId: classData.teacherId, classId });
           }
         }
+      }
+
+      // Check fees & delete future unpaid fees in parallel
+      const [existingFeeDocs, ...unenrolledFeeSnaps] = await Promise.all([
+        feeCheckTargets.length > 0 ? adminDb.getAll(...feeCheckTargets.map((f) => f.feeRef)) : Promise.resolve([]),
+        ...unenrolledFeeQueries,
+      ]);
+
+      feeCheckTargets.forEach((target, idx) => {
+        if (!existingFeeDocs[idx]?.exists) {
+          writeBatch.set(target.feeRef, {
+            id: target.feeDocId,
+            yearId,
+            classId: target.classId,
+            className: target.classData.name || `${target.classData.grade} ${target.classData.subject}`,
+            grade: target.classData.grade,
+            subject: target.classData.subject,
+            teacherId: target.classData.teacherId,
+            teacherName: target.classData.teacherName || "",
+            studentId: id,
+            studentName: name,
+            month: currentMonth,
+            amount: target.terms.monthlyFee,
+            teacherShare: target.terms.teacherSharePerStudent,
+            status: "unpaid",
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      });
+
+      unenrolledFeeSnaps.forEach((snap) => {
+        snap.forEach((fDoc) => {
+          const fData = fDoc.data();
+          if (fData.month && fData.month > currentMonth) {
+            writeBatch.delete(fDoc.ref);
+          }
+        });
+      });
+
+      // Keep roster summary in sync
+      writeBatch.set(
+        adminDb.collection("years").doc(yearId).collection("roster").doc(id),
+        {
+          classCount: enrolledClassNames.length,
+          classNames: enrolledClassNames.sort((a, b) => a.localeCompare(b)),
+          enrolledSubjects: Array.from(enrolledSubjectsSet).sort((a, b) => a.localeCompare(b)),
+        },
+        { merge: true }
+      );
+
+      await writeBatch.commit();
+
+      if (salaryRecalcTargets.length > 0) {
+        await Promise.allSettled(
+          salaryRecalcTargets.map((t) => recalculateClassSalary(yearId, t.teacherId, t.classId, currentMonth))
+        );
       }
     }
 

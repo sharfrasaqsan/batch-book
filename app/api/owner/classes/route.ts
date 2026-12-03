@@ -162,12 +162,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: termValidation.error }, { status: 400 });
     }
 
-    // 2. Uniqueness check in current year
-    const existingSnap = await adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("classes")
-      .get();
+    const slotsCol = adminDb.collection("years").doc(yearId).collection("slots");
+    const sessionsCol = adminDb.collection("years").doc(yearId).collection("sessions");
+    const isMultiTeacher = Boolean(parsed.data.isMultiTeacher && parsed.data.teachers && parsed.data.teachers.length >= 2);
+
+    // 2 & 3. Fetch existing classes, existing slots, and teacher docs in ONE parallel round-trip
+    const teacherIdsToFetch =
+      isMultiTeacher && parsed.data.teachers
+        ? parsed.data.teachers.map((t) => t.teacherId)
+        : teacherId
+        ? [teacherId]
+        : [];
+
+    const [existingSnap, existingSlotsSnap, ...teacherDocs] = await Promise.all([
+      adminDb.collection("years").doc(yearId).collection("classes").get(),
+      slotsCol.get(),
+      ...teacherIdsToFetch.map((tId) => adminDb.collection("teachers").doc(tId).get()),
+    ]);
 
     const existingClasses = existingSnap.docs.map((d) => ({
       id: d.id,
@@ -192,19 +203,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: dupCheck.error }, { status: 400 });
     }
 
-    // 3. Resolve teacher names (handles both single teacher and multi-teacher co-teaching)
-    const isMultiTeacher = Boolean(parsed.data.isMultiTeacher && parsed.data.teachers && parsed.data.teachers.length >= 2);
+    // Resolve teacher names (handles both single teacher and multi-teacher co-teaching)
     let teacherName = "Unassigned";
     let resolvedTeachers: Array<{ teacherId: string; teacherName: string; splitPercentage: number; role?: "primary" | "co_teacher" }> = [];
     let resolvedTeacherIds: string[] = [];
 
     if (isMultiTeacher && parsed.data.teachers) {
-      const teacherDocs = await Promise.all(
-        parsed.data.teachers.map((t) => adminDb.collection("teachers").doc(t.teacherId).get())
-      );
       resolvedTeachers = parsed.data.teachers.map((t, idx) => {
         const doc = teacherDocs[idx];
-        const tName = doc.exists ? doc.data()?.name || "Teacher" : t.teacherName || "Teacher";
+        const tName = doc?.exists ? doc.data()?.name || "Teacher" : t.teacherName || "Teacher";
         return {
           teacherId: t.teacherId,
           teacherName: tName,
@@ -213,11 +220,10 @@ export async function POST(request: NextRequest) {
         };
       });
       resolvedTeacherIds = resolvedTeachers.map((t) => t.teacherId);
-      const primary = resolvedTeachers.find((t) => t.role === "primary") || resolvedTeachers[0];
       teacherName = resolvedTeachers.map((t) => t.teacherName).join(" & ");
     } else {
-      const teacherDoc = await adminDb.collection("teachers").doc(teacherId).get();
-      if (teacherDoc.exists) {
+      const teacherDoc = teacherDocs[0];
+      if (teacherDoc?.exists) {
         teacherName = teacherDoc.data()?.name || "Teacher";
       }
       resolvedTeachers = [
@@ -262,9 +268,6 @@ export async function POST(request: NextRequest) {
     const classId = newClassRef.id;
 
     // 5. Timetable Schedule validation & clash checking (for all proposed weekly sessions)
-    const slotsCol = adminDb.collection("years").doc(yearId).collection("slots");
-    const sessionsCol = adminDb.collection("years").doc(yearId).collection("sessions");
-
     // Intra-schedule overlap check
     for (let i = 0; i < rawSchedules.length; i++) {
       for (let j = i + 1; j < rawSchedules.length; j++) {
@@ -282,7 +285,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const existingSlotsSnap = await slotsCol.get();
     const existingIntervals: TimeInterval[] = [];
 
     existingSlotsSnap.forEach((doc) => {
@@ -421,32 +423,35 @@ export async function POST(request: NextRequest) {
       updatedAt: now,
     };
 
-    await newClassRef.set(classData);
-    await newClassRef.collection("terms").add(initialTerm);
+    // 7. Write class, initial term, and slots in ONE atomic batch
+    const metaBatch = adminDb.batch();
+    metaBatch.set(newClassRef, classData);
+    metaBatch.set(newClassRef.collection("terms").doc(), initialTerm);
+    for (const slot of createdSlots) {
+      metaBatch.set(slotsCol.doc(slot.id), slot);
+    }
+    await metaBatch.commit();
 
-    // 7. Write slots and sessions
     if (createdSlots.length > 0) {
-      for (const slot of createdSlots) {
-        await slotsCol.doc(slot.id).set(slot);
-      }
-
-      // Batch save sessions in chunks of up to 450
+      // Batch save sessions in chunks of up to 450 in parallel
       const batchSize = 450;
+      const sessionCommitPromises: Promise<any>[] = [];
       for (let i = 0; i < allGeneratedSessions.length; i += batchSize) {
         const batch = adminDb.batch();
         const chunk = allGeneratedSessions.slice(i, i + batchSize);
         for (const session of chunk) {
           batch.set(sessionsCol.doc(session.id), session);
         }
-        await batch.commit();
+        sessionCommitPromises.push(batch.commit());
       }
 
-      // Notify all assigned teachers for each created slot
+      // Notify all assigned teachers and owner concurrent warnings in parallel
+      const notificationPromises: Promise<any>[] = [];
       for (const slot of createdSlots) {
         const teachersToNotify = slot.teacherIds && slot.teacherIds.length > 0 ? slot.teacherIds : [slot.teacherId];
         for (const tId of teachersToNotify) {
-          try {
-            await notifyTeacherTimetableChange({
+          notificationPromises.push(
+            notifyTeacherTimetableChange({
               teacherId: tId,
               slotId: slot.id,
               action: "created",
@@ -455,17 +460,13 @@ export async function POST(request: NextRequest) {
               startTime: slot.startTime,
               endTime: slot.endTime,
               yearId,
-            });
-          } catch (err) {
-            console.error("Non-fatal teacher timetable notification error:", err);
-          }
+            }).catch((err) => console.error("Non-fatal teacher timetable notification error:", err))
+          );
         }
       }
-
-      // Notify owner for any concurrent same-grade class schedules with push notification
       for (const gw of gradeWarnings) {
-        try {
-          await notifyOwnerConcurrentGradeSchedule({
+        notificationPromises.push(
+          notifyOwnerConcurrentGradeSchedule({
             grade: gw.grade,
             classNameA: gw.classNameA,
             classNameB: gw.classNameB,
@@ -473,11 +474,11 @@ export async function POST(request: NextRequest) {
             startTime: gw.startTime,
             endTime: gw.endTime,
             yearId,
-          });
-        } catch (err) {
-          console.error("Non-fatal owner concurrent grade notification error:", err);
-        }
+          }).catch((err) => console.error("Non-fatal owner concurrent grade notification error:", err))
+        );
       }
+
+      await Promise.all([...sessionCommitPromises, ...notificationPromises]);
     }
 
     deleteServerCache(`owner:classes:${yearId}`);

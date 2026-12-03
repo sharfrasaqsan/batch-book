@@ -85,43 +85,39 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const now = new Date().toISOString();
     const previousStatus = sessionData.status;
 
-    // Update session record
-    await sessionRef.update({
-      status,
-      markedAt: now,
-      markedBy: teacherId,
-      locked: false,
-      updatedAt: now,
-    });
-
-    // Write auditLog entry
-    await recordAuditLog({
-      who: user!.email || teacherId,
-      role: "teacher",
-      action: `session_marked_${status}`,
-      entity: "session",
-      entityId: id,
-      before: previousStatus,
-      after: status,
-      yearId,
-      metadata: {
-        className: sessionData.className,
-        sessionDate: sessionData.date,
-        sessionTime: `${sessionData.startTime} - ${sessionData.endTime}`,
-      },
-    });
-
-    // Recalculate monthly salary for this class and teacher
-    try {
-      await recalculateClassSalary(
+    // Update session record, auditLog, and salary recalculation in parallel
+    await Promise.all([
+      sessionRef.update({
+        status,
+        markedAt: now,
+        markedBy: teacherId,
+        locked: false,
+        updatedAt: now,
+      }),
+      recordAuditLog({
+        who: user!.email || teacherId,
+        role: "teacher",
+        action: `session_marked_${status}`,
+        entity: "session",
+        entityId: id,
+        before: previousStatus,
+        after: status,
+        yearId,
+        metadata: {
+          className: sessionData.className,
+          sessionDate: sessionData.date,
+          sessionTime: `${sessionData.startTime} - ${sessionData.endTime}`,
+        },
+      }),
+      recalculateClassSalary(
         yearId,
         sessionData.teacherId,
         sessionData.classId,
         sessionData.countsForMonth
-      );
-    } catch (recalcErr) {
-      console.error("Salary recalc error after marking session:", recalcErr);
-    }
+      ).catch((recalcErr) => {
+        console.error("Salary recalc error after marking session:", recalcErr);
+      }),
+    ]);
 
     return NextResponse.json({
       session: {
