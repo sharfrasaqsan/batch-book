@@ -31,7 +31,12 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     const admin = createAdminSupabaseClient();
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    const requestOrigin = new URL(request.url).origin;
+    const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
+    const origin =
+      configuredUrl && !configuredUrl.includes("localhost")
+        ? configuredUrl
+        : requestOrigin;
     const email = parsed.data.email.toLowerCase();
 
     if (parsed.data.action === "resend_invite" || parsed.data.action === "reset_password") {

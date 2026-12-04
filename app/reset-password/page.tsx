@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { Card } from "@/components/ui/Card";
@@ -16,6 +17,66 @@ export default function ResetPasswordPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+
+  useEffect(() => {
+    const supabase = createBrowserSupabaseClient();
+
+    async function initFromUrl() {
+      if (typeof window === "undefined") return;
+      const hash = window.location.hash;
+      const search = new URLSearchParams(window.location.search);
+
+      if (search.get("error") || hash.includes("error=")) {
+        setError(
+          "This password link is invalid or has expired. Please request a new reset or invite email."
+        );
+        return;
+      }
+
+      const code = search.get("code");
+      if (code) {
+        const { error: exchErr } = await supabase.auth.exchangeCodeForSession(code);
+        if (exchErr) {
+          setError(
+            "This password link is invalid or has expired. Please request a new reset email."
+          );
+          return;
+        }
+        setSessionReady(true);
+        return;
+      }
+
+      if (hash.includes("access_token=")) {
+        const params = new URLSearchParams(hash.replace(/^#/, ""));
+        const accessToken = params.get("access_token");
+        const refreshToken = params.get("refresh_token");
+        if (accessToken && refreshToken) {
+          const { error: sessErr } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (sessErr) {
+            setError(
+              "This password link is invalid or has expired. Please request a new reset email."
+            );
+            return;
+          }
+          setSessionReady(true);
+          return;
+        }
+      }
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        setSessionReady(true);
+      }
+    }
+
+    initFromUrl();
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,7 +103,10 @@ export default function ResetPasswordPage() {
         router.replace("/login");
       }, 1500);
     } catch (err: any) {
-      setError(err?.message || "Failed to update password.");
+      setError(
+        err?.message ||
+          "Failed to update password. Please request a fresh password reset link."
+      );
     } finally {
       setSaving(false);
     }
@@ -75,6 +139,11 @@ export default function ResetPasswordPage() {
             {error && (
               <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
                 {error}
+                <div className="mt-2">
+                  <Link href="/login" className="underline font-medium">
+                    Back to Sign In
+                  </Link>
+                </div>
               </div>
             )}
             <Field id="new-password" label="New Password" required>
@@ -97,7 +166,7 @@ export default function ResetPasswordPage() {
                 required
               />
             </Field>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving || (!sessionReady && Boolean(error))}>
               {saving ? "Updating..." : "Update Password"}
             </Button>
           </form>

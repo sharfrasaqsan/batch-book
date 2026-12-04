@@ -129,7 +129,12 @@ export async function POST(request: NextRequest) {
       });
 
       // Send password-setup email via Supabase Auth recovery flow
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+      const requestOrigin = new URL(request.url).origin;
+      const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
+      const siteUrl =
+        configuredUrl && !configuredUrl.includes("localhost")
+          ? configuredUrl
+          : requestOrigin;
       await adminClient.auth.resetPasswordForEmail(normalizedEmail, {
         redirectTo: `${siteUrl}/reset-password`,
       });

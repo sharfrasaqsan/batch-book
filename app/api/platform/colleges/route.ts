@@ -108,7 +108,12 @@ export async function POST(request: NextRequest) {
     }
 
     const adminClient = createAdminSupabaseClient();
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    const requestOrigin = new URL(request.url).origin;
+    const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
+    const origin =
+      configuredUrl && !configuredUrl.includes("localhost")
+        ? configuredUrl
+        : requestOrigin;
     const result = await createCollegeWithOwner(
       adminClient,
       parsed.data,
