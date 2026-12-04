@@ -65,6 +65,17 @@ export function getSafeApiError(
         "The server is temporarily busy. Please wait a moment and try again.",
     };
   }
+  if (
+    error &&
+    typeof error === "object" &&
+    ((error as any).name === "NoActiveYearError" || (error as any).status === 400)
+  ) {
+    const msg = typeof (error as any).message === "string" ? (error as any).message : fallbackMessage;
+    return { status: 400, message: msg || fallbackMessage };
+  }
+  if (process.env.NODE_ENV === "production") {
+    return { status: 500, message: fallbackMessage };
+  }
   const msg =
     error && typeof error === "object" && "message" in error && typeof (error as any).message === "string"
       ? (error as any).message

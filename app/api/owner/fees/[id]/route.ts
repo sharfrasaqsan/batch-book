@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import {
   MarkFeePaidSchema,
   UpdateFeeAmountSchema,
@@ -27,9 +27,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
 
     const feeDocRef = adminDb.collection("years").doc(yearId).collection("fees").doc(id);
     const doc = await feeDocRef.get();
@@ -62,9 +61,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
 
     const feeDocRef = adminDb.collection("years").doc(yearId).collection("fees").doc(id);
     const doc = await feeDocRef.get();

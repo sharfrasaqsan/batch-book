@@ -6,6 +6,22 @@ import { notifyAdminContactMessage } from "@/lib/notifications";
 import { verifyRecaptchaToken } from "@/lib/captcha";
 import type { ContactMessage } from "@/types";
 
+const CONTACT_RATE_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+const CONTACT_RATE_MAX = 5; // max 5 submissions per IP per hour
+const contactRateMap = new Map<string, number[]>();
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const recent = (contactRateMap.get(ip) || []).filter((ts) => now - ts < CONTACT_RATE_WINDOW_MS);
+  if (recent.length >= CONTACT_RATE_MAX) {
+    contactRateMap.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  contactRateMap.set(ip, recent);
+  return false;
+}
+
 const ContactSubmissionSchema = z.object({
   name: z
     .string()
@@ -38,10 +54,21 @@ const ContactSubmissionSchema = z.object({
     .string({ message: "Please complete the 'I'm not a robot' CAPTCHA verification." })
     .trim()
     .min(1, "Please complete the 'I'm not a robot' CAPTCHA verification."),
+  website: z.string().optional(),
 });
 
 export async function POST(request: NextRequest) {
   try {
+    const forwarded = request.headers.get("x-forwarded-for");
+    const clientIp = forwarded ? forwarded.split(",")[0].trim() : request.headers.get("x-real-ip") || "unknown";
+
+    if (isRateLimited(clientIp)) {
+      return NextResponse.json(
+        { error: "Too many submissions. Please wait an hour before sending another inquiry." },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const parsed = ContactSubmissionSchema.safeParse(body);
 
@@ -53,12 +80,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { name, email, phone, subject, message, captchaToken } = parsed.data;
+    const { name, email, phone, subject, message, captchaToken, website } = parsed.data;
+
+    // Honeypot check: automated bots filling hidden `website` field are rejected
+    if (website && website.trim().length > 0) {
+      return NextResponse.json(
+        { error: "Submission rejected." },
+        { status: 400 }
+      );
+    }
 
     // Verify Google reCAPTCHA
-    const forwarded = request.headers.get("x-forwarded-for");
-    const clientIp = forwarded ? forwarded.split(",")[0].trim() : undefined;
-    const captchaResult = await verifyRecaptchaToken(captchaToken, clientIp);
+    const captchaResult = await verifyRecaptchaToken(captchaToken, clientIp === "unknown" ? undefined : clientIp);
 
     if (!captchaResult.success) {
       return NextResponse.json(

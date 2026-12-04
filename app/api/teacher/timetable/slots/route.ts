@@ -9,6 +9,7 @@ import {
   validateSlotDatesNotInPast,
 } from "@/lib/timetable";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import { resolveActiveYearId } from "@/lib/active-year";
 import { getColomboNow } from "@/lib/dates";
 import { format } from "date-fns";
@@ -109,8 +110,8 @@ export async function POST(request: NextRequest) {
   try {
     const teacherId = user!.uid;
     const body = await request.json();
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = body.yearId || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request, body.yearId);
+    if (yearError) return yearError;
 
     const parsed = CreateSlotSchema.safeParse({ ...body, yearId });
     if (!parsed.success) {

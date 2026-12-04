@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import { formatColomboPattern } from "@/lib/dates";
 import { recalculateClassSalary } from "@/lib/salary-recalc";
 import { invalidateServerCachePrefix } from "@/lib/server-cache";
@@ -24,9 +24,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   const { id, studentId } = await params;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
 
     const classRef = adminDb
       .collection("years")

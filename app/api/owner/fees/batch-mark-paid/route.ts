@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import { generateReceiptNo } from "@/lib/fees";
 import { recordAuditLog } from "@/lib/audit";
 import type { FeeRecord } from "@/types";
@@ -27,9 +27,8 @@ export async function POST(request: NextRequest) {
   if (errorResponse) return errorResponse;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
 
     const body = await request.json();
     const parsed = BatchMarkPaidSchema.safeParse(body);

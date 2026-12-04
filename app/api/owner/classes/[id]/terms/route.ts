@@ -6,7 +6,7 @@ import {
   calculateOwnerShare,
   validateClassTerms,
 } from "@/lib/classes";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import type { ClassTerms } from "@/types";
 
 interface RouteParams {
@@ -27,9 +27,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
 
     const classRef = adminDb
       .collection("years")

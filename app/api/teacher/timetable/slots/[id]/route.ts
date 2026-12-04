@@ -8,7 +8,7 @@ import {
   slotToTimeInterval,
   validateSlotDatesNotInPast,
 } from "@/lib/timetable";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import { getColomboNow } from "@/lib/dates";
 import { format } from "date-fns";
 import type { TimetableSlot, TimeInterval } from "@/types";
@@ -28,8 +28,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = body.yearId || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request, body.yearId);
+    if (yearError) return yearError;
     const teacherId = user!.uid;
 
     const parsed = UpdateSlotSchema.safeParse(body);
@@ -205,8 +205,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
   try {
     const { id } = await params;
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = new URL(request.url).searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
     const teacherId = user!.uid;
 
     const slotRef = adminDb.collection("years").doc(yearId).collection("slots").doc(id);

@@ -142,7 +142,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
     const nextSelectedYear =
       cookieYear === year || !cookieYear
-        ? remainingYears[0]?.id || "2026"
+        ? remainingYears[0]?.id || ""
         : cookieYear;
 
     const response = NextResponse.json({
@@ -152,7 +152,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       years: remainingYears,
     });
 
-    if (cookieYear === year) {
+    if (cookieYear === year && nextSelectedYear) {
       response.cookies.set(YEAR_COOKIE_NAME, nextSelectedYear, {
         path: "/",
         maxAge: 365 * 24 * 60 * 60,

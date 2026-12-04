@@ -109,20 +109,48 @@ describe("Public Contact Message Validation & Google CAPTCHA", () => {
     }
   });
 
-  it("verifyRecaptchaToken correctly handles valid and invalid tokens", async () => {
-    // Missing token
-    const emptyResult = await verifyRecaptchaToken("");
-    assert.strictEqual(emptyResult.success, false);
-    assert.match(emptyResult.error || "", /CAPTCHA/i);
+  it("verifyRecaptchaToken fails closed without secret and verifies via mocked Google API", async () => {
+    const prevSecret = process.env.RECAPTCHA_SECRET_KEY;
+    const prevFetch = globalThis.fetch;
 
-    // Valid test token
-    const validResult = await verifyRecaptchaToken("test-token-valid");
-    assert.strictEqual(validResult.success, true);
+    try {
+      // Missing token
+      const emptyResult = await verifyRecaptchaToken("");
+      assert.strictEqual(emptyResult.success, false);
+      assert.match(emptyResult.error || "", /CAPTCHA/i);
 
-    // Invalid test token
-    const invalidResult = await verifyRecaptchaToken("test-token-invalid");
-    assert.strictEqual(invalidResult.success, false);
-    assert.match(invalidResult.error || "", /verification failed/i);
+      // Missing RECAPTCHA_SECRET_KEY -> fail closed
+      delete process.env.RECAPTCHA_SECRET_KEY;
+      const missingSecretResult = await verifyRecaptchaToken("some-token");
+      assert.strictEqual(missingSecretResult.success, false);
+      assert.match(missingSecretResult.error || "", /not configured/i);
+
+      // Mocked Google siteverify success
+      process.env.RECAPTCHA_SECRET_KEY = "unit-test-secret";
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ success: true, score: 0.9 }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })) as typeof fetch;
+
+      const validResult = await verifyRecaptchaToken("mock-google-token");
+      assert.strictEqual(validResult.success, true);
+
+      // Mocked Google siteverify failure
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ success: false, "error-codes": ["invalid-input-response"] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })) as typeof fetch;
+
+      const invalidResult = await verifyRecaptchaToken("mock-bad-token");
+      assert.strictEqual(invalidResult.success, false);
+      assert.match(invalidResult.error || "", /verification failed/i);
+    } finally {
+      if (prevSecret === undefined) delete process.env.RECAPTCHA_SECRET_KEY;
+      else process.env.RECAPTCHA_SECRET_KEY = prevSecret;
+      globalThis.fetch = prevFetch;
+    }
   });
 
   it("formats admin push notification strictly for owner with link to /owner/messages", () => {

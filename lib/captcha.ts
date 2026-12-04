@@ -3,10 +3,6 @@
  * Verifies client response tokens with Google's siteverify API.
  */
 
-// Official Google test secret key for automated/development verification
-// Always returns success when used with Google's official test site key
-const DEFAULT_TEST_SECRET = "6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe";
-
 export interface CaptchaVerificationResult {
   success: boolean;
   score?: number;
@@ -24,18 +20,14 @@ export async function verifyRecaptchaToken(
     };
   }
 
-  // Fast-path for unit tests
-  if (token === "test-token-valid") {
-    return { success: true };
-  }
-  if (token === "test-token-invalid") {
+  const secretKey = process.env.RECAPTCHA_SECRET_KEY?.trim();
+  if (!secretKey) {
+    console.error("[Captcha] RECAPTCHA_SECRET_KEY is not configured; failing closed.");
     return {
       success: false,
-      error: "CAPTCHA verification failed. Please check the 'I'm not a robot' box again.",
+      error: "CAPTCHA verification is not configured on the server.",
     };
   }
-
-  const secretKey = process.env.RECAPTCHA_SECRET_KEY || DEFAULT_TEST_SECRET;
 
   try {
     const formData = new URLSearchParams();

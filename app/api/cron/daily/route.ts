@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import {
@@ -41,14 +42,21 @@ export async function POST(request: NextRequest) {
 async function handleDailyCron(request: NextRequest) {
   const { result } = await runWithFirestoreMetrics("CRON /api/cron/daily", async () => {
   try {
-    // 1. Authenticate with CRON_SECRET
-    const authHeader = request.headers.get("authorization");
-    const { searchParams } = new URL(request.url);
-    const querySecret = searchParams.get("secret");
-    const expectedSecret = process.env.CRON_SECRET || "tutorial-college-cron-secret-2026";
+    // 1. Authenticate with CRON_SECRET via Authorization: Bearer header only (constant-time)
+    const expectedSecret = process.env.CRON_SECRET?.trim();
+    if (!expectedSecret) {
+      return NextResponse.json(
+        { error: "Server misconfiguration: CRON_SECRET is not set." },
+        { status: 500 }
+      );
+    }
 
+    const authHeader = request.headers.get("authorization") || "";
+    const expectedHeader = `Bearer ${expectedSecret}`;
+    const authBuf = Buffer.from(authHeader, "utf8");
+    const expectedBuf = Buffer.from(expectedHeader, "utf8");
     const isAuthorized =
-      authHeader === `Bearer ${expectedSecret}` || querySecret === expectedSecret;
+      authBuf.length === expectedBuf.length && timingSafeEqual(authBuf, expectedBuf);
 
     if (!isAuthorized) {
       return NextResponse.json(
@@ -56,6 +64,8 @@ async function handleDailyCron(request: NextRequest) {
         { status: 401 }
       );
     }
+
+    const { searchParams } = new URL(request.url);
 
     const now = getColomboNow();
     const nowIso = new Date().toISOString();

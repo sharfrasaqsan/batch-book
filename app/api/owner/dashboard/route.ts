@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import { getColomboNow } from "@/lib/dates";
 import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
 import { withFirestoreMetrics } from "@/lib/firestore-metrics";
@@ -12,11 +13,11 @@ export const GET = withFirestoreMetrics("GET /api/owner/dashboard", async (reque
 
   try {
     const queryYear = request.nextUrl.searchParams.get("year");
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const selectedYear =
-      (queryYear && /^\d{4}$/.test(queryYear) ? queryYear : null) ||
-      cookieYear ||
-      "2026";
+    const { yearId: selectedYear, errorResponse: yearError } = await getActiveYearId(
+      request,
+      queryYear && /^\d{4}$/.test(queryYear) ? queryYear : null
+    );
+    if (yearError) return yearError;
 
     const todayWeekday = getColomboNow().getDay();
     const cacheKey = `owner_dashboard:${selectedYear}:${todayWeekday}`;

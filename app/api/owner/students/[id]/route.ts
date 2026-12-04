@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { UpdateStudentSchema, protectStudentJoinedAt } from "@/lib/students";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import { formatColomboPattern } from "@/lib/dates";
 import { findEffectiveTermsForMonth } from "@/lib/classes";
 import { generateFeeDocId } from "@/lib/fees";
@@ -31,9 +31,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     const data = studentDoc.data()!;
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
 
     // Read roster grade for the year
     const rosterDoc = await adminDb
@@ -423,10 +422,9 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const studentData = studentDoc.data()!;
     const studentName = studentData.name || id;
 
-    // Resolve active academic year: from query param, session cookie, or default
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    // Resolve active academic year
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
     const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
 
     // 1. Un-enroll from all classes in the active year

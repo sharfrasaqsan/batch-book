@@ -18,7 +18,7 @@ import {
   notifyTeacherTimetableChange,
   notifyOwnerConcurrentGradeSchedule,
 } from "@/lib/notifications";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import { getCurrentMonthKey, getColomboNow } from "@/lib/dates";
 import { invalidatePublicSiteDataCache } from "@/lib/public-data";
 import { format } from "date-fns";
@@ -40,9 +40,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
 
     const classRef = adminDb
       .collection("years")
@@ -196,10 +195,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
     const body = await request.json();
-    const yearId = body.yearId || searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request, body.yearId);
+    if (yearError) return yearError;
 
     const parsed = UpdateClassSchema.safeParse(body);
     if (!parsed.success) {
@@ -810,9 +808,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
 
     const classRef = adminDb
       .collection("years")
