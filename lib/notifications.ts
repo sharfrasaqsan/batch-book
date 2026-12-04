@@ -207,6 +207,51 @@ export async function notifyAdminContactMessage(
   return await notify(ownerId, title, body, link);
 }
 
+export interface TeacherTimetableOwnerNotificationPayload {
+  teacherId: string;
+  teacherName: string;
+  action: "created" | "updated" | "deleted";
+  className: string;
+  weekday: number;
+  startTime: string;
+  endTime: string;
+}
+
+/**
+ * Notifies the college owner (1 notification per action, never per session)
+ * when a teacher creates, edits, or deletes one of their own timetable slots.
+ * Never notifies the owner about changes the owner made.
+ */
+export async function notifyOwnerTeacherTimetableChange(
+  payload: TeacherTimetableOwnerNotificationPayload
+): Promise<string> {
+  const ownerId = await getOwnerUserId();
+  if (!ownerId || ownerId === payload.teacherId) {
+    return "";
+  }
+
+  const dayStr = getWeekdayName(payload.weekday);
+  const startDisp = formatTimeDisplay(payload.startTime);
+  const endDisp = formatTimeDisplay(payload.endTime);
+
+  const verb =
+    payload.action === "created"
+      ? "added"
+      : payload.action === "deleted"
+      ? "removed"
+      : "changed";
+  const actionLabel =
+    payload.action === "created"
+      ? "Added"
+      : payload.action === "deleted"
+      ? "Removed"
+      : "Updated";
+
+  const title = `Timetable ${actionLabel} by Teacher`;
+  const body = `${payload.teacherName} ${verb} ${payload.className}: ${dayStr} ${startDisp} to ${endDisp}.`;
+  return await notify(ownerId, title, body, "/owner/timetable");
+}
+
 export interface ConcurrentGradeScheduleNotificationPayload {
   grade: string;
   classNameA: string;

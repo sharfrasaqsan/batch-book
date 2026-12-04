@@ -11,6 +11,7 @@ import {
 import { getActiveYearId } from "@/lib/active-year";
 import { getColomboNow } from "@/lib/dates";
 import { format } from "date-fns";
+import { notifyOwnerTeacherTimetableChange } from "@/lib/notifications";
 import type { TimetableSlot, TimeInterval } from "@/types";
 
 interface RouteParams {
@@ -183,6 +184,19 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       }
     });
 
+    try {
+      const savedSlot = updatedSlot as TimetableSlot | null;
+      await notifyOwnerTeacherTimetableChange({
+        teacherId,
+        teacherName: savedSlot?.teacherName || user!.displayName || "Teacher",
+        action: "updated",
+        className: savedSlot?.className || "Class",
+        weekday,
+        startTime,
+        endTime,
+      });
+    } catch {}
+
     return NextResponse.json({
       slot: updatedSlot,
       message: "Slot and future scheduled sessions updated successfully.",
@@ -251,6 +265,18 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     if (deletedCount > 0) {
       await batch.commit();
     }
+
+    try {
+      await notifyOwnerTeacherTimetableChange({
+        teacherId,
+        teacherName: slotData.teacherName || user!.displayName || "Teacher",
+        action: "deleted",
+        className: slotData.className || "Class",
+        weekday: slotData.weekday,
+        startTime: slotData.startTime,
+        endTime: slotData.endTime,
+      });
+    } catch {}
 
     return NextResponse.json({
       message: "Slot and future scheduled sessions deleted successfully.",

@@ -13,6 +13,7 @@ import { getActiveYearId } from "@/lib/active-year";
 import { resolveActiveYearId } from "@/lib/active-year";
 import { getColomboNow } from "@/lib/dates";
 import { format } from "date-fns";
+import { notifyOwnerTeacherTimetableChange } from "@/lib/notifications";
 import type { TimetableSlot, TimeInterval, Session } from "@/types";
 
 /**
@@ -240,6 +241,18 @@ export async function POST(request: NextRequest) {
         transaction.set(sessionsCol.doc(session.id), session);
       }
     });
+
+    try {
+      await notifyOwnerTeacherTimetableChange({
+        teacherId,
+        teacherName,
+        action: "created",
+        className,
+        weekday,
+        startTime,
+        endTime,
+      });
+    } catch {}
 
     return NextResponse.json(
       {
