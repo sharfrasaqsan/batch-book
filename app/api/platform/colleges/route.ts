@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       await Promise.all([
         admin
           .from("colleges")
-          .select("id, name, slug, timezone, status, logo_path, created_at")
+          .select("id, name, slug, timezone, status, created_at")
           .order("created_at", { ascending: false }),
         admin
           .from("platform_college_counts")

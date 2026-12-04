@@ -13,7 +13,6 @@ const UpdateCollegeSchema = z.object({
   name: z.string().trim().min(2).optional(),
   address: z.string().trim().optional(),
   phone: z.string().trim().optional(),
-  logoPath: z.string().trim().nullable().optional(),
 });
 
 export async function GET(_request: NextRequest, { params }: RouteParams) {
@@ -26,7 +25,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       await Promise.all([
         admin
           .from("colleges")
-          .select("id, name, slug, timezone, address, phone, email, logo_path, status, created_at")
+          .select("id, name, slug, timezone, address, phone, email, status, created_at")
           .eq("id", id)
           .maybeSingle(),
         admin
@@ -102,13 +101,12 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (parsed.data.name !== undefined) updateData.name = parsed.data.name;
     if (parsed.data.address !== undefined) updateData.address = parsed.data.address;
     if (parsed.data.phone !== undefined) updateData.phone = parsed.data.phone;
-    if (parsed.data.logoPath !== undefined) updateData.logo_path = parsed.data.logoPath;
 
     const { data: updated, error } = await admin
       .from("colleges")
       .update(updateData)
       .eq("id", id)
-      .select("id, name, slug, timezone, address, phone, logo_path, status")
+      .select("id, name, slug, timezone, address, phone, status")
       .single();
 
     if (error || !updated) {

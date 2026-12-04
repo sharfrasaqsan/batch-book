@@ -21,7 +21,6 @@ interface CollegeDetail {
   timezone: string;
   address: string;
   phone: string;
-  logo_path: string | null;
   status: "active" | "suspended";
 }
 
@@ -52,7 +51,6 @@ export default function PlatformCollegeDetailPage() {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
-  const [logoPath, setLogoPath] = useState("");
   const [saving, setSaving] = useState(false);
 
   const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
@@ -74,7 +72,6 @@ export default function PlatformCollegeDetailPage() {
       setName(data.college.name || "");
       setAddress(data.college.address || "");
       setPhone(data.college.phone || "");
-      setLogoPath(data.college.logo_path || "");
       setOwners(data.owners || []);
       setTeachers(data.teachers || []);
     } catch (err: any) {
@@ -99,7 +96,6 @@ export default function PlatformCollegeDetailPage() {
           name,
           address,
           phone,
-          logoPath: logoPath.trim() ? logoPath.trim() : null,
         }),
       });
       const data = await res.json();
@@ -233,16 +229,8 @@ export default function PlatformCollegeDetailPage() {
               <Field id="edit-phone" label="Phone">
                 <Input id="edit-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </Field>
-              <Field id="edit-address" label="Address">
+              <Field id="edit-address" label="Address" className="sm:col-span-2">
                 <Input id="edit-address" value={address} onChange={(e) => setAddress(e.target.value)} />
-              </Field>
-              <Field id="edit-logo" label="Logo Storage Path (college-assets bucket)">
-                <Input
-                  id="edit-logo"
-                  value={logoPath}
-                  onChange={(e) => setLogoPath(e.target.value)}
-                  placeholder={`${college.id}/logo.png`}
-                />
               </Field>
               <div className="sm:col-span-2 flex justify-end">
                 <Button type="submit" disabled={saving}>
