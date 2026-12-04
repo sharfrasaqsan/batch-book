@@ -23,7 +23,7 @@ import type { Session, FeeRecord } from "@/types";
  *
  * Security:
  * Protected by CRON_SECRET:
- * Checks Authorization: Bearer <CRON_SECRET> header or ?secret=<CRON_SECRET> query param.
+ * Checks Authorization: Bearer <CRON_SECRET> header.
  *
  * Tasks:
  * 1. Lock sessions past the 3-day marking window as 'notCompleted' and trigger salary recalcs.

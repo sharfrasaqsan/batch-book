@@ -10,7 +10,7 @@ import {
 } from "@react-pdf/renderer";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { getActiveYearId } from "@/lib/active-year";
 import { formatLKR } from "@/lib/money";
 import type { CollegeProfile, Invoice, SalaryClassSummary } from "@/types";
 
@@ -290,9 +290,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   const { invoiceNo } = await params;
 
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
+    if (yearError) return yearError;
 
     // 1. Fetch invoice document
     const invoiceDoc = await adminDb

@@ -216,8 +216,10 @@ export default function OwnerClassDetailPage() {
 
   async function loadAllStudentsForEnrolment(searchTerm = "") {
     try {
-      const yearId = classItem?.yearId || "2026";
-      const params = new URLSearchParams({ yearId, limit: "50" });
+      const params = new URLSearchParams({ limit: "50" });
+      if (classItem?.yearId) {
+        params.set("yearId", classItem.yearId);
+      }
       if (!showAllGrades && classItem?.grade) {
         params.set("grade", classItem.grade);
       }

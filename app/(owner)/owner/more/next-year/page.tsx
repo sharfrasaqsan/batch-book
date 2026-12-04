@@ -37,7 +37,11 @@ export default function StartNextYearPage() {
         const res = await fetch("/api/owner/years");
         if (res.ok) {
           const data = await res.json();
-          const selected = data.selectedYear || (data.years?.[0]?.id) || "2026";
+          const selected = data.selectedYear || data.years?.[0]?.id || "";
+          if (!selected) {
+            setErrorMessage("Select an academic year first.");
+            return;
+          }
           setCurrentYear(selected);
           const computedNext = String(parseInt(selected, 10) + 1);
           setNextYear(computedNext);

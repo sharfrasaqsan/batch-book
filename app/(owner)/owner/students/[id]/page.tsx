@@ -57,7 +57,7 @@ export default function StudentDetailPage() {
   const [student, setStudent] = useState<(Student & { grade: string }) | null>(null);
   const [enrolledClasses, setEnrolledClasses] = useState<EnrolledClass[]>([]);
   const [feeHistory, setFeeHistory] = useState<FeeRecord[]>([]);
-  const [yearId, setYearId] = useState<string>("2026");
+  const [yearId, setYearId] = useState<string>("");
   const [grades, setGrades] = useState<AcademicGrade[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -105,8 +105,9 @@ export default function StudentDetailPage() {
 
   async function loadClasses(targetYear?: string) {
     try {
+      const y = targetYear || yearId;
+      if (!y) return;
       setLoadingClasses(true);
-      const y = targetYear || yearId || "2026";
       const res = await fetch(`/api/owner/classes?yearId=${y}`);
       const data = await res.json();
       if (res.ok && data.classes) {
@@ -122,8 +123,9 @@ export default function StudentDetailPage() {
     try {
       setLoading(true);
       setLoadError(null);
-      const y = targetYear || yearId || "2027";
-      const res = await fetch(`/api/owner/students/${studentId}?yearId=${y}`);
+      const y = targetYear || yearId;
+      const qs = y ? `?yearId=${encodeURIComponent(y)}` : "";
+      const res = await fetch(`/api/owner/students/${studentId}${qs}`);
       const data = await res.json();
       if (res.ok) {
         setStudent(data.student);
