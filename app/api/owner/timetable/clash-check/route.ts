@@ -1,144 +1,77 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { checkClash } from "@/lib/clash";
-import { slotToTimeInterval } from "@/lib/timetable";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import { resolveActiveYearId } from "@/lib/active-year";
-import type { TimeInterval, TimetableSlot } from "@/types";
+import { z } from "zod";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { DateRegex, TimeRegex } from "@/lib/timetable";
 
-/**
- * POST /api/owner/timetable/clash-check
- * Pre-flight check endpoint for live UI feedback before saving a slot.
- */
+const ClashCheckSchema = z.object({
+  classId: z.string().uuid("Valid class ID is required."),
+  weekday: z.number().int().min(0).max(6).optional(),
+  startTime: z.string().regex(TimeRegex, "Start time must be HH:mm."),
+  endTime: z.string().regex(TimeRegex, "End time must be HH:mm."),
+  validFrom: z.string().regex(DateRegex).optional(),
+  validTo: z.string().regex(DateRegex).optional(),
+  sessionDate: z.string().regex(DateRegex).optional(),
+  excludeSlotId: z.string().uuid().optional(),
+  excludeSessionId: z.string().uuid().optional(),
+});
+
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner", "teacher"]);
+    const supabase = await createServerSupabaseClient();
+
     const body = await request.json();
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = await resolveActiveYearId(body.yearId || cookieYear);
-
-    const { slotId, classId, teacherId, teacherName, className, weekday, startTime, endTime } = body;
-
-    if (weekday === undefined || !startTime || !endTime) {
+    const parsed = ClashCheckSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { hasClash: false, message: "" },
-        { status: 200 }
+        { error: parsed.error.issues[0]?.message || "Invalid clash check payload." },
+        { status: 400 }
       );
     }
 
-    if (startTime >= endTime) {
-      return NextResponse.json({
-        hasClash: true,
-        message: "End time must be after start time.",
-      });
+    const d = parsed.data;
+    const { data: cls } = await supabase
+      .from("classes")
+      .select("id, teacher_id")
+      .eq("college_id", ctx.collegeId)
+      .eq("id", d.classId)
+      .maybeSingle();
+
+    if (!cls) {
+      return NextResponse.json({ error: "Class not found." }, { status: 404 });
     }
 
-    // Read existing classes and slots in parallel
-    const [classesSnap, slotsSnap] = await Promise.all([
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("classes")
-        .get(),
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("slots")
-        .get(),
-    ]);
+    const weekday =
+      d.weekday ??
+      (d.sessionDate ? new Date(`${d.sessionDate}T00:00:00Z`).getUTCDay() : 0);
 
-    const classInfoMap = new Map<
-      string,
-      {
-        teacherId: string;
-        teacherName: string;
-        grade: string;
-        name: string;
-        isMultiTeacher?: boolean;
-        teacherIds?: string[];
-        teachers?: any[];
-      }
-    >();
-    classesSnap.forEach((doc) => {
-      const d = doc.data();
-      const tIds: string[] = [];
-      if (d.teacherId) tIds.push(d.teacherId.trim());
-      if (Array.isArray(d.teacherIds)) d.teacherIds.forEach((t: string) => t && tIds.push(t.trim()));
-      if (Array.isArray(d.teachers)) d.teachers.forEach((t: any) => t.teacherId && tIds.push(t.teacherId.trim()));
-
-      classInfoMap.set(doc.id, {
-        teacherId: (d.teacherId || "").trim(),
-        teacherName: d.teacherName || "",
-        grade: d.grade || "",
-        name: d.name || "",
-        isMultiTeacher: Boolean(d.isMultiTeacher),
-        teacherIds: Array.from(new Set(tIds)),
-        teachers: d.teachers || [],
-      });
+    const { data: clash, error } = await supabase.rpc("check_schedule_clash", {
+      p_college_id: ctx.collegeId,
+      p_class_id: d.classId,
+      p_teacher_id: cls.teacher_id,
+      p_weekday: weekday,
+      p_start_time: d.startTime,
+      p_end_time: d.endTime,
+      p_valid_from: d.validFrom ?? null,
+      p_valid_to: d.validTo ?? null,
+      p_session_date: d.sessionDate ?? null,
+      p_exclude_slot_id: d.excludeSlotId ?? null,
+      p_exclude_session_id: d.excludeSessionId ?? null,
     });
 
-    const existingIntervals: TimeInterval[] = [];
-    slotsSnap.forEach((doc) => {
-      const data = doc.data() as TimetableSlot;
-      const classInfo = classInfoMap.get(data.classId);
-      const slotTeacherIds = new Set<string>();
-      if (data.teacherId) slotTeacherIds.add(data.teacherId.trim());
-      if (data.teacherIds) data.teacherIds.forEach((t) => t && slotTeacherIds.add(t.trim()));
-      if (classInfo?.teacherIds && slotTeacherIds.size === 0) {
-        classInfo.teacherIds.forEach((t) => slotTeacherIds.add(t));
-      }
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
 
-      existingIntervals.push(
-        slotToTimeInterval({
-          ...data,
-          id: doc.id,
-          grade: data.grade || classInfo?.grade || "",
-          className: data.className || classInfo?.name || "",
-          teacherId: data.teacherId?.trim() || classInfo?.teacherId || "",
-          teacherName: data.teacherName || classInfo?.teacherName || "",
-          teacherIds: Array.from(slotTeacherIds),
-          teachers: classInfo?.teachers,
-        })
-      );
+    return NextResponse.json({
+      hasClash: Boolean(clash?.has_clash),
+      message: clash?.message ?? undefined,
     });
-
-    const targetGrade =
-      body.grade || (classId ? classInfoMap.get(classId)?.grade : "") || "";
-
-    const candidateClassInfo = classId ? classInfoMap.get(classId) : undefined;
-    const candTeacherIds = new Set<string>();
-    if (body.teacherId) candTeacherIds.add(body.teacherId.trim());
-    if (body.teacherIds && Array.isArray(body.teacherIds)) {
-      body.teacherIds.forEach((t: string) => t && candTeacherIds.add(t.trim()));
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
     }
-    if (candidateClassInfo?.teacherIds && candTeacherIds.size === 0) {
-      candidateClassInfo.teacherIds.forEach((t) => candTeacherIds.add(t));
-    }
-
-    const candidate: TimeInterval = {
-      id: slotId || "candidate",
-      classId: classId || "",
-      className: className || candidateClassInfo?.name || "",
-      grade: targetGrade,
-      teacherId: teacherId || candidateClassInfo?.teacherId || "",
-      teacherName: teacherName || candidateClassInfo?.teacherName || "",
-      teacherIds: Array.from(candTeacherIds),
-      teachers: candidateClassInfo?.teachers,
-      weekday: Number(weekday),
-      startTime,
-      endTime,
-      date: body.specificDate || body.date || undefined,
-    };
-
-    const clashResult = checkClash(candidate, existingIntervals);
-    return NextResponse.json(clashResult);
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to perform clash check: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Clash check failed." }, { status: 500 });
   }
 }

@@ -128,21 +128,12 @@ export function OwnerShell({
       }
       lastOwnerNotifFetch = now;
       try {
-        const [notifRes, msgRes] = await Promise.all([
-          fetch("/api/notifications"),
-          fetch("/api/owner/messages?summary=1"),
-        ]);
+        const notifRes = await fetch("/api/notifications");
         if (notifRes.ok) {
           const data = await notifRes.json();
           const count = data.unreadCount || 0;
           cachedOwnerNotifCount = count;
           setUnreadNotifCount(count);
-        }
-        if (msgRes.ok) {
-          const msgData = await msgRes.json();
-          const count = msgData.unreadCount || 0;
-          cachedOwnerMsgCount = count;
-          setUnreadMessagesCount(count);
         }
       } catch {}
     }
@@ -159,9 +150,10 @@ export function OwnerShell({
       }
 
       try {
-        const [yearsRes, collegeRes] = await Promise.all([
+        const [yearsRes, collegeRes, meRes] = await Promise.all([
           fetch("/api/owner/years"),
           fetch("/api/owner/settings/college"),
+          fetch("/api/auth/me"),
         ]);
 
         let loadedYears: AcademicYear[] = cachedOwnerShellData?.years || [];
@@ -193,6 +185,17 @@ export function OwnerShell({
           if (colData.profile?.logoUrl) {
             loadedCollegeLogo = colData.profile.logoUrl;
             setCollegeLogo(colData.profile.logoUrl);
+          }
+        }
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          if (!loadedCollegeName && meData.user?.collegeName) {
+            loadedCollegeName = meData.user.collegeName;
+            setCollegeName(meData.user.collegeName);
+          }
+          if (!loadedCollegeLogo && meData.user?.collegeLogoUrl) {
+            loadedCollegeLogo = meData.user.collegeLogoUrl;
+            setCollegeLogo(meData.user.collegeLogoUrl);
           }
         }
 
@@ -433,8 +436,6 @@ export function OwnerShell({
       group: "Institution & Public",
       items: [
         { label: "College Profile", href: "/owner/more/college", icon: Building2 },
-        { label: "Public Website", href: "/owner/more/public-site", icon: Globe },
-        { label: "Contact Messages", href: "/owner/messages", icon: MessageSquare, badge: unreadMessagesCount },
       ],
     },
     {
@@ -610,18 +611,6 @@ export function OwnerShell({
               </div>
             </Link>
           )}
-
-          <Link
-            href="/"
-            target="_blank"
-            className="flex items-center justify-between px-2.5 py-1.5 rounded-[6px] text-xs text-[#5F6670] hover:text-[#1F5C4D] hover:bg-[#FAF9F6] transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <Globe className="w-3.5 h-3.5 text-[#1F5C4D]" />
-              <span>View Public Site</span>
-            </div>
-            <ExternalLink className="w-3 h-3" />
-          </Link>
 
           <button
             type="button"

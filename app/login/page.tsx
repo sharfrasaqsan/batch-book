@@ -3,8 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
@@ -71,17 +70,23 @@ function LoginForm() {
     setLoadingStatus("verifying");
 
     try {
-      // 1. Sign in with Firebase Client Auth
-      const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const idToken = await userCredential.user.getIdToken();
+      const supabase = createBrowserSupabaseClient();
+      // 1. Sign in with Supabase Auth (SSR cookies set automatically)
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
-      // 2. Exchange ID token for a secure HTTP-only session cookie
+      if (signInError) {
+        throw signInError;
+      }
+
+      // 2. Resolve destination (super_admin -> /platform, 1 membership -> /owner|/teacher + cookie, >1 -> /choose-college)
       const response = await fetch("/api/auth/session", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ idToken }),
       });
 
       let data: any = null;
@@ -90,21 +95,21 @@ function LoginForm() {
         data = text ? JSON.parse(text) : {};
       } catch {
         data = {
-          error: `Server returned HTTP ${response.status}. Please check Vercel environment variables.`,
+          error: `Server returned HTTP ${response.status}. Please check environment variables.`,
         };
       }
 
       if (!response.ok) {
+        await supabase.auth.signOut();
         throw new Error(data?.error || `Unable to establish server session (HTTP ${response.status}).`);
       }
 
-      // 3. Determine redirect based on custom claim role
-      const userRole = data.role;
-      let targetUrl = userRole === "owner" ? "/owner" : "/teacher";
-      if (fromParam) {
-        if (fromParam.startsWith("/owner") && userRole === "owner") {
+      // 3. Determine redirect
+      let targetUrl: string = data.redirectTo || "/choose-college";
+      if (fromParam && data.role) {
+        if (fromParam.startsWith("/owner") && data.role === "owner") {
           targetUrl = fromParam;
-        } else if (fromParam.startsWith("/teacher") && userRole === "teacher") {
+        } else if (fromParam.startsWith("/teacher") && data.role === "teacher") {
           targetUrl = fromParam;
         }
       }
@@ -125,20 +130,13 @@ function LoginForm() {
       setLoading(false);
       setLoadingStatus("idle");
       console.error("Login error:", err);
-      const code = err.code || "";
-      if (
-        code === "auth/invalid-credential" ||
-        code === "auth/user-not-found" ||
-        code === "auth/wrong-password" ||
-        code === "auth/invalid-email"
-      ) {
+      const msg = (err?.message || "").toLowerCase();
+      if (msg.includes("invalid login credentials")) {
         setErrorMessage("The email address or password you entered is incorrect.");
-      } else if (code === "auth/too-many-requests") {
+      } else if (msg.includes("too many") || err?.status === 429) {
         setErrorMessage("Too many unsuccessful attempts. Please wait a few moments before trying again.");
-      } else if (code === "auth/user-disabled") {
-        setErrorMessage("This account has been disabled. Please contact the college owner.");
       } else {
-        setErrorMessage(err.message || "An error occurred during sign-in. Please try again.");
+        setErrorMessage(err?.message || "An error occurred during sign-in. Please try again.");
       }
     }
   }
@@ -156,17 +154,20 @@ function LoginForm() {
     setResetLoading(true);
 
     try {
-      await sendPasswordResetEmail(auth, resetEmail.trim());
-      setResetMessage(`A password reset link has been sent to ${resetEmail.trim()}. Check your inbox.`);
+      const supabase = createBrowserSupabaseClient();
+      const redirectTo = `${window.location.origin}/reset-password`;
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
+        redirectTo,
+      });
+      if (error) throw error;
+      setResetMessage(`If an account exists for ${resetEmail.trim()}, a password reset link has been sent. Check your inbox.`);
       setResetEmail("");
     } catch (err: any) {
       console.error("Password reset error:", err);
-      if (err.code === "auth/user-not-found") {
-        setResetError("No account found with this email address.");
-      } else if (err.code === "auth/invalid-email") {
-        setResetError("Please enter a valid email address.");
+      if (err?.status === 429) {
+        setResetError("Too many reset requests. Please wait a few minutes before trying again.");
       } else {
-        setResetError("Failed to send password reset email. Please try again.");
+        setResetError(err?.message || "Failed to send password reset email. Please try again.");
       }
     } finally {
       setResetLoading(false);

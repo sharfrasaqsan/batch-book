@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminStorage } from "@/lib/firebase-admin";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getSignedAssetUrl } from "@/lib/db";
 
 /**
  * POST /api/owner/teachers/photo
- * Uploads a teacher photo to Firebase Storage.
+ * Uploads a teacher photo to the private `college-assets` bucket under `{collegeId}/teachers/...`
+ * and returns both `photoPath` and a short-lived signed `photoUrl`.
  */
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
 
@@ -18,44 +20,33 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No photo file provided." }, { status: 400 });
     }
 
-    // Limit size to 5MB
     if (file.size > 5 * 1024 * 1024) {
       return NextResponse.json({ error: "Image file must be under 5MB." }, { status: 400 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const ext = file.name.split(".").pop() || "jpg";
-    const fileName = `teachers/${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${ext}`;
+    const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "");
+    const objectPath = `${ctx.collegeId}/teachers/${Date.now()}_${Math.random()
+      .toString(36)
+      .substring(2, 9)}.${ext}`;
 
-    const bucket = adminStorage.bucket();
-    const storageFile = bucket.file(fileName);
-
-    await storageFile.save(buffer, {
-      metadata: {
+    const { error: uploadErr } = await supabase.storage
+      .from("college-assets")
+      .upload(objectPath, buffer, {
         contentType: file.type || "image/jpeg",
-      },
-      public: true,
-    });
+        upsert: false,
+      });
 
-    // Generate public URL
-    const publicUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+    if (uploadErr) {
+      return NextResponse.json({ error: uploadErr.message }, { status: 400 });
+    }
 
-    return NextResponse.json({ photoUrl: publicUrl });
-  } catch (error: any) {
-    // If Firebase Storage is not yet enabled or configured on GCP, provide a fallback data URL
-    try {
-      const formData = await request.formData();
-      const file = formData.get("file") as File | null;
-      if (file) {
-        const buffer = Buffer.from(await file.arrayBuffer());
-        const dataUrl = `data:${file.type || "image/jpeg"};base64,${buffer.toString("base64")}`;
-        return NextResponse.json({ photoUrl: dataUrl });
-      }
-    } catch {}
-
-    return NextResponse.json(
-      { error: "Failed to upload photo: " + (error?.message || "Storage error") },
-      { status: 500 }
-    );
+    const photoUrl = await getSignedAssetUrl(supabase, objectPath);
+    return NextResponse.json({ photoPath: objectPath, photoUrl });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to upload photo." }, { status: 500 });
   }
 }

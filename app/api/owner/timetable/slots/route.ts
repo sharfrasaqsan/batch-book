@@ -1,383 +1,113 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { checkClash } from "@/lib/clash";
-import {
-  CreateSlotSchema,
-  generateSessionsForSlot,
-  slotToTimeInterval,
-  validateSlotDatesNotInPast,
-} from "@/lib/timetable";
-import { getColomboNow } from "@/lib/dates";
-import { format } from "date-fns";
-import {
-  notifyTeacherTimetableChange,
-  notifyOwnerConcurrentGradeSchedule,
-} from "@/lib/notifications";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { CreateSlotSchema } from "@/lib/timetable";
+import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import { resolveActiveYearId } from "@/lib/active-year";
-import { invalidatePublicSiteDataCache } from "@/lib/public-data";
-import { getServerCache, setServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
-import type { TimetableSlot, TimeInterval, Session } from "@/types";
+import { logDbQuery } from "@/lib/db";
 
-/**
- * GET /api/owner/timetable/slots
- * Lists all timetable slots for the selected academic year.
- */
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = await resolveActiveYearId(searchParams.get("yearId") || cookieYear);
+    const requestedYear =
+      searchParams.get("yearId") || request.cookies.get(YEAR_COOKIE_NAME)?.value;
+    const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear);
 
-    const cacheKey = `owner:slots:${yearId}`;
-    const cached = getServerCache<Record<string, unknown>>(cacheKey);
-    if (cached) {
-      return NextResponse.json(cached);
+    logDbQuery("owner/slots:GET", { collegeId: ctx.collegeId, year: yearRec?.label });
+
+    let query = supabase
+      .from("slots")
+      .select(
+        "id, class_id, weekday, start_time, end_time, valid_from, valid_to, classes!inner(id, name, year_id, teacher_id, grades(name), subjects(name), teachers(full_name))"
+      )
+      .eq("college_id", ctx.collegeId);
+
+    if (yearRec) {
+      query = query.eq("classes.year_id", yearRec.id);
     }
 
-    // Fetch slots and classes in parallel
-    const [slotsSnap, classesSnap] = await Promise.all([
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("slots")
-        .get(),
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("classes")
-        .where("active", "==", true)
-        .get(),
-    ]);
+    const { data, error } = await query;
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
 
-    const classColorMap = new Map<string, string>();
-    classesSnap.forEach((doc) => {
-      const data = doc.data();
-      if (data.color) classColorMap.set(doc.id, data.color);
-    });
+    const slots = (data || []).map((s: any) => ({
+      id: s.id,
+      classId: s.class_id,
+      className: s.classes?.name || "",
+      grade: s.classes?.grades?.name || "",
+      subject: s.classes?.subjects?.name || "",
+      teacherId: s.classes?.teacher_id || "",
+      teacherName: s.classes?.teachers?.full_name || "",
+      weekday: s.weekday,
+      startTime: String(s.start_time).slice(0, 5),
+      endTime: String(s.end_time).slice(0, 5),
+      validFrom: s.valid_from,
+      validTo: s.valid_to,
+    }));
 
-    const slots: TimetableSlot[] = [];
-    slotsSnap.forEach((doc) => {
-      const data = doc.data();
-      slots.push({
-        id: doc.id,
-        yearId,
-        classId: data.classId,
-        className: data.className || "Class",
-        grade: data.grade || "",
-        subject: data.subject || "",
-        teacherId: data.teacherId,
-        teacherName: data.teacherName || "Unassigned",
-        weekday: data.weekday,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        validFrom: data.validFrom,
-        validTo: data.validTo,
-        color: data.color || classColorMap.get(data.classId) || undefined,
-        isTemporary: data.isTemporary || false,
-        slotType: data.slotType || (data.isTemporary ? "extra" : "regular"),
-        specificDate: data.specificDate,
-        countsForMonth: data.countsForMonth,
-        note: data.note,
-        createdAt: data.createdAt,
-        updatedAt: data.updatedAt,
-      });
-    });
-
-    // Sort by weekday (0-6) then startTime
-    slots.sort((a, b) => {
-      if (a.weekday !== b.weekday) return a.weekday - b.weekday;
-      return a.startTime.localeCompare(b.startTime);
-    });
-
-    const classes = classesSnap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        name: data.name,
-        grade: data.grade,
-        subject: data.subject,
-        teacherId: data.teacherId,
-        teacherName: data.teacherName,
-        color: data.color || undefined,
-      };
-    });
-
-    classes.sort((a, b) => a.name.localeCompare(b.name));
-
-    const payload = { slots, classes, yearId };
-    setServerCache(cacheKey, payload, 60 * 1000);
-    return NextResponse.json(payload);
-  } catch (error: any) {
-    const { status, message } = getSafeApiError(error, "Failed to list slots.");
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ slots });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load timetable slots." }, { status: 500 });
   }
 }
 
-/**
- * POST /api/owner/timetable/slots
- * Creates a weekly timetable slot and generates dated sessions inside a Firestore transaction.
- * Enforces clash rules (no teacher overlap, max 3 concurrent rooms).
- */
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+
     const body = await request.json();
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = await resolveActiveYearId(body.yearId || cookieYear);
-
-    // 1. Validate payload
-    const parsed = CreateSlotSchema.safeParse({ ...body, yearId });
+    const parsed = CreateSlotSchema.safeParse(body);
     if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0]?.message || "Invalid timetable slot data.";
-      return NextResponse.json({ error: firstIssue }, { status: 400 });
-    }
-
-    const { classId, startTime, endTime, isTemporary, slotType, note } = parsed.data;
-    let weekday = parsed.data.weekday;
-    let validFrom = parsed.data.validFrom || `${yearId}-01-01`;
-    let validTo = parsed.data.validTo || `${yearId}-12-31`;
-    let specificDate = parsed.data.specificDate;
-    let countsForMonth = parsed.data.countsForMonth;
-
-    if (isTemporary || slotType === "extra") {
-      if (!specificDate && parsed.data.validFrom) {
-        specificDate = parsed.data.validFrom;
-      }
-      if (specificDate) {
-        validFrom = specificDate;
-        validTo = specificDate;
-        try {
-          const parsedD = new Date(specificDate + "T00:00:00");
-          weekday = parsedD.getDay();
-        } catch {}
-        if (!countsForMonth) {
-          countsForMonth = specificDate.substring(0, 7);
-        }
-      }
-    }
-
-    const todayStr = format(getColomboNow(), "yyyy-MM-dd");
-    const dateError = validateSlotDatesNotInPast({
-      isExtra: Boolean(isTemporary || slotType === "extra"),
-      specificDate,
-      validFrom,
-      validTo,
-      todayStr,
-      isEdit: false,
-    });
-    if (dateError) {
-      return NextResponse.json({ error: dateError }, { status: 400 });
-    }
-
-    // 2. Fetch Class Details
-    const classDoc = await adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("classes")
-      .doc(classId)
-      .get();
-
-    if (!classDoc.exists) {
-      return NextResponse.json({ error: "The selected class does not exist." }, { status: 404 });
-    }
-
-    const classData = classDoc.data()!;
-    const className = classData.name || `${classData.grade} ${classData.subject}`;
-    const grade = classData.grade || "";
-    const subject = classData.subject || "";
-    const teacherId = classData.teacherId;
-    const teacherName = classData.teacherName || "Teacher";
-
-    if (!teacherId) {
       return NextResponse.json(
-        { error: "This class has no assigned teacher. Please assign a teacher first." },
+        { error: parsed.error.issues[0]?.message || "Invalid slot data." },
         { status: 400 }
       );
     }
 
-    const slotsCol = adminDb.collection("years").doc(yearId).collection("slots");
-    const sessionsCol = adminDb.collection("years").doc(yearId).collection("sessions");
-    const newSlotRef = slotsCol.doc();
-    const now = new Date().toISOString();
+    const d = parsed.data;
+    const validFrom = d.validFrom || d.specificDate || new Date().toISOString().slice(0, 10);
+    const validTo = d.validTo || d.specificDate || validFrom;
 
-    let generatedSessions: Session[] = [];
-    let hasGradeWarning = false;
-    let gradeConflictClass: string | undefined = undefined;
-
-    // 3. Run clash check and session generation inside a Firestore transaction
-    await adminDb.runTransaction(async (transaction) => {
-      // Fetch all existing slots to check for clashes
-      const existingSlotsSnap = await transaction.get(slotsCol);
-      const existingIntervals: TimeInterval[] = [];
-
-      existingSlotsSnap.forEach((doc) => {
-        const d = doc.data() as TimetableSlot;
-        existingIntervals.push(
-          slotToTimeInterval({
-            ...d,
-            id: doc.id,
-          })
-        );
-      });
-
-      // Construct proposed interval
-      const candidate: TimeInterval = {
-        id: newSlotRef.id,
-        classId,
-        className,
-        grade,
-        teacherId,
-        teacherName,
-        weekday,
-        startTime,
-        endTime,
-        date: isTemporary || slotType === "extra" ? specificDate : undefined,
-      };
-
-      // Check clash rules
-      const clash = checkClash(candidate, existingIntervals);
-      if (clash.hasClash) {
-        throw new Error(clash.message || "Timetable slot conflicts with existing schedule.");
-      }
-
-      if (clash.hasGradeWarning) {
-        hasGradeWarning = true;
-        gradeConflictClass = clash.gradeConflictClass;
-      }
-
-      // Generate dated sessions for the entire validity range
-      generatedSessions = generateSessionsForSlot({
-        slotId: newSlotRef.id,
-        yearId,
-        classId,
-        className,
-        grade,
-        subject,
-        teacherId,
-        teacherName,
-        color: classData.color,
-        weekday,
-        startTime,
-        endTime,
-        validFrom,
-        validTo,
-        isTemporary: Boolean(isTemporary || slotType === "extra"),
-        countsForMonth,
-        note,
-      });
-
-      // Write slot record
-      const slotRecord: TimetableSlot = {
-        id: newSlotRef.id,
-        yearId,
-        classId,
-        className,
-        grade,
-        subject,
-        teacherId,
-        teacherName,
-        color: classData.color,
-        weekday,
-        startTime,
-        endTime,
-        validFrom,
-        validTo,
-        isTemporary: Boolean(isTemporary || slotType === "extra"),
-        slotType: isTemporary || slotType === "extra" ? "extra" : "regular",
-        specificDate: isTemporary || slotType === "extra" ? specificDate : undefined,
-        countsForMonth: isTemporary || slotType === "extra" ? countsForMonth : undefined,
-        note,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      transaction.set(newSlotRef, slotRecord);
-
-      // Write generated sessions
-      for (const session of generatedSessions) {
-        const sessionRef = sessionsCol.doc(session.id);
-        transaction.set(sessionRef, session);
-      }
+    const { data: result, error } = await supabase.rpc("create_slot", {
+      p_college_id: ctx.collegeId,
+      p_class_id: d.classId,
+      p_weekday: d.weekday,
+      p_start_time: d.startTime,
+      p_end_time: d.endTime,
+      p_valid_from: validFrom,
+      p_valid_to: validTo,
     });
 
-    invalidateServerCachePrefix("owner:slots");
-    invalidateServerCachePrefix("owner:dashboard");
-    invalidatePublicSiteDataCache();
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
 
-    // 4 & 5. Trigger teacher & owner notifications in parallel
-    const notifTasks: Promise<unknown>[] = [
-      notifyTeacherTimetableChange({
-        teacherId,
-        slotId: newSlotRef.id,
-        action: "created",
-        className,
-        weekday,
-        startTime,
-        endTime,
-        yearId,
-      }).catch((err) => console.error("Non-fatal teacher timetable notification error:", err)),
-    ];
-
-    if (hasGradeWarning) {
-      notifTasks.push(
-        notifyOwnerConcurrentGradeSchedule({
-          grade,
-          classNameA: className,
-          classNameB: gradeConflictClass || "Another class",
-          weekday,
-          startTime,
-          endTime,
-          yearId,
-        }).catch((err) => console.error("Non-fatal owner concurrent grade notification error:", err))
+    if (!result?.ok) {
+      return NextResponse.json(
+        { error: result?.message || "Schedule clash detected.", hasClash: Boolean(result?.clash) },
+        { status: 409 }
       );
     }
 
-    await Promise.all(notifTasks);
-
     return NextResponse.json(
       {
-        slot: {
-          id: newSlotRef.id,
-          yearId,
-          classId,
-          className,
-          grade,
-          subject,
-          teacherId,
-          teacherName,
-          color: classData.color,
-          weekday,
-          startTime,
-          endTime,
-          validFrom,
-          validTo,
-          isTemporary: Boolean(isTemporary || slotType === "extra"),
-          slotType: isTemporary || slotType === "extra" ? "extra" : "regular",
-          specificDate: isTemporary || slotType === "extra" ? specificDate : undefined,
-          countsForMonth: isTemporary || slotType === "extra" ? countsForMonth : undefined,
-          note,
-          createdAt: now,
-        },
-        sessionsCount: generatedSessions.length,
-        hasGradeWarning,
-        message: hasGradeWarning
-          ? `Slot added with concurrent ${grade} schedule alert. Owner notified.`
-          : "Timetable slot created and sessions scheduled successfully.",
+        success: true,
+        slotId: result.slot_id,
+        sessionsCreated: result.sessions_created,
       },
       { status: 201 }
     );
-  } catch (error: any) {
-    // Return clash conflict or error as plain sentence 400
-    return NextResponse.json(
-      { error: error?.message || "Failed to create timetable slot." },
-      { status: 400 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to create slot." }, { status: 500 });
   }
 }

@@ -1,81 +1,93 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import { getActiveYearId } from "@/lib/active-year";
-import { getColomboNow } from "@/lib/dates";
-import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
-import { withFirestoreMetrics } from "@/lib/firestore-metrics";
+import { getCurrentMonthKey } from "@/lib/dates";
+import { logDbQuery, monthKeyToDate } from "@/lib/db";
 
-export const GET = withFirestoreMetrics("GET /api/owner/dashboard", async (request: NextRequest) => {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
+export async function GET(request: NextRequest) {
   try {
-    const queryYear = request.nextUrl.searchParams.get("year");
-    const { yearId: selectedYear, errorResponse: yearError } = await getActiveYearId(
-      request,
-      queryYear && /^\d{4}$/.test(queryYear) ? queryYear : null
-    );
-    if (yearError) return yearError;
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    const { searchParams } = new URL(request.url);
 
-    const todayWeekday = getColomboNow().getDay();
-    const cacheKey = `owner_dashboard:${selectedYear}:${todayWeekday}`;
-    const cached = getServerCache<Record<string, unknown>>(cacheKey);
-    if (cached) {
-      return NextResponse.json(cached);
+    const requestedYear =
+      searchParams.get("yearId") || request.cookies.get(YEAR_COOKIE_NAME)?.value;
+    const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear);
+    const monthDate = monthKeyToDate(getCurrentMonthKey());
+
+    const { data: college } = await supabase
+      .from("colleges")
+      .select("timezone")
+      .eq("id", ctx.collegeId)
+      .maybeSingle();
+
+    const tz = college?.timezone || "Asia/Colombo";
+    const todayStr = new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+
+    logDbQuery("owner/dashboard:GET", { collegeId: ctx.collegeId, todayStr });
+
+    const [
+      { count: studentsCount },
+      { count: teachersCount },
+      { count: pendingRequestsCount },
+      { data: todaySessions },
+      { data: unpaidFees },
+    ] = await Promise.all([
+      supabase
+        .from("students")
+        .select("id", { count: "exact", head: true })
+        .eq("college_id", ctx.collegeId),
+      supabase
+        .from("teachers")
+        .select("id", { count: "exact", head: true })
+        .eq("college_id", ctx.collegeId)
+        .eq("active", true),
+      supabase
+        .from("correction_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("college_id", ctx.collegeId)
+        .eq("status", "pending"),
+      supabase
+        .from("sessions")
+        .select("id, start_time, end_time, status, classes(name), teachers(full_name)")
+        .eq("college_id", ctx.collegeId)
+        .eq("session_date", todayStr)
+        .order("start_time", { ascending: true }),
+      supabase
+        .from("fee_records")
+        .select("amount")
+        .eq("college_id", ctx.collegeId)
+        .eq("month", monthDate)
+        .eq("status", "unpaid"),
+    ]);
+
+    return NextResponse.json({
+      yearId: yearRec?.label || null,
+      studentsCount: studentsCount ?? 0,
+      teachersCount: teachersCount ?? 0,
+      pendingRequestsCount: pendingRequestsCount ?? 0,
+      unpaidFeesCount: (unpaidFees || []).length,
+      unpaidFeesTotal: (unpaidFees || []).reduce((s, f) => s + Number(f.amount || 0), 0),
+      todaySessions: (todaySessions || []).map((s: any) => ({
+        id: s.id,
+        className: s.classes?.name || "",
+        teacherName: s.teachers?.full_name || "",
+        startTime: String(s.start_time).slice(0, 5),
+        endTime: String(s.end_time).slice(0, 5),
+        status: s.status,
+      })),
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
     }
-
-    const [studentsCountSnap, classesCountSnap, teachersCountSnap, requestsCountSnap, slotsSnapPrimary] =
-      await Promise.all([
-        adminDb.collection("students").where("active", "==", true).count().get(),
-        adminDb
-          .collection("years")
-          .doc(selectedYear)
-          .collection("classes")
-          .where("active", "==", true)
-          .count()
-          .get(),
-        adminDb.collection("teachers").where("active", "==", true).count().get(),
-        adminDb.collection("requests").where("status", "==", "pending").count().get(),
-        adminDb
-          .collection("years")
-          .doc(selectedYear)
-          .collection("slots")
-          .where("weekday", "==", todayWeekday)
-          .get(),
-      ]);
-
-    let slotsSnap = slotsSnapPrimary;
-    if (slotsSnap.empty) {
-      slotsSnap = await adminDb
-        .collection("years")
-        .doc(selectedYear)
-        .collection("timetableSlots")
-        .where("weekday", "==", todayWeekday)
-        .get();
-    }
-
-    const todaySessions = slotsSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a: any, b: any) =>
-        (a.startTime || "").localeCompare(b.startTime || "")
-      );
-
-    const payload = {
-      selectedYear,
-      studentCount: studentsCountSnap.data().count,
-      classCount: classesCountSnap.data().count,
-      teacherCount: teachersCountSnap.data().count,
-      pendingRequestCount: requestsCountSnap.data().count,
-      todaySessions,
-    };
-
-    setServerCache(cacheKey, payload, 45 * 1000);
-    return NextResponse.json(payload);
-  } catch (err: any) {
-    console.error("Failed to fetch owner dashboard:", err);
-    const { status, message } = getSafeApiError(err, "Failed to load dashboard data.");
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: "Failed to load dashboard." }, { status: 500 });
   }
-});
+}

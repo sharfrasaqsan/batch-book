@@ -1,11 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
 import { cookies } from "next/headers";
-import { invalidatePublicSiteDataCache } from "@/lib/public-data";
-import { getServerCache, setServerCache, deleteServerCache, getSafeApiError } from "@/lib/server-cache";
-import type { AcademicYear } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { logDbQuery } from "@/lib/db";
 
 export const YEAR_COOKIE_NAME = "tcm_year";
 
@@ -15,31 +13,44 @@ const YearCreateSchema = z.object({
     .regex(/^\d{4}$/, "Academic year must be a 4-digit number (e.g. 2026)"),
 });
 
-export async function GET(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
+export async function GET() {
   try {
-    let years = getServerCache<AcademicYear[]>("owner:years");
-    if (!years) {
-      const snapshot = await adminDb
-        .collection("years")
-        .orderBy("id", "desc")
-        .get();
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    logDbQuery("years:GET", { collegeId: ctx.collegeId });
 
-      years = [];
-      snapshot.forEach((doc) => {
-        years!.push(doc.data() as AcademicYear);
-      });
-      setServerCache("owner:years", years, 5 * 60 * 1000);
+    const { data: rows, error } = await supabase
+      .from("academic_years")
+      .select("id, label, is_active, finished, created_at")
+      .eq("college_id", ctx.collegeId)
+      .order("label", { ascending: false });
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    const years = (rows || []).map((r) => ({
+      id: r.label,
+      dbId: r.id,
+      name: r.label,
+      status: r.finished ? "archived" : "active",
+      isActive: r.is_active,
+      finished: r.finished,
+      createdAt: r.created_at,
+    }));
 
     const cookieStore = await cookies();
     let selectedYear = cookieStore.get(YEAR_COOKIE_NAME)?.value;
 
+    if (selectedYear && !years.some((y) => y.id === selectedYear)) {
+      selectedYear = undefined;
+    }
+
     if (!selectedYear && years.length > 0) {
-      selectedYear = years[0].id;
-      cookieStore.set(YEAR_COOKIE_NAME, selectedYear, {
+      const active = years.find((y) => y.isActive) || years[0];
+      const nextYear = active.id;
+      selectedYear = nextYear;
+      cookieStore.set(YEAR_COOKIE_NAME, nextYear, {
         path: "/",
         maxAge: 365 * 24 * 60 * 60,
         sameSite: "lax",
@@ -50,17 +61,21 @@ export async function GET(request: NextRequest) {
       years,
       selectedYear: selectedYear || null,
     });
-  } catch (error: any) {
-    const { status, message } = getSafeApiError(error, "Failed to retrieve academic years.");
-    return NextResponse.json({ error: message }, { status });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json(
+      { error: "Failed to retrieve academic years." },
+      { status: 500 }
+    );
   }
 }
 
-export async function POST(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
+export async function POST(request: Request) {
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const body = await request.json();
     const parsed = YearCreateSchema.safeParse(body);
 
@@ -72,27 +87,38 @@ export async function POST(request: NextRequest) {
     }
 
     const { year } = parsed.data;
-    const yearDocRef = adminDb.collection("years").doc(year);
-    const existing = await yearDocRef.get();
+    const { data: existing } = await supabase
+      .from("academic_years")
+      .select("id")
+      .eq("college_id", ctx.collegeId)
+      .eq("label", year)
+      .maybeSingle();
 
-    if (existing.exists) {
+    if (existing) {
       return NextResponse.json(
         { error: `Academic year ${year} already exists.` },
         { status: 400 }
       );
     }
 
-    const newYear: AcademicYear = {
-      id: year,
-      name: year,
-      status: "active",
-      createdAt: new Date().toISOString(),
-    };
+    const { data: created, error } = await supabase
+      .from("academic_years")
+      .insert({
+        college_id: ctx.collegeId,
+        label: year,
+        is_active: true,
+        finished: false,
+      })
+      .select("id, label, is_active, finished, created_at")
+      .single();
 
-    await yearDocRef.set(newYear);
-    deleteServerCache("owner:years");
+    if (error || !created) {
+      return NextResponse.json(
+        { error: error?.message || "Failed to create academic year." },
+        { status: 400 }
+      );
+    }
 
-    // Update active year cookie
     const cookieStore = await cookies();
     cookieStore.set(YEAR_COOKIE_NAME, year, {
       path: "/",
@@ -100,13 +126,20 @@ export async function POST(request: NextRequest) {
       sameSite: "lax",
     });
 
-    invalidatePublicSiteDataCache();
-
     return NextResponse.json({
       status: "ok",
-      year: newYear,
+      year: {
+        id: created.label,
+        dbId: created.id,
+        name: created.label,
+        status: "active",
+        createdAt: created.created_at,
+      },
     });
-  } catch (error: any) {
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     return NextResponse.json(
       { error: "Failed to create academic year." },
       { status: 500 }

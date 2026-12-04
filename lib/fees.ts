@@ -1,26 +1,7 @@
 import { z } from "zod";
-import { adminDb } from "./firebase-admin.ts";
 import type { FeeRecord, FeeStatus, PaymentMethod, StudentAdmissionFee } from "../types/index.ts";
 
 export const MonthKeyRegex = /^\d{4}-(0[1-9]|1[0-2])$/;
-
-/**
- * Transactional receipt counter: generates receiptNo format FEE-YYYY-NNNNN
- * from Firestore counter at `years/{yearId}/counters/receipts`.
- */
-export async function getNextReceiptNo(yearId: string): Promise<string> {
-  const counterRef = adminDb.collection("years").doc(yearId).collection("counters").doc("receipts");
-  return await adminDb.runTransaction(async (t) => {
-    const doc = await t.get(counterRef);
-    let nextNum = 1;
-    if (doc.exists) {
-      nextNum = (doc.data()?.lastNumber || 0) + 1;
-    }
-    t.set(counterRef, { lastNumber: nextNum, updatedAt: new Date().toISOString() }, { merge: true });
-    const padded = String(nextNum).padStart(5, "0");
-    return `FEE-${yearId}-${padded}`;
-  });
-}
 
 /**
  * Fallback / pure generator for standardized receipt numbers when offline or in unit tests.

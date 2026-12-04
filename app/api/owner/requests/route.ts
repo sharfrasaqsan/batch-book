@@ -1,64 +1,47 @@
-import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
-import type { CorrectionRequest } from "@/types";
+import { NextResponse } from "next/server";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { logDbQuery } from "@/lib/db";
 
-/**
- * GET /api/owner/requests
- * Lists all teacher session correction requests for the owner's review.
- */
-export async function GET(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
+export async function GET() {
   try {
-    const { searchParams } = new URL(request.url);
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
-    const status = searchParams.get("status");
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    logDbQuery("owner/requests:GET", { collegeId: ctx.collegeId });
 
-    let query: FirebaseFirestore.Query = adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("correctionRequests");
+    const { data, error } = await supabase
+      .from("correction_requests")
+      .select(
+        "id, session_id, teacher_id, requested_status, reason, status, resolved_by, resolved_at, created_at, teachers(full_name), sessions(session_date, start_time, end_time, classes(name))"
+      )
+      .eq("college_id", ctx.collegeId)
+      .order("created_at", { ascending: false });
 
-    if (status && (status === "pending" || status === "approved" || status === "rejected")) {
-      query = query.where("status", "==", status);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const snap = await query.get();
-    const requests: CorrectionRequest[] = [];
+    const requests = (data || []).map((r: any) => ({
+      id: r.id,
+      sessionId: r.session_id,
+      teacherId: r.teacher_id,
+      teacherName: r.teachers?.full_name || "",
+      className: r.sessions?.classes?.name || "",
+      sessionDate: r.sessions?.session_date || "",
+      startTime: r.sessions?.start_time ? String(r.sessions.start_time).slice(0, 5) : "",
+      endTime: r.sessions?.end_time ? String(r.sessions.end_time).slice(0, 5) : "",
+      requestedStatus: r.requested_status,
+      reason: r.reason,
+      status: r.status,
+      resolvedAt: r.resolved_at,
+      createdAt: r.created_at,
+    }));
 
-    snap.forEach((doc) => {
-      const data = doc.data();
-      requests.push({
-        id: doc.id,
-        sessionId: data.sessionId,
-        teacherId: data.teacherId,
-        teacherName: data.teacherName || "Teacher",
-        requestedStatus: data.requestedStatus,
-        reason: data.reason || "",
-        status: data.status || "pending",
-        createdAt: data.createdAt,
-        resolvedAt: data.resolvedAt,
-        sessionDate: data.sessionDate,
-        sessionTime: data.sessionTime,
-        className: data.className,
-        currentStatus: data.currentStatus,
-      } as any);
-    });
-
-    // Sort by createdAt descending (newest first)
-    requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-
-    const pendingCount = requests.filter((r) => r.status === "pending").length;
-
-    return NextResponse.json({ requests, pendingCount });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to fetch correction requests: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    return NextResponse.json({ requests });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load correction requests." }, { status: 500 });
   }
 }

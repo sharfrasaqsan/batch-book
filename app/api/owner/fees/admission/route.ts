@@ -1,110 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
-import { calculateAdmissionFeeSummary } from "@/lib/fees";
-import type { Student, AdmissionFeeStatus } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { resolveCollegeYearRecord } from "@/lib/active-year";
+import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { logDbQuery } from "@/lib/db";
 
-/**
- * GET /api/owner/fees/admission
- * Lists students and their one-time admission fee status for the selected year.
- */
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const { searchParams } = new URL(request.url);
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
-    const statusFilter = searchParams.get("status") || "all";
-    const search = (searchParams.get("search") || "").trim().toLowerCase();
+    const requestedYear =
+      searchParams.get("yearId") || request.cookies.get(YEAR_COOKIE_NAME)?.value;
+    const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear);
 
-    // 1. Fetch roster for the year
-    const rosterSnap = await adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("roster")
-      .get();
+    logDbQuery("owner/fees/admission:GET", { collegeId: ctx.collegeId });
 
-    const rosterMap = new Map<string, { grade: string; status: string }>();
-    rosterSnap.forEach((doc) => {
-      const data = doc.data();
-      rosterMap.set(doc.id, {
-        grade: data.grade || "",
-        status: data.status || "enrolled",
-      });
-    });
+    const { data, error } = await supabase
+      .from("students")
+      .select(
+        "id, full_name, guardian_name, guardian_phone, joined_at, admission_amount, admission_status, admission_method, admission_paid_at"
+      )
+      .eq("college_id", ctx.collegeId)
+      .order("full_name", { ascending: true });
 
-    // 2. Fetch all permanent student records
-    const studentsSnap = await adminDb.collection("students").get();
-    const studentsList: Array<Student & { grade: string }> = [];
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
 
-    studentsSnap.forEach((doc) => {
-      const data = doc.data();
-      const rosterEntry = rosterMap.get(doc.id);
-      const studentGrade = rosterEntry?.grade || data.gradesByYear?.[yearId] || "Grade 10";
+    const items = (data || []).map((s) => ({
+      studentId: s.id,
+      studentName: s.full_name,
+      guardianName: s.guardian_name,
+      guardianPhone: s.guardian_phone,
+      joinedAt: s.joined_at,
+      amount: Number(s.admission_amount ?? 0),
+      status: s.admission_status === "not_applicable" ? "notApplicable" : s.admission_status,
+      method: s.admission_method ?? undefined,
+      paidDate: s.admission_paid_at ?? undefined,
+    }));
 
-      studentsList.push({
-        id: doc.id,
-        name: data.name || "",
-        school: data.school || "",
-        address: data.address || "",
-        guardianName: data.guardianName || "",
-        guardianPhone: data.guardianPhone || "",
-        studentPhone: data.studentPhone || undefined,
-        joinedAt: data.joinedAt || data.createdAt || new Date().toISOString(),
-        admissionFee: {
-          amount: data.admissionFee?.amount ?? 0,
-          status: data.admissionFee?.status ?? "unpaid",
-          method: data.admissionFee?.method || undefined,
-          paidDate: data.admissionFee?.paidDate || undefined,
-          receiptNo: data.admissionFee?.receiptNo || undefined,
-        },
-        gradesByYear: data.gradesByYear || {},
-        grade: studentGrade,
-        active: data.active !== false,
-        createdAt: data.createdAt,
-        updatedAt: data.updatedAt,
-      });
-    });
-
-    // 3. Compute summary across all students
-    const summary = calculateAdmissionFeeSummary(studentsList);
-
-    // 4. Apply status and search filters
-    const filtered = studentsList.filter((s) => {
-      const sFeeStatus = s.admissionFee?.status || "unpaid";
-      if (statusFilter !== "all" && sFeeStatus !== statusFilter) {
-        return false;
-      }
-
-      if (search) {
-        const matchName = s.name.toLowerCase().includes(search);
-        const matchSchool = s.school.toLowerCase().includes(search);
-        const matchGuardian = s.guardianName.toLowerCase().includes(search);
-        const matchPhone = s.guardianPhone.toLowerCase().includes(search);
-        const matchReceipt = (s.admissionFee?.receiptNo || "").toLowerCase().includes(search);
-        if (!matchName && !matchSchool && !matchGuardian && !matchPhone && !matchReceipt) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-
-    filtered.sort((a, b) => a.name.localeCompare(b.name));
-
-    return NextResponse.json({
-      students: filtered,
-      summary,
-      yearId,
-    });
-  } catch (error: any) {
-    console.error("GET /api/owner/fees/admission error:", error);
-    return NextResponse.json(
-      { error: "Failed to list admission fees: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    return NextResponse.json({ items, yearId: yearRec?.label || null });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load admission fees." }, { status: 500 });
   }
 }

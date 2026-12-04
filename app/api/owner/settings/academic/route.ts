@@ -1,33 +1,54 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { invalidatePublicSiteDataCache } from "@/lib/public-data";
-import type { AcademicGrade, AcademicSubject } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { logDbQuery } from "@/lib/db";
 
-export async function GET(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
+export async function GET() {
   try {
-    const docRef = adminDb.collection("settings").doc("academic");
-    const docSnap = await docRef.get();
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    logDbQuery("academic:GET", { collegeId: ctx.collegeId });
 
-    let grades: AcademicGrade[] = [];
-    let subjects: AcademicSubject[] = [];
+    const [{ data: gradeRows, error: gErr }, { data: subjectRows, error: sErr }] =
+      await Promise.all([
+        supabase
+          .from("grades")
+          .select("id, number, name, hidden")
+          .eq("college_id", ctx.collegeId)
+          .order("number", { ascending: true }),
+        supabase
+          .from("subjects")
+          .select("id, name, hidden")
+          .eq("college_id", ctx.collegeId)
+          .order("name", { ascending: true }),
+      ]);
 
-    if (!docSnap.exists) {
-      grades = [];
-      subjects = [];
-      await docRef.set({ grades, subjects, initialized: true }, { merge: true });
-    } else {
-      const data = docSnap.data();
-      grades = Array.isArray(data?.grades) ? data.grades : [];
-      subjects = Array.isArray(data?.subjects) ? data.subjects : [];
+    if (gErr || sErr) {
+      return NextResponse.json(
+        { error: gErr?.message || sErr?.message || "Failed to load academic settings." },
+        { status: 500 }
+      );
     }
 
+    const grades = (gradeRows || []).map((g) => ({
+      id: g.id,
+      name: g.name,
+      order: g.number,
+      hidden: g.hidden,
+    }));
+
+    const subjects = (subjectRows || []).map((s) => ({
+      id: s.id,
+      name: s.name,
+      hidden: s.hidden,
+    }));
+
     return NextResponse.json({ grades, subjects });
-  } catch (error: any) {
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     return NextResponse.json(
       { error: "Failed to load academic settings." },
       { status: 500 }
@@ -39,21 +60,21 @@ const AcademicActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("addGrade"),
     name: z.string().min(1, "Grade name is required"),
-    order: z.number().optional(),
+    order: z.number().int().min(1).max(13).optional(),
   }),
   z.object({
     action: z.literal("renameGrade"),
-    id: z.string().min(1),
+    id: z.string().uuid(),
     name: z.string().min(1, "Grade name is required"),
   }),
   z.object({
     action: z.literal("toggleGradeHidden"),
-    id: z.string().min(1),
+    id: z.string().uuid(),
     hidden: z.boolean(),
   }),
   z.object({
     action: z.literal("deleteGrade"),
-    id: z.string().min(1),
+    id: z.string().uuid(),
   }),
   z.object({
     action: z.literal("addSubject"),
@@ -61,28 +82,27 @@ const AcademicActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("renameSubject"),
-    id: z.string().min(1),
+    id: z.string().uuid(),
     name: z.string().min(1, "Subject name is required"),
   }),
   z.object({
     action: z.literal("toggleSubjectHidden"),
-    id: z.string().min(1),
+    id: z.string().uuid(),
     hidden: z.boolean(),
   }),
   z.object({
     action: z.literal("deleteSubject"),
-    id: z.string().min(1),
+    id: z.string().uuid(),
   }),
 ]);
 
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+
     const body = await request.json();
     const parsed = AcademicActionSchema.safeParse(body);
-
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Invalid academic action." },
@@ -90,79 +110,109 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const docRef = adminDb.collection("settings").doc("academic");
-    const docSnap = await docRef.get();
-    const data = docSnap.data() || {};
-    let grades: AcademicGrade[] = Array.isArray(data.grades) ? data.grades : [];
-    let subjects: AcademicSubject[] = Array.isArray(data.subjects) ? data.subjects : [];
-
     const payload = parsed.data;
 
     switch (payload.action) {
       case "addGrade": {
-        const newOrder = payload.order || grades.length + 1;
-        const newGrade: AcademicGrade = {
-          id: `grade-${Date.now()}`,
+        const { data: existing } = await supabase
+          .from("grades")
+          .select("number")
+          .eq("college_id", ctx.collegeId);
+        const used = new Set((existing || []).map((g) => g.number));
+        let num = payload.order;
+        if (!num) {
+          for (let i = 1; i <= 13; i++) {
+            if (!used.has(i)) {
+              num = i;
+              break;
+            }
+          }
+        }
+        if (!num || num < 1 || num > 13) {
+          return NextResponse.json(
+            { error: "All grades 1 to 13 already exist." },
+            { status: 400 }
+          );
+        }
+        const { error } = await supabase.from("grades").insert({
+          college_id: ctx.collegeId,
+          number: num,
           name: payload.name.trim(),
-          order: newOrder,
           hidden: false,
-        };
-        grades.push(newGrade);
-        grades.sort((a, b) => a.order - b.order);
+        });
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         break;
       }
       case "renameGrade": {
-        grades = grades.map((g) =>
-          g.id === payload.id ? { ...g, name: payload.name.trim() } : g
-        );
+        const { error } = await supabase
+          .from("grades")
+          .update({ name: payload.name.trim() })
+          .eq("college_id", ctx.collegeId)
+          .eq("id", payload.id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         break;
       }
       case "toggleGradeHidden": {
-        grades = grades.map((g) =>
-          g.id === payload.id ? { ...g, hidden: payload.hidden } : g
-        );
+        const { error } = await supabase
+          .from("grades")
+          .update({ hidden: payload.hidden })
+          .eq("college_id", ctx.collegeId)
+          .eq("id", payload.id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         break;
       }
       case "deleteGrade": {
-        grades = grades.filter((g) => g.id !== payload.id);
-        grades.forEach((g, idx) => {
-          g.order = idx + 1;
-        });
+        const { error } = await supabase
+          .from("grades")
+          .delete()
+          .eq("college_id", ctx.collegeId)
+          .eq("id", payload.id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         break;
       }
       case "addSubject": {
-        const newSubject: AcademicSubject = {
-          id: `sub-${Date.now()}`,
+        const { error } = await supabase.from("subjects").insert({
+          college_id: ctx.collegeId,
           name: payload.name.trim(),
           hidden: false,
-        };
-        subjects.push(newSubject);
-        subjects.sort((a, b) => a.name.localeCompare(b.name));
+        });
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         break;
       }
       case "renameSubject": {
-        subjects = subjects.map((s) =>
-          s.id === payload.id ? { ...s, name: payload.name.trim() } : s
-        );
+        const { error } = await supabase
+          .from("subjects")
+          .update({ name: payload.name.trim() })
+          .eq("college_id", ctx.collegeId)
+          .eq("id", payload.id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         break;
       }
       case "toggleSubjectHidden": {
-        subjects = subjects.map((s) =>
-          s.id === payload.id ? { ...s, hidden: payload.hidden } : s
-        );
+        const { error } = await supabase
+          .from("subjects")
+          .update({ hidden: payload.hidden })
+          .eq("college_id", ctx.collegeId)
+          .eq("id", payload.id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         break;
       }
       case "deleteSubject": {
-        subjects = subjects.filter((s) => s.id !== payload.id);
+        const { error } = await supabase
+          .from("subjects")
+          .delete()
+          .eq("college_id", ctx.collegeId)
+          .eq("id", payload.id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         break;
       }
     }
 
-    await docRef.set({ grades, subjects }, { merge: true });
-    invalidatePublicSiteDataCache();
-
-    return NextResponse.json({ status: "ok", grades, subjects });
-  } catch (error: any) {
+    return GET();
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     return NextResponse.json(
       { error: "Failed to update academic settings." },
       { status: 500 }

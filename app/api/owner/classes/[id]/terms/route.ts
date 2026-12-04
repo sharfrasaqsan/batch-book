@@ -1,13 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import {
-  UpdateClassTermsSchema,
-  calculateOwnerShare,
-  validateClassTerms,
-} from "@/lib/classes";
-import { getActiveYearId } from "@/lib/active-year";
-import type { ClassTerms } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { UpdateClassTermsSchema, validateClassTerms } from "@/lib/classes";
+import { dateToMonthKey, monthKeyToDate } from "@/lib/db";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -15,96 +10,85 @@ interface RouteParams {
 
 /**
  * POST /api/owner/classes/[id]/terms
- * Creates a new terms version effective from a chosen month:
- * - Does NOT overwrite earlier months
- * - Enforces teacher share <= monthly fee
- * - Adds to terms subcollection and updates termsHistory
+ * Creates or updates a terms version effective from a chosen month (YYYY-MM-01).
+ * Earlier months remain untouched.
  */
 export async function POST(request: NextRequest, { params }: RouteParams) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
-  const { id } = await params;
-
   try {
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
-
-    const classRef = adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("classes")
-      .doc(id);
-
-    const classDoc = await classRef.get();
-    if (!classDoc.exists) {
-      return NextResponse.json({ error: "Class not found." }, { status: 404 });
-    }
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    const { id: classId } = await params;
 
     const body = await request.json();
     const parsed = UpdateClassTermsSchema.safeParse(body);
-
     if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0]?.message || "Invalid terms data.";
-      return NextResponse.json({ error: firstIssue }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid terms data." },
+        { status: 400 }
+      );
     }
 
-    const { monthlyFee, teacherSharePerStudent, requiredSessionsPerMonth, effectiveFromMonth } =
-      parsed.data;
+    const {
+      monthlyFee,
+      teacherSharePerStudent,
+      requiredSessionsPerMonth,
+      effectiveFromMonth,
+    } = parsed.data;
 
-    // Validate teacher share <= fee
     const termVal = validateClassTerms(monthlyFee, teacherSharePerStudent);
     if (!termVal.valid) {
       return NextResponse.json({ error: termVal.error }, { status: 400 });
     }
 
-    const now = new Date().toISOString();
-    const ownerShare = calculateOwnerShare(monthlyFee, teacherSharePerStudent);
+    const { data: cls } = await supabase
+      .from("classes")
+      .select("id")
+      .eq("college_id", ctx.collegeId)
+      .eq("id", classId)
+      .maybeSingle();
 
-    const newTerm: ClassTerms = {
-      effectiveFromMonth,
-      monthlyFee,
-      teacherSharePerStudent,
-      ownerShare,
-      requiredSessionsPerMonth,
-      createdAt: now,
-    };
+    if (!cls) {
+      return NextResponse.json({ error: "Class not found." }, { status: 404 });
+    }
 
-    // 1. Save in terms subcollection
-    const newTermRef = await classRef.collection("terms").add(newTerm);
-    newTerm.id = newTermRef.id;
+    const { data: termRow, error } = await supabase
+      .from("class_terms")
+      .upsert(
+        {
+          college_id: ctx.collegeId,
+          class_id: classId,
+          effective_from: monthKeyToDate(effectiveFromMonth),
+          monthly_fee: monthlyFee,
+          teacher_share: teacherSharePerStudent,
+          required_sessions: requiredSessionsPerMonth,
+        },
+        { onConflict: "college_id,class_id,effective_from" }
+      )
+      .select("id, effective_from, monthly_fee, teacher_share, required_sessions")
+      .single();
 
-    // 2. Update termsHistory and currentTerms on class doc
-    const classData = classDoc.data()!;
-    const existingHistory: ClassTerms[] = classData.termsHistory || [];
-
-    // Filter out if a term for the exact same effectiveFromMonth already exists (replaces it)
-    const updatedHistory = existingHistory.filter(
-      (t) => t.effectiveFromMonth !== effectiveFromMonth
-    );
-    updatedHistory.push(newTerm);
-
-    // Sort by effectiveFromMonth ascending
-    updatedHistory.sort((a, b) => a.effectiveFromMonth.localeCompare(b.effectiveFromMonth));
-
-    // The current active terms is the latest in history
-    const latestTerm = updatedHistory[updatedHistory.length - 1];
-
-    await classRef.update({
-      currentTerms: latestTerm,
-      termsHistory: updatedHistory,
-      updatedAt: now,
-    });
+    if (error || !termRow) {
+      return NextResponse.json(
+        { error: error?.message || "Failed to save class terms." },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json({
-      term: newTerm,
-      currentTerms: latestTerm,
-      message: `Class terms updated successfully starting from ${effectiveFromMonth}.`,
+      success: true,
+      terms: {
+        id: termRow.id,
+        effectiveFromMonth: dateToMonthKey(termRow.effective_from),
+        monthlyFee: Number(termRow.monthly_fee),
+        teacherSharePerStudent: Number(termRow.teacher_share),
+        ownerSharePerStudent: Number(termRow.monthly_fee) - Number(termRow.teacher_share),
+        requiredSessionsPerMonth: termRow.required_sessions,
+      },
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to update class terms: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to save class terms." }, { status: 500 });
   }
 }

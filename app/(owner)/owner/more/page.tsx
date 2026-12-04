@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { performSignOut } from "@/lib/client-auth";
-import { auth } from "@/lib/firebase";
 import { OwnerShell, invalidateOwnerShellAuthCache } from "@/components/layout/OwnerShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
@@ -67,20 +66,6 @@ const adminSections = [
     category: "Institution",
   },
   {
-    title: "Public Site Editor",
-    subtitle: "Hero promise, key facts, WhatsApp, visibility & teachers",
-    href: "/owner/more/public-site",
-    icon: Globe,
-    category: "Website",
-  },
-  {
-    title: "Contact Messages",
-    subtitle: "Inquiries, admission questions & visitor messages from public site",
-    href: "/owner/messages",
-    icon: MessageSquare,
-    category: "Inquiries",
-  },
-  {
     title: "Grades & Subjects",
     subtitle: "Manage grade levels (1-13) and curriculum subjects",
     href: "/owner/more/academic",
@@ -93,6 +78,20 @@ const adminSections = [
     href: "/owner/more/next-year",
     icon: CalendarPlus,
     category: "Academic Cycle",
+  },
+  {
+    title: "Switch College",
+    subtitle: "Switch to another college where you have a membership",
+    href: "/choose-college",
+    icon: Building2,
+    category: "Workspace",
+  },
+  {
+    title: "Change Password",
+    subtitle: "Update your account login password",
+    href: "/reset-password",
+    icon: ShieldCheck,
+    category: "Security",
   },
   {
     title: "Owner Profile & Teaching",
@@ -211,20 +210,6 @@ export default function OwnerMorePage() {
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to update teaching mode.");
-      }
-
-      // Refresh Firebase ID token & __session cookie so middleware sees updated isTeacher claim immediately
-      if (auth.currentUser) {
-        try {
-          const freshToken = await auth.currentUser.getIdToken(true);
-          await fetch("/api/auth/session", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ idToken: freshToken }),
-          });
-        } catch {
-          // non-fatal
-        }
       }
 
       setIsTeacher(nextIsTeacher);

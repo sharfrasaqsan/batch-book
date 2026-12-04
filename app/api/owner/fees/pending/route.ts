@@ -1,192 +1,108 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FieldPath } from "firebase-admin/firestore";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
-import { formatColomboPattern } from "@/lib/dates";
-import { getSafeApiError } from "@/lib/server-cache";
-import type { FeeRecord, Student } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getCurrentMonthKey } from "@/lib/dates";
+import { dateToMonthKey, logDbQuery, monthKeyToDate } from "@/lib/db";
 
-/**
- * GET /api/owner/fees/pending
- * Pending View: Lists unpaid students for a chosen month AND earlier months (arrears).
- * Includes guardian name and phone as tap-to-call links.
- * Shows unpaid admission fees separately.
- */
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const { searchParams } = new URL(request.url);
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
-    const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
-    const upToMonth = searchParams.get("upToMonth") || currentMonth;
+    const monthKey = searchParams.get("month") || getCurrentMonthKey();
+    const monthDate = monthKeyToDate(monthKey);
 
-    // 1. Query only unpaid fees and unpaid-admission students in parallel (no full students scan!)
-    const [feesSnap, unpaidAdmSnap] = await Promise.all([
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("fees")
-        .where("status", "==", "unpaid")
-        .get(),
-      adminDb
-        .collection("students")
-        .where("admissionFee.status", "==", "unpaid")
-        .get(),
-    ]);
+    logDbQuery("owner/fees/pending:GET", { collegeId: ctx.collegeId, month: monthKey });
 
-    const studentsMap = new Map<string, Student>();
-    unpaidAdmSnap.forEach((doc) => {
-      studentsMap.set(doc.id, { id: doc.id, ...doc.data() } as Student);
-    });
+    const [{ data: feeRows, error: feeErr }, { data: admStudents, error: admErr }] =
+      await Promise.all([
+        supabase
+          .from("fee_records")
+          .select(
+            "id, student_id, class_id, month, amount, students!inner(id, full_name, school, guardian_name, guardian_phone), classes!inner(id, name)"
+          )
+          .eq("college_id", ctx.collegeId)
+          .eq("month", monthDate)
+          .eq("status", "unpaid"),
+        supabase
+          .from("students")
+          .select("id, full_name, school, guardian_name, guardian_phone, admission_amount")
+          .eq("college_id", ctx.collegeId)
+          .eq("admission_status", "unpaid"),
+      ]);
 
-    // Collect studentIds referenced by unpaid tuition fees upToMonth that aren't already fetched
-    const missingStudentIds = new Set<string>();
-    feesSnap.forEach((doc) => {
-      const fee = doc.data() as FeeRecord;
-      if (fee.month && fee.month <= upToMonth && fee.studentId && !studentsMap.has(fee.studentId)) {
-        missingStudentIds.add(fee.studentId);
-      }
-    });
-
-    // Batch fetch missing students in chunks of 30 using FieldPath.documentId()
-    const missingIdsArr = Array.from(missingStudentIds);
-    const chunkPromises: Promise<FirebaseFirestore.QuerySnapshot>[] = [];
-    for (let i = 0; i < missingIdsArr.length; i += 30) {
-      const chunk = missingIdsArr.slice(i, i + 30);
-      chunkPromises.push(
-        adminDb.collection("students").where(FieldPath.documentId(), "in", chunk).get()
+    if (feeErr || admErr) {
+      return NextResponse.json(
+        { error: feeErr?.message || admErr?.message || "Failed to load pending fees." },
+        { status: 500 }
       );
     }
-    if (chunkPromises.length > 0) {
-      const chunkSnaps = await Promise.all(chunkPromises);
-      for (const snap of chunkSnaps) {
-        snap.forEach((doc) => {
-          studentsMap.set(doc.id, { id: doc.id, ...doc.data() } as Student);
+
+    const byStudent = new Map<string, any>();
+
+    for (const f of (feeRows || []) as any[]) {
+      const st = f.students;
+      if (!byStudent.has(f.student_id)) {
+        byStudent.set(f.student_id, {
+          studentId: f.student_id,
+          studentName: st?.full_name || "",
+          school: st?.school || "",
+          guardianName: st?.guardian_name || "",
+          guardianPhone: st?.guardian_phone || "",
+          classesPending: [],
+          monthlyTuitionPending: 0,
+          admissionFeePending: 0,
+          totalPending: 0,
         });
       }
-    }
-
-    // Group unpaid fees by student
-    const studentUnpaidMap = new Map<
-      string,
-      {
-        studentId: string;
-        studentName: string;
-        school: string;
-        guardianName: string;
-        guardianPhone: string;
-        studentPhone?: string;
-        grade: string;
-        totalPendingAmount: number;
-        unpaidFees: Array<{
-          id: string;
-          month: string;
-          classId: string;
-          className: string;
-          amount: number;
-          teacherShare: number;
-        }>;
-      }
-    >();
-
-    let totalPendingTuition = 0;
-
-    feesSnap.forEach((doc) => {
-      const fee = doc.data() as FeeRecord & { className?: string; grade?: string };
-      // Include only records where month <= upToMonth
-      if (!fee.month || fee.month > upToMonth) return;
-
-      const studentId = fee.studentId;
-      const student = studentsMap.get(studentId);
-
-      if (!studentUnpaidMap.has(studentId)) {
-        studentUnpaidMap.set(studentId, {
-          studentId,
-          studentName: fee.studentName || student?.name || "Student",
-          school: student?.school || "",
-          guardianName: student?.guardianName || "Guardian",
-          guardianPhone: student?.guardianPhone || "",
-          studentPhone: student?.studentPhone,
-          grade: fee.grade || student?.gradesByYear?.[yearId] || "Grade 10",
-          totalPendingAmount: 0,
-          unpaidFees: [],
-        });
-      }
-
-      const remaining = Math.max(0, (fee.amount || 0) - (fee.paidAmount || 0));
-      if (remaining <= 0) return;
-
-      const entry = studentUnpaidMap.get(studentId)!;
-      entry.totalPendingAmount += remaining;
-      totalPendingTuition += remaining;
-      entry.unpaidFees.push({
-        id: doc.id,
-        month: fee.month,
-        classId: fee.classId,
-        className: fee.className || "Class Fee",
-        amount: remaining,
-        teacherShare: fee.teacherShare,
+      const entry = byStudent.get(f.student_id);
+      const amt = Number(f.amount || 0);
+      entry.classesPending.push({
+        id: f.id,
+        classId: f.class_id,
+        className: f.classes?.name || "",
+        month: dateToMonthKey(f.month),
+        amount: amt,
       });
-    });
-
-    // Sort unpaid fees inside each student by month ascending
-    const pendingStudentsList = Array.from(studentUnpaidMap.values());
-    for (const s of pendingStudentsList) {
-      s.unpaidFees.sort((a, b) => a.month.localeCompare(b.month));
+      entry.monthlyTuitionPending += amt;
+      entry.totalPending += amt;
     }
-    // Sort students by total pending amount descending
-    pendingStudentsList.sort((a, b) => b.totalPendingAmount - a.totalPendingAmount);
 
-    // 3. Find students with unpaid admission fee
-    const unpaidAdmissionStudents: Array<{
-      studentId: string;
-      studentName: string;
-      school: string;
-      guardianName: string;
-      guardianPhone: string;
-      grade: string;
-      amount: number;
-      joinedAt: string;
-    }> = [];
-
-    let totalUnpaidAdmissionAmount = 0;
-
-    for (const [sId, student] of studentsMap.entries()) {
-      if (student.active !== false && student.admissionFee?.status === "unpaid") {
-        const amt = student.admissionFee.amount || 2500;
-        totalUnpaidAdmissionAmount += amt;
-        unpaidAdmissionStudents.push({
-          studentId: sId,
-          studentName: student.name,
-          school: student.school || "",
-          guardianName: student.guardianName,
-          guardianPhone: student.guardianPhone,
-          grade: student.gradesByYear?.[yearId] || "Grade 10",
-          amount: amt,
-          joinedAt: student.joinedAt,
+    for (const s of admStudents || []) {
+      const admAmt = Number(s.admission_amount || 0);
+      if (admAmt <= 0) continue;
+      if (!byStudent.has(s.id)) {
+        byStudent.set(s.id, {
+          studentId: s.id,
+          studentName: s.full_name,
+          school: s.school,
+          guardianName: s.guardian_name,
+          guardianPhone: s.guardian_phone,
+          classesPending: [],
+          monthlyTuitionPending: 0,
+          admissionFeePending: admAmt,
+          totalPending: admAmt,
         });
+      } else {
+        const entry = byStudent.get(s.id);
+        entry.admissionFeePending = admAmt;
+        entry.totalPending += admAmt;
       }
     }
 
-    unpaidAdmissionStudents.sort((a, b) => a.studentName.localeCompare(b.studentName));
+    const pending = Array.from(byStudent.values()).sort((a, b) =>
+      a.studentName.localeCompare(b.studentName)
+    );
 
     return NextResponse.json({
-      upToMonth,
-      yearId,
-      totalPendingTuition,
-      totalUnpaidAdmissionAmount,
-      pendingStudentsCount: pendingStudentsList.length,
-      unpaidAdmissionsCount: unpaidAdmissionStudents.length,
-      pendingStudents: pendingStudentsList,
-      unpaidAdmissionStudents,
+      pending,
+      month: monthKey,
+      totalPendingAmount: pending.reduce((s, p) => s + p.totalPending, 0),
     });
-  } catch (error: any) {
-    console.error("GET /api/owner/fees/pending error:", error);
-    const { status, message } = getSafeApiError(error, "Failed to load pending fees.");
-    return NextResponse.json({ error: message }, { status });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load pending fees." }, { status: 500 });
   }
 }

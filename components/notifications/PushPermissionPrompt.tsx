@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Bell, Share, X, CheckCircle2, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { isIosDevice, isStandalonePwa, requestPushPermission } from "@/lib/fcm-client";
+import { isIosDevice, isStandalonePwa, requestPushPermission } from "@/lib/push-client";
 
 export function PushPermissionPrompt() {
   const [showPrompt, setShowPrompt] = useState(false);

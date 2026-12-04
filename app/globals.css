@@ -81,6 +81,7 @@ html.dark body {
 
 /* Background mappings */
 html.dark .bg-\[\#FAF9F6\] { background-color: #111315 !important; }
+html.dark .bg-\[\#FAF9F6\]\/95 { background-color: rgba(17, 19, 21, 0.95) !important; }
 html.dark .bg-\[\#FFFFFF\],
 html.dark .bg-white { background-color: #1A1D21 !important; }
 html.dark .bg-\[\#E6F0EC\] { background-color: #162E26 !important; }

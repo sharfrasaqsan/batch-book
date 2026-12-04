@@ -27,7 +27,7 @@ import type {
   PendingFeesReportData,
   TeacherSalaryReportData,
   MonthSummaryReportData,
-} from "@/lib/reports";
+} from "@/lib/db/reports";
 
 interface ReportsClientViewProps {
   initialYearId: string;

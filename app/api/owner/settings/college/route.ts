@@ -1,90 +1,89 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { invalidatePublicSiteDataCache } from "@/lib/public-data";
-import { getServerCache, setServerCache, deleteServerCache, getSafeApiError } from "@/lib/server-cache";
-import type { CollegeProfile } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getSignedAssetUrl } from "@/lib/db";
 
-const CollegeProfileSchema = z.object({
-  name: z.string().min(1, "College name is required"),
-  logoUrl: z.string().optional(),
-  address: z.string().min(1, "Address is required"),
-  phone: z.string().min(1, "Phone number is required"),
-  email: z.string().email("Valid email is required"),
-  aboutText: z.string().optional().default(""),
-  openingHours: z.string().optional().default(""),
+const CollegeUpdateSchema = z.object({
+  name: z.string().trim().min(2).optional(),
+  address: z.string().trim().optional(),
+  phone: z.string().trim().optional(),
+  email: z.string().trim().email().or(z.literal("")).optional(),
+  logoPath: z.string().trim().nullable().optional(),
 });
 
-export async function GET(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
+export async function GET() {
   try {
-    const cached = getServerCache<CollegeProfile>("settings:college");
-    if (cached) {
-      return NextResponse.json({ profile: cached });
+    const ctx = await requireCollegeRole(["owner", "teacher"]);
+    const supabase = await createServerSupabaseClient();
+
+    const { data: col, error } = await supabase
+      .from("colleges")
+      .select("id, name, slug, timezone, address, phone, email, logo_path, status")
+      .eq("id", ctx.collegeId)
+      .single();
+
+    if (error || !col) {
+      return NextResponse.json({ error: "College not found." }, { status: 404 });
     }
 
-    const docSnap = await adminDb.collection("settings").doc("college").get();
+    const logoUrl = await getSignedAssetUrl(supabase, col.logo_path);
 
-    if (!docSnap.exists) {
-      // Default initial profile
-      const defaultProfile: CollegeProfile = {
-        name: "Tutorial College",
-        logoUrl: "",
-        address: "Colombo, Sri Lanka",
-        phone: "+94 11 234 5678",
-        email: "info@college.lk",
-        aboutText: "A premier tutorial college dedicated to academic excellence.",
-        openingHours: "Mon - Sat: 08:00 AM - 06:00 PM, Sun: 08:00 AM - 01:00 PM",
-        updatedAt: new Date().toISOString(),
-      };
-      setServerCache("settings:college", defaultProfile, 5 * 60 * 1000);
-      return NextResponse.json({ profile: defaultProfile });
+    return NextResponse.json({
+      profile: {
+        id: col.id,
+        name: col.name,
+        slug: col.slug,
+        timezone: col.timezone,
+        address: col.address,
+        phone: col.phone,
+        email: col.email,
+        logoPath: col.logo_path,
+        logoUrl,
+        status: col.status,
+      },
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
     }
-
-    const profile = docSnap.data() as CollegeProfile;
-    setServerCache("settings:college", profile, 5 * 60 * 1000);
-    return NextResponse.json({ profile });
-  } catch (error: any) {
-    const { status, message } = getSafeApiError(error, "Failed to retrieve college profile.");
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: "Failed to load college profile." }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const body = await request.json();
-    const parsed = CollegeProfileSchema.safeParse(body);
-
+    const parsed = CollegeUpdateSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Invalid college profile data." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid college settings." }, { status: 400 });
     }
 
-    const profileData: CollegeProfile = {
-      ...parsed.data,
-      updatedAt: new Date().toISOString(),
-    };
+    const updates: Record<string, unknown> = {};
+    if (parsed.data.name !== undefined) updates.name = parsed.data.name;
+    if (parsed.data.address !== undefined) updates.address = parsed.data.address;
+    if (parsed.data.phone !== undefined) updates.phone = parsed.data.phone;
+    if (parsed.data.email !== undefined) updates.email = parsed.data.email;
+    if (parsed.data.logoPath !== undefined) updates.logo_path = parsed.data.logoPath;
 
-    await adminDb.collection("settings").doc("college").set(profileData, { merge: true });
-    deleteServerCache("settings:college");
-    invalidatePublicSiteDataCache();
+    const { data: updated, error } = await supabase
+      .from("colleges")
+      .update(updates)
+      .eq("id", ctx.collegeId)
+      .select("id, name, address, phone, email, logo_path")
+      .single();
 
-    return NextResponse.json({
-      status: "ok",
-      profile: profileData,
-    });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to update college profile." },
-      { status: 500 }
-    );
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, profile: updated });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to update college settings." }, { status: 500 });
   }
 }

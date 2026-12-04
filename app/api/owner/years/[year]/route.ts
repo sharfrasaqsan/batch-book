@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
+import { cookies } from "next/headers";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import type { AcademicYear } from "@/types";
 
 interface RouteParams {
   params: Promise<{ year: string }>;
@@ -14,12 +14,7 @@ const YearParamSchema = z
   .regex(/^\d{4}$/, "Academic year must be a 4-digit number");
 
 const UpdateYearSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Display name cannot be empty")
-    .max(50, "Display name must be 50 characters or fewer")
-    .optional(),
+  name: z.string().trim().min(1).max(50).optional(),
   status: z.enum(["active", "archived"]).optional(),
 });
 
@@ -27,20 +22,16 @@ const DeleteYearSchema = z.object({
   confirmYear: z.string().trim(),
 });
 
-/**
- * PATCH /api/owner/years/[year]
- * Edit an academic year's display name or status (active / archived).
- */
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
-  const { year } = await params;
-  if (!YearParamSchema.safeParse(year).success) {
-    return NextResponse.json({ error: "Invalid academic year." }, { status: 400 });
-  }
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    const { year } = await params;
+
+    if (!YearParamSchema.safeParse(year).success) {
+      return NextResponse.json({ error: "Invalid academic year." }, { status: 400 });
+    }
+
     const body = await request.json();
     const parsed = UpdateYearSchema.safeParse(body);
     if (!parsed.success) {
@@ -50,40 +41,44 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const { name, status } = parsed.data;
-    if (name === undefined && status === undefined) {
-      return NextResponse.json(
-        { error: "Provide at least name or status to update." },
-        { status: 400 }
-      );
+    const updates: Record<string, unknown> = {};
+    if (parsed.data.status !== undefined) {
+      updates.finished = parsed.data.status === "archived";
+      updates.is_active = parsed.data.status === "active";
+    }
+    if (parsed.data.name !== undefined && /^\d{4}$/.test(parsed.data.name)) {
+      updates.label = parsed.data.name;
     }
 
-    const yearRef = adminDb.collection("years").doc(year);
-    const snap = await yearRef.get();
-    if (!snap.exists) {
+    const { data: updated, error } = await supabase
+      .from("academic_years")
+      .update(updates)
+      .eq("college_id", ctx.collegeId)
+      .eq("label", year)
+      .select("id, label, is_active, finished, created_at")
+      .maybeSingle();
+
+    if (error || !updated) {
       return NextResponse.json(
         { error: `Academic year ${year} not found.` },
         { status: 404 }
       );
     }
 
-    const updates: Partial<AcademicYear> = {};
-    if (name !== undefined) updates.name = name;
-    if (status !== undefined) updates.status = status;
-
-    await yearRef.update(updates);
-
-    const updated: AcademicYear = {
-      ...(snap.data() as AcademicYear),
-      ...updates,
-    };
-
     return NextResponse.json({
       status: "ok",
-      year: updated,
+      year: {
+        id: updated.label,
+        dbId: updated.id,
+        name: updated.label,
+        status: updated.finished ? "archived" : "active",
+        createdAt: updated.created_at,
+      },
     });
-  } catch (error: any) {
-    console.error("Failed to update academic year:", error);
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     return NextResponse.json(
       { error: "Failed to update academic year." },
       { status: 500 }
@@ -91,78 +86,62 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   }
 }
 
-/**
- * DELETE /api/owner/years/[year]
- * Permanently deletes an academic year and its nested year-scoped subcollections.
- * Requires confirmYear === year in request body and refuses deleting the last remaining year.
- */
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
-  const { year } = await params;
-  if (!YearParamSchema.safeParse(year).success) {
-    return NextResponse.json({ error: "Invalid academic year." }, { status: 400 });
-  }
-
   try {
-    const body = await request.json().catch(() => ({}));
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    const { year } = await params;
+
+    if (!YearParamSchema.safeParse(year).success) {
+      return NextResponse.json({ error: "Invalid academic year." }, { status: 400 });
+    }
+
+    const body = await request.json().catch(() => null);
     const parsed = DeleteYearSchema.safeParse(body);
     if (!parsed.success || parsed.data.confirmYear !== year) {
       return NextResponse.json(
-        { error: `Confirmation mismatch. Type "${year}" to permanently delete this year.` },
+        { error: `Confirmation text must match "${year}".` },
         { status: 400 }
       );
     }
 
-    const yearsSnap = await adminDb.collection("years").orderBy("id", "desc").get();
-    const targetDoc = yearsSnap.docs.find((d) => d.id === year);
+    const { data: allYears } = await supabase
+      .from("academic_years")
+      .select("id, label")
+      .eq("college_id", ctx.collegeId);
 
-    if (!targetDoc) {
+    if (!allYears || allYears.length <= 1) {
       return NextResponse.json(
-        { error: `Academic year ${year} not found.` },
-        { status: 404 }
-      );
-    }
-
-    if (yearsSnap.size <= 1) {
-      return NextResponse.json(
-        { error: "Cannot delete the only remaining academic year." },
+        { error: "Cannot delete the last remaining academic year." },
         { status: 400 }
       );
     }
 
-    // Recursively delete the year document and all its nested subcollections
-    await adminDb.recursiveDelete(adminDb.collection("years").doc(year));
+    const { error: delErr } = await supabase
+      .from("academic_years")
+      .delete()
+      .eq("college_id", ctx.collegeId)
+      .eq("label", year);
 
-    const remainingYears = yearsSnap.docs
-      .filter((d) => d.id !== year)
-      .map((d) => d.data() as AcademicYear);
+    if (delErr) {
+      return NextResponse.json({ error: delErr.message }, { status: 400 });
+    }
 
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const nextSelectedYear =
-      cookieYear === year || !cookieYear
-        ? remainingYears[0]?.id || ""
-        : cookieYear;
-
-    const response = NextResponse.json({
-      status: "ok",
-      deletedYear: year,
-      nextSelectedYear,
-      years: remainingYears,
-    });
-
-    if (cookieYear === year && nextSelectedYear) {
-      response.cookies.set(YEAR_COOKIE_NAME, nextSelectedYear, {
+    const remaining = allYears.filter((y) => y.label !== year);
+    const cookieStore = await cookies();
+    if (cookieStore.get(YEAR_COOKIE_NAME)?.value === year && remaining[0]) {
+      cookieStore.set(YEAR_COOKIE_NAME, remaining[0].label, {
         path: "/",
         maxAge: 365 * 24 * 60 * 60,
         sameSite: "lax",
       });
     }
 
-    return response;
-  } catch (error: any) {
-    console.error("Failed to delete academic year:", error);
+    return NextResponse.json({ status: "ok", deletedYear: year });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     return NextResponse.json(
       { error: "Failed to delete academic year." },
       { status: 500 }

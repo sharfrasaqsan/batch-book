@@ -1,136 +1,88 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createAdminSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { CreateTeacherSchema } from "@/lib/teachers";
-import { createTeacherAccount } from "@/lib/auth";
-import { sendTeacherWelcomeEmail } from "@/lib/email";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import { invalidatePublicSiteDataCache } from "@/lib/public-data";
-import { getServerCache, setServerCache, deleteServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
-import type { Teacher, TeacherAssignedClass } from "@/types";
+import { getSignedAssetUrl, logDbQuery } from "@/lib/db";
 
 /**
  * GET /api/owner/teachers
- * Returns all active teachers for the specified academic year along with their assigned classes.
- * Preserves historical teacher records for prior academic years.
+ * Returns all teachers for the active college along with their assigned classes.
  */
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const activeYear = searchParams.get("yearId") || cookieYear || new Date().getFullYear().toString();
-    const cacheKey = `owner:teachers:${activeYear}`;
-    const cached = getServerCache<Record<string, unknown>>(cacheKey);
-    if (cached) {
-      return NextResponse.json(cached);
+    const yearId = searchParams.get("yearId");
+
+    const { data: teachers, error } = await supabase
+      .from("teachers")
+      .select("id, user_id, full_name, email, phone, bio, photo_path, active, created_at, updated_at")
+      .eq("college_id", ctx.collegeId)
+      .order("full_name", { ascending: true });
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // 1. Fetch teachers snapshot
-    const snapshot = await adminDb.collection("teachers").get();
+    let classesQuery = supabase
+      .from("classes")
+      .select("id, name, teacher_id, year_id")
+      .eq("college_id", ctx.collegeId);
+    if (yearId) {
+      classesQuery = classesQuery.eq("year_id", yearId);
+    }
+    const { data: classes } = await classesQuery;
 
-    // 2. Query classes in the active academic year to map class assignments
-    const classesMap: Record<string, TeacherAssignedClass[]> = {};
-    try {
-      const classesSnap = await adminDb
-        .collection("years")
-        .doc(activeYear)
-        .collection("classes")
-        .get();
+    const classesMap = new Map<string, Array<{ id: string; name: string }>>();
+    for (const c of classes || []) {
+      const list = classesMap.get(c.teacher_id) || [];
+      list.push({ id: c.id, name: c.name });
+      classesMap.set(c.teacher_id, list);
+    }
 
-      classesSnap.forEach((doc) => {
-        const cdata = doc.data();
-        const classInfo: TeacherAssignedClass = {
-          id: doc.id,
-          name: `${cdata.grade || ""} ${cdata.subject || ""}`.trim() || doc.id,
-          grade: cdata.grade || "",
-          subject: cdata.subject || "",
-          isMultiTeacher: Boolean(cdata.isMultiTeacher),
+    const mapped = await Promise.all(
+      (teachers || []).map(async (t) => {
+        const assigned = classesMap.get(t.id) || [];
+        const photoUrl = await getSignedAssetUrl(supabase, t.photo_path);
+        return {
+          id: t.id,
+          userId: t.user_id,
+          name: t.full_name,
+          email: t.email,
+          phone: t.phone,
+          bio: t.bio,
+          photoPath: t.photo_path,
+          photoUrl: photoUrl ?? undefined,
+          active: t.active,
+          createdAt: t.created_at,
+          updatedAt: t.updated_at,
+          assignedClasses: assigned,
+          assignedClassesCount: assigned.length,
         };
+      })
+    );
+    logDbQuery("teachers:GET", { collegeId: ctx.collegeId, count: mapped.length });
 
-        // Lead / single teacher assignment
-        if (cdata.teacherId) {
-          if (!classesMap[cdata.teacherId]) classesMap[cdata.teacherId] = [];
-          if (!classesMap[cdata.teacherId].some((ci) => ci.id === doc.id)) {
-            classesMap[cdata.teacherId].push(classInfo);
-          }
-        }
-
-        // Multi-teacher assignments
-        if (Array.isArray(cdata.teachers)) {
-          cdata.teachers.forEach((t: any) => {
-            if (t.teacherId) {
-              if (!classesMap[t.teacherId]) classesMap[t.teacherId] = [];
-              if (!classesMap[t.teacherId].some((ci) => ci.id === doc.id)) {
-                classesMap[t.teacherId].push(classInfo);
-              }
-            }
-          });
-        }
-      });
-    } catch (classErr) {
-      console.warn("Could not fetch active year classes for teacher mapping:", classErr);
+    return NextResponse.json({ teachers: mapped, collegeId: ctx.collegeId });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
     }
-
-    const teachers: Teacher[] = [];
-
-    snapshot.forEach((doc) => {
-      const data = doc.data();
-
-      // If teacher was deleted in a specific academic year, exclude them from that year and future years
-      if (data.deleted === true) return;
-      if (data.deletedInYear && activeYear && activeYear >= data.deletedInYear) {
-        return;
-      }
-
-      const assigned = classesMap[doc.id] || [];
-
-      teachers.push({
-        id: doc.id,
-        name: data.name || "",
-        email: data.email || "",
-        phone: data.phone || "",
-        photoUrl: data.photoUrl || undefined,
-        bio: data.bio || undefined,
-        subjects: Array.isArray(data.subjects) ? data.subjects : [],
-        showOnPublicSite: data.showOnPublicSite !== false,
-        active: data.active !== false,
-        createdAt: data.createdAt || new Date().toISOString(),
-        updatedAt: data.updatedAt || undefined,
-        deleted: data.deleted || false,
-        deletedAt: data.deletedAt || undefined,
-        deletedInYear: data.deletedInYear || undefined,
-        assignedClasses: assigned,
-        assignedClassesCount: assigned.length,
-      });
-    });
-
-    // Sort by name
-    teachers.sort((a, b) => a.name.localeCompare(b.name));
-
-    const payload = { teachers, yearId: activeYear };
-    setServerCache(cacheKey, payload, 2 * 60 * 1000);
-    return NextResponse.json(payload);
-  } catch (error: any) {
-    const { status, message } = getSafeApiError(error, "Failed to fetch teachers.");
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: "Failed to fetch teachers." }, { status: 500 });
   }
 }
 
 /**
  * POST /api/owner/teachers
- * Creates a new teacher:
- * 1. Validates input
- * 2. Creates Firebase Auth user + custom claims + reset link via createTeacherAccount
- * 3. Saves complete teacher profile in Firestore
+ * Owner adds a teacher:
+ * - If the email has no Supabase Auth account, create it and send a password-setup email.
+ * - If the account already exists, only add a membership and teacher record for THIS college,
+ *   without telling the owner that the account exists elsewhere.
  */
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
     const body = await request.json();
     const parsed = CreateTeacherSchema.safeParse(body);
 
@@ -139,77 +91,107 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: firstIssue }, { status: 400 });
     }
 
-    const { name, email, phone, photoUrl, bio, subjects, showOnPublicSite, password } = parsed.data;
+    const { name, email, phone, bio } = parsed.data;
+    const normalizedEmail = email.trim().toLowerCase();
+    const adminClient = createAdminSupabaseClient();
 
-    // 1. Provision Firebase Auth user with role: 'teacher', login password, and setup link
-    const authResult = await createTeacherAccount(email, name, password);
-
-    // 2. Persist full teacher profile to Firestore
-    const now = new Date().toISOString();
-    const teacherData: Record<string, any> = {
-      id: authResult.uid,
-      name,
-      email,
-      phone,
-      subjects,
-      showOnPublicSite,
-      active: true,
-      createdAt: now,
-      updatedAt: now,
-    };
-    if (photoUrl) teacherData.photoUrl = photoUrl;
-    if (bio) teacherData.bio = bio;
-
-    await adminDb.collection("teachers").doc(authResult.uid).set(teacherData, { merge: true });
-
-    // 3. Resolve College Name for personalized email & branding
-    let collegeName = "Tutorial College";
-    try {
-      const collegeDoc = await adminDb.collection("settings").doc("college").get();
-      if (collegeDoc.exists && collegeDoc.data()?.name) {
-        collegeName = collegeDoc.data()!.name;
-      }
-    } catch {}
-
-    // 4. Construct direct Portal login URL
-    const host = request.headers.get("host") || "tutorial-college-manager.vercel.app";
-    const proto = request.headers.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
-    const loginUrl = `${proto}://${host}/login`;
-
-    // 5. Send automated welcome email with credentials to teacher
-    const emailDispatch = await sendTeacherWelcomeEmail({
-      teacherEmail: email,
-      teacherName: name,
-      temporaryPassword: authResult.password,
-      resetLink: authResult.resetLink,
-      collegeName,
-      loginUrl,
+    // 1. Check if user already exists in Supabase Auth (without exposing existence to owner)
+    let userId: string | null = null;
+    const { data: usersList } = await adminClient.auth.admin.listUsers({
+      page: 1,
+      perPage: 1000,
     });
+    const existingAuthUser = usersList?.users?.find(
+      (u) => (u.email || "").toLowerCase() === normalizedEmail
+    );
 
-    invalidateServerCachePrefix("owner:teachers");
-    deleteServerCache("teachers:meta");
-    invalidateServerCachePrefix("owner:dashboard");
-    invalidatePublicSiteDataCache();
+    if (existingAuthUser) {
+      userId = existingAuthUser.id;
+    } else {
+      const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
+        email: normalizedEmail,
+        email_confirm: true,
+        user_metadata: { full_name: name.trim() },
+      });
 
+      if (createErr || !created?.user) {
+        return NextResponse.json(
+          { error: createErr?.message || "Failed to provision teacher account." },
+          { status: 500 }
+        );
+      }
+
+      userId = created.user.id;
+
+      await adminClient.from("profiles").upsert({
+        user_id: userId,
+        full_name: name.trim(),
+      });
+
+      // Send password-setup email via Supabase Auth recovery flow
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+      await adminClient.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: `${siteUrl}/reset-password`,
+      });
+    }
+
+    // 2. Add or reactivate membership for THIS college only
+    const { error: memErr } = await adminClient.from("memberships").upsert(
+      {
+        user_id: userId,
+        college_id: ctx.collegeId,
+        role: "teacher",
+        active: true,
+      },
+      { onConflict: "user_id,college_id,role" }
+    );
+
+    if (memErr) {
+      return NextResponse.json({ error: memErr.message }, { status: 500 });
+    }
+
+    // 3. Create teacher record for THIS college
+    const { data: teacherRow, error: teacherErr } = await adminClient
+      .from("teachers")
+      .upsert(
+        {
+          college_id: ctx.collegeId,
+          user_id: userId,
+          full_name: name.trim(),
+          email: normalizedEmail,
+          phone: phone?.trim() || "",
+          bio: bio?.trim() || "",
+          active: true,
+        },
+        { onConflict: "college_id,user_id" }
+      )
+      .select("id, college_id, user_id, full_name, email, phone, bio, active, created_at")
+      .single();
+
+    if (teacherErr) {
+      return NextResponse.json({ error: teacherErr.message }, { status: 500 });
+    }
+
+    // Neutral response: never disclose whether the email already had an account elsewhere
     return NextResponse.json(
       {
-        teacher: { ...teacherData, photoUrl, bio } as Teacher,
-        tempPassword: authResult.password,
-        resetLink: authResult.resetLink,
-        collegeName,
-        loginUrl,
-        emailDispatch: {
-          delivered: emailDispatch.delivered,
-          message: emailDispatch.message,
+        success: true,
+        message: "Teacher added.",
+        teacher: {
+          id: teacherRow.id,
+          name: teacherRow.full_name,
+          email: teacherRow.email,
+          phone: teacherRow.phone,
+          bio: teacherRow.bio,
+          active: teacherRow.active,
         },
-        message: "Teacher account and login details created successfully.",
       },
       { status: 201 }
     );
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to create teacher: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to add teacher." }, { status: 500 });
   }
 }

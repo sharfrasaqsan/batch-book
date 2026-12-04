@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
-import { MarkAdmissionFeeSchema, generateReceiptNo } from "@/lib/fees";
-import { protectStudentJoinedAt } from "@/lib/students";
-import { recordAuditLog } from "@/lib/audit";
-import { formatColomboPattern } from "@/lib/dates";
-import type { Student, StudentAdmissionFee } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { MarkAdmissionFeeSchema } from "@/lib/fees";
+import { resolveCollegeYearRecord } from "@/lib/active-year";
+import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 
 interface RouteParams {
   params: Promise<{ studentId: string }>;
@@ -15,108 +12,116 @@ interface RouteParams {
 /**
  * PATCH /api/owner/fees/admission/[studentId]
  * Updates a student's admission fee status (paid, unpaid, or notApplicable).
- * Ensures joinedAt is immutable and records an auditLog.
+ * Uses Postgres next_counter('ADM', YYYY) for atomic receipt numbers.
  */
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
-  const { errorResponse, user } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
-  const { studentId } = await params;
-
   try {
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
-
-    const studentRef = adminDb.collection("students").doc(studentId);
-    const studentDoc = await studentRef.get();
-
-    if (!studentDoc.exists) {
-      return NextResponse.json({ error: "Student not found." }, { status: 404 });
-    }
-
-    const currentStudent = studentDoc.data() as Student;
-    const beforeAdmissionFee = currentStudent.admissionFee || {
-      amount: 0,
-      status: "unpaid",
-    };
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    const { studentId } = await params;
 
     const body = await request.json();
     const parsed = MarkAdmissionFeeSchema.safeParse(body);
-
     if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message || "Invalid admission fee payload.";
-      return NextResponse.json({ error: msg }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid admission fee payload." },
+        { status: 400 }
+      );
+    }
+
+    const { data: beforeRow, error: fetchErr } = await supabase
+      .from("students")
+      .select("id, admission_amount, admission_status, admission_method, admission_paid_at")
+      .eq("college_id", ctx.collegeId)
+      .eq("id", studentId)
+      .maybeSingle();
+
+    if (fetchErr || !beforeRow) {
+      return NextResponse.json({ error: "Student not found." }, { status: 404 });
     }
 
     const { status, amount, method, paidDate, receiptNo } = parsed.data;
-    const now = new Date().toISOString();
+    const dbStatus = status === "notApplicable" ? "not_applicable" : status;
 
-    let updatedAdmissionFee: StudentAdmissionFee;
+    let generatedReceiptNo: string | undefined = receiptNo?.trim() || undefined;
+    const updates: Record<string, unknown> = {
+      admission_status: dbStatus,
+    };
 
-    if (status === "paid") {
-      const todayDate = formatColomboPattern(new Date(), "yyyy-MM-dd");
-      const generatedReceipt = receiptNo?.trim() || beforeAdmissionFee.receiptNo || generateReceiptNo("ADM", yearId);
+    if (dbStatus === "paid") {
+      const requestedYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
+      const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear);
+      const yearScope = yearRec?.label || new Date().getFullYear().toString();
 
-      updatedAdmissionFee = {
-        amount: typeof amount === "number" ? amount : beforeAdmissionFee.amount || 2500,
-        status: "paid",
-        method: method || "cash",
-        paidDate: paidDate || todayDate,
-        receiptNo: generatedReceipt,
-      };
-    } else if (status === "notApplicable") {
-      updatedAdmissionFee = {
-        amount: 0,
-        status: "notApplicable",
-        method: undefined,
-        paidDate: undefined,
-        receiptNo: undefined,
-      };
+      if (!generatedReceiptNo) {
+        const { data: rpcReceipt, error: rpcErr } = await supabase.rpc("next_counter", {
+          p_college_id: ctx.collegeId,
+          p_kind: "ADM",
+          p_scope: yearScope,
+        });
+        if (rpcErr) {
+          return NextResponse.json({ error: rpcErr.message }, { status: 400 });
+        }
+        generatedReceiptNo = rpcReceipt as string;
+      }
+
+      updates.admission_amount =
+        typeof amount === "number" ? amount : Number(beforeRow.admission_amount || 2500);
+      updates.admission_method = method || "cash";
+      updates.admission_paid_at = paidDate
+        ? new Date(paidDate).toISOString()
+        : new Date().toISOString();
+    } else if (dbStatus === "not_applicable") {
+      updates.admission_amount = 0;
+      updates.admission_method = null;
+      updates.admission_paid_at = null;
     } else {
-      // unpaid
-      updatedAdmissionFee = {
-        amount: typeof amount === "number" ? amount : beforeAdmissionFee.amount || 0,
-        status: "unpaid",
-        method: undefined,
-        paidDate: undefined,
-        receiptNo: undefined,
-      };
+      updates.admission_amount =
+        typeof amount === "number" ? amount : Number(beforeRow.admission_amount || 0);
+      updates.admission_method = null;
+      updates.admission_paid_at = null;
     }
 
-    // Verify joinedAt immutability
-    const protectedJoinedAt = protectStudentJoinedAt(currentStudent, body);
+    const { data: updated, error: updErr } = await supabase
+      .from("students")
+      .update(updates)
+      .eq("college_id", ctx.collegeId)
+      .eq("id", studentId)
+      .select("id, admission_amount, admission_status, admission_method, admission_paid_at")
+      .single();
 
-    await studentRef.update({
-      admissionFee: updatedAdmissionFee,
-      joinedAt: protectedJoinedAt,
-      updatedAt: now,
-    });
+    if (updErr || !updated) {
+      return NextResponse.json(
+        { error: updErr?.message || "Failed to update admission fee." },
+        { status: 400 }
+      );
+    }
 
-    // Record auditLog
-    await recordAuditLog({
-      who: user?.email || "owner",
-      role: "owner",
-      action: `updateAdmissionFee_${status}`,
-      entity: "admissionFee",
-      entityId: studentId,
-      before: beforeAdmissionFee,
-      after: updatedAdmissionFee,
-      yearId,
-      metadata: {
-        studentName: currentStudent.name,
-      },
+    await supabase.from("audit_log").insert({
+      college_id: ctx.collegeId,
+      who: ctx.userId,
+      action: "update_admission_fee",
+      before: beforeRow,
+      after: { ...updated, receiptNo: generatedReceiptNo },
     });
 
     return NextResponse.json({
       success: true,
-      message: `Admission fee updated to ${status}.`,
-      admissionFee: updatedAdmissionFee,
+      admissionFee: {
+        amount: Number(updated.admission_amount ?? 0),
+        status:
+          updated.admission_status === "not_applicable"
+            ? "notApplicable"
+            : updated.admission_status,
+        method: updated.admission_method ?? undefined,
+        paidDate: updated.admission_paid_at ?? undefined,
+        receiptNo: generatedReceiptNo,
+      },
     });
-  } catch (error: any) {
-    console.error("PATCH /api/owner/fees/admission/[studentId] error:", error);
-    return NextResponse.json(
-      { error: "Failed to update admission fee: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to update admission fee." }, { status: 500 });
   }
 }

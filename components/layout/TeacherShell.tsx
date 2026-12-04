@@ -82,6 +82,16 @@ export function TeacherShell({
           const flag = data.user?.role === "owner";
           cachedTeacherIsOwner = flag;
           setIsOwner(flag);
+          if (data.user?.collegeName) {
+            setCollegeName(data.user.collegeName);
+            setCollegeLogo(data.user.collegeLogoUrl || null);
+            cachedTeacherCollege = {
+              name: data.user.collegeName,
+              logoUrl: data.user.collegeLogoUrl || null,
+              fetchedAt: Date.now(),
+            };
+          }
+          setCollegeLoaded(true);
         }
       } catch {}
     }
@@ -115,11 +125,11 @@ export function TeacherShell({
         return;
       }
       try {
-        const res = await fetch("/api/owner/settings/college");
+        const res = await fetch("/api/auth/me");
         if (res.ok) {
           const data = await res.json();
-          const name = data.profile?.name || "";
-          const logoUrl = data.profile?.logoUrl || null;
+          const name = data.user?.collegeName || "";
+          const logoUrl = data.user?.collegeLogoUrl || null;
           setCollegeName(name);
           setCollegeLogo(logoUrl);
           cachedTeacherCollege = {

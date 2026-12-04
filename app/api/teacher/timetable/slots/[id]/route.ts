@@ -1,291 +1,154 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { checkClash } from "@/lib/clash";
-import {
-  UpdateSlotSchema,
-  generateSessionsForSlot,
-  slotToTimeInterval,
-  validateSlotDatesNotInPast,
-} from "@/lib/timetable";
-import { getActiveYearId } from "@/lib/active-year";
-import { getColomboNow } from "@/lib/dates";
-import { format } from "date-fns";
-import { notifyOwnerTeacherTimetableChange } from "@/lib/notifications";
-import type { TimetableSlot, TimeInterval } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { UpdateSlotSchema } from "@/lib/timetable";
+import { formatTimeRange, getWeekdayName } from "@/lib/dates";
+import { notifyCollegeOwners } from "@/lib/db/notifications";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-/**
- * PUT /api/teacher/timetable/slots/[id]
- * Teacher updates one of their own timetable slots.
- */
 export async function PUT(request: NextRequest, { params }: RouteParams) {
-  const { user, errorResponse } = await verifyApiAuth(request, ["teacher"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["teacher", "owner"]);
+    const supabase = await createServerSupabaseClient();
     const { id } = await params;
-    const body = await request.json();
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request, body.yearId);
-    if (yearError) return yearError;
-    const teacherId = user!.uid;
 
+    const body = await request.json();
     const parsed = UpdateSlotSchema.safeParse(body);
     if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0]?.message || "Invalid timetable slot update.";
-      return NextResponse.json({ error: firstIssue }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid slot update." },
+        { status: 400 }
+      );
     }
 
-    const { weekday, startTime, endTime, isTemporary, slotType, specificDate } = parsed.data;
-    const validFrom = parsed.data.validFrom || `${yearId}-01-01`;
-    const validTo = parsed.data.validTo || `${yearId}-12-31`;
+    const d = parsed.data;
+    const validFrom = d.validFrom || d.specificDate || new Date().toISOString().slice(0, 10);
+    const validTo = d.validTo || d.specificDate || validFrom;
 
-    const slotRef = adminDb.collection("years").doc(yearId).collection("slots").doc(id);
-    const sessionsCol = adminDb.collection("years").doc(yearId).collection("sessions");
-    const now = new Date().toISOString();
-    const todayStr = format(getColomboNow(), "yyyy-MM-dd");
-
-    const dateError = validateSlotDatesNotInPast({
-      isExtra: Boolean(isTemporary || slotType === "extra"),
-      specificDate,
-      validFrom,
-      validTo,
-      todayStr,
-      isEdit: true,
+    const { data: result, error } = await supabase.rpc("update_slot", {
+      p_college_id: ctx.collegeId,
+      p_slot_id: id,
+      p_weekday: d.weekday,
+      p_start_time: d.startTime,
+      p_end_time: d.endTime,
+      p_valid_from: validFrom,
+      p_valid_to: validTo,
     });
-    if (dateError) {
-      return NextResponse.json({ error: dateError }, { status: 400 });
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
-    let updatedSlot: TimetableSlot | null = null;
-
-    await adminDb.runTransaction(async (transaction) => {
-      const slotSnap = await transaction.get(slotRef);
-      if (!slotSnap.exists) {
-        throw new Error("Timetable slot not found.");
-      }
-
-      const existingSlot = slotSnap.data() as TimetableSlot;
-      // Enforce teacher data isolation
-      if (existingSlot.teacherId !== teacherId) {
-        throw new Error("Access denied. You can only update your own timetable slots.");
-      }
-
-      // Fetch all slots to check clashes
-      const allSlotsSnap = await transaction.get(
-        adminDb.collection("years").doc(yearId).collection("slots")
+    if (!result?.ok) {
+      return NextResponse.json(
+        { error: result?.message || "Schedule clash detected.", hasClash: Boolean(result?.clash) },
+        { status: 409 }
       );
+    }
 
-      // Fetch existing sessions for this slot before writes (Firestore transaction requirement)
-      const sessionsSnap = await transaction.get(
-        sessionsCol.where("slotId", "==", id)
+    if (ctx.role === "teacher") {
+      const { data: slot } = await supabase
+        .from("slots")
+        .select("classes(name, teachers(full_name))")
+        .eq("college_id", ctx.collegeId)
+        .eq("id", id)
+        .maybeSingle();
+
+      const teacherName = (slot as any)?.classes?.teachers?.full_name || "A teacher";
+      const className = (slot as any)?.classes?.name || "a class";
+      const timeStr = `${getWeekdayName(d.weekday)} ${formatTimeRange(d.startTime, d.endTime)}`;
+      await notifyCollegeOwners(
+        ctx.collegeId,
+        "Teacher Updated Timetable Slot",
+        `${teacherName} changed ${className}: ${timeStr}.`,
+        "/owner/timetable"
       );
-
-      const existingIntervals: TimeInterval[] = [];
-      allSlotsSnap.forEach((doc) => {
-        if (doc.id !== id) {
-          const d = doc.data() as TimetableSlot;
-          existingIntervals.push(
-            slotToTimeInterval({
-              ...d,
-              id: doc.id,
-            })
-          );
-        }
-      });
-
-      const candidate: TimeInterval = {
-        id,
-        classId: existingSlot.classId,
-        className: existingSlot.className,
-        grade: existingSlot.grade || "",
-        teacherId,
-        teacherName: existingSlot.teacherName,
-        weekday,
-        startTime,
-        endTime,
-      };
-
-      const clash = checkClash(candidate, existingIntervals);
-      if (clash.hasClash) {
-        throw new Error(clash.message || "Updated slot conflicts with existing schedule.");
-      }
-
-      updatedSlot = {
-        id,
-        yearId,
-        classId: existingSlot.classId,
-        className: existingSlot.className,
-        grade: existingSlot.grade,
-        subject: existingSlot.subject,
-        teacherId,
-        teacherName: existingSlot.teacherName,
-        weekday,
-        startTime,
-        endTime,
-        validFrom,
-        validTo,
-        createdAt: existingSlot.createdAt || now,
-        updatedAt: now,
-      };
-
-      transaction.set(slotRef, updatedSlot);
-
-      // Future scheduled sessions only
-      const isWeekdayOrRangeChanged =
-        existingSlot.weekday !== weekday ||
-        existingSlot.validFrom !== validFrom ||
-        existingSlot.validTo !== validTo;
-
-      if (isWeekdayOrRangeChanged) {
-        sessionsSnap.forEach((sessDoc) => {
-          const s = sessDoc.data();
-          if (s.date >= todayStr && s.status === "scheduled") {
-            transaction.delete(sessDoc.ref);
-          }
-        });
-
-        const startFrom = validFrom > todayStr ? validFrom : todayStr;
-        if (startFrom <= validTo) {
-          const newFutureSessions = generateSessionsForSlot({
-            slotId: id,
-            yearId,
-            classId: existingSlot.classId,
-            className: existingSlot.className || "Class",
-            grade: existingSlot.grade || "",
-            subject: existingSlot.subject || "",
-            teacherId,
-            teacherName: existingSlot.teacherName || "Teacher",
-            weekday,
-            startTime,
-            endTime,
-            validFrom: startFrom,
-            validTo,
-          });
-
-          for (const s of newFutureSessions) {
-            transaction.set(sessionsCol.doc(s.id), s);
-          }
-        }
-      } else {
-        sessionsSnap.forEach((sessDoc) => {
-          const s = sessDoc.data();
-          if (s.date >= todayStr && s.status === "scheduled") {
-            transaction.update(sessDoc.ref, {
-              startTime,
-              endTime,
-              updatedAt: now,
-            });
-          }
-        });
-      }
-    });
-
-    try {
-      const savedSlot = updatedSlot as TimetableSlot | null;
-      await notifyOwnerTeacherTimetableChange({
-        teacherId,
-        teacherName: savedSlot?.teacherName || user!.displayName || "Teacher",
-        action: "updated",
-        className: savedSlot?.className || "Class",
-        weekday,
-        startTime,
-        endTime,
-      });
-    } catch {}
+    }
 
     return NextResponse.json({
-      slot: updatedSlot,
-      message: "Slot and future scheduled sessions updated successfully.",
+      success: true,
+      slotId: result.slot_id,
+      sessionsCreated: result.sessions_created,
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error?.message || "Failed to update slot." },
-      { status: 400 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to update slot." }, { status: 500 });
   }
 }
 
-/**
- * DELETE /api/teacher/timetable/slots/[id]
- * Teacher deletes one of their own timetable slots.
- */
-export async function DELETE(request: NextRequest, { params }: RouteParams) {
-  const { user, errorResponse } = await verifyApiAuth(request, ["teacher"]);
-  if (errorResponse) return errorResponse;
+export async function PATCH(request: NextRequest, context: RouteParams) {
+  return PUT(request, context);
+}
 
+export async function DELETE(_request: NextRequest, { params }: RouteParams) {
   try {
+    const ctx = await requireCollegeRole(["teacher", "owner"]);
+    const supabase = await createServerSupabaseClient();
     const { id } = await params;
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
-    const teacherId = user!.uid;
 
-    const slotRef = adminDb.collection("years").doc(yearId).collection("slots").doc(id);
-    const slotDoc = await slotRef.get();
+    const { data: slot } = await supabase
+      .from("slots")
+      .select("id, weekday, start_time, end_time, classes!inner(name, teacher_id, teachers(full_name))")
+      .eq("college_id", ctx.collegeId)
+      .eq("id", id)
+      .maybeSingle();
 
-    if (!slotDoc.exists) {
+    if (!slot) {
       return NextResponse.json({ error: "Slot not found." }, { status: 404 });
     }
 
-    const slotData = slotDoc.data() as TimetableSlot;
-    if (slotData.teacherId !== teacherId) {
+    const slotTeacherId = (slot as any).classes?.teacher_id;
+    if (ctx.role !== "owner" && ctx.teacherId !== slotTeacherId) {
       return NextResponse.json(
-        { error: "Access denied. You can only delete your own timetable slots." },
+        { error: "Unauthorized: you can only delete your own timetable slots." },
         { status: 403 }
       );
     }
 
-    const todayStr = format(getColomboNow(), "yyyy-MM-dd");
+    const today = new Date().toISOString().slice(0, 10);
+    await supabase
+      .from("sessions")
+      .delete()
+      .eq("college_id", ctx.collegeId)
+      .eq("slot_id", id)
+      .eq("status", "scheduled")
+      .gte("session_date", today);
 
-    // Delete slot
-    await slotRef.delete();
+    const { error } = await supabase
+      .from("slots")
+      .delete()
+      .eq("college_id", ctx.collegeId)
+      .eq("id", id);
 
-    // Delete future scheduled sessions only
-    const sessionsSnap = await adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("sessions")
-      .where("slotId", "==", id)
-      .get();
-
-    const batch = adminDb.batch();
-    let deletedCount = 0;
-
-    sessionsSnap.forEach((doc) => {
-      const data = doc.data();
-      if (data.date >= todayStr && data.status === "scheduled") {
-        batch.delete(doc.ref);
-        deletedCount++;
-      }
-    });
-
-    if (deletedCount > 0) {
-      await batch.commit();
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
-    try {
-      await notifyOwnerTeacherTimetableChange({
-        teacherId,
-        teacherName: slotData.teacherName || user!.displayName || "Teacher",
-        action: "deleted",
-        className: slotData.className || "Class",
-        weekday: slotData.weekday,
-        startTime: slotData.startTime,
-        endTime: slotData.endTime,
-      });
-    } catch {}
+    if (ctx.role === "teacher") {
+      const teacherName = (slot as any).classes?.teachers?.full_name || "A teacher";
+      const className = (slot as any).classes?.name || "a class";
+      const timeStr = `${getWeekdayName(slot.weekday)} ${formatTimeRange(
+        String(slot.start_time).slice(0, 5),
+        String(slot.end_time).slice(0, 5)
+      )}`;
+      await notifyCollegeOwners(
+        ctx.collegeId,
+        "Teacher Deleted Timetable Slot",
+        `${teacherName} removed ${className}: ${timeStr}.`,
+        "/owner/timetable"
+      );
+    }
 
-    return NextResponse.json({
-      message: "Slot and future scheduled sessions deleted successfully.",
-      deletedSessionsCount: deletedCount,
-    });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to delete slot: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to delete slot." }, { status: 500 });
   }
 }

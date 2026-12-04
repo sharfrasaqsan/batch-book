@@ -1,47 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { invalidateServerCachePrefix } from "@/lib/server-cache";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-/**
- * PATCH /api/notifications/[id]/read
- * Marks a notification as read.
- */
-export async function PATCH(request: NextRequest, { params }: RouteParams) {
-  const { user, errorResponse } = await verifyApiAuth(request, ["owner", "teacher"]);
-  if (errorResponse) return errorResponse;
-
-  const { id } = await params;
-
+export async function POST(_request: NextRequest, { params }: RouteParams) {
   try {
-    const notifRef = adminDb.collection("notifications").doc(id);
-    const doc = await notifRef.get();
+    const ctx = await requireCollegeRole(["owner", "teacher"]);
+    const supabase = await createServerSupabaseClient();
+    const { id } = await params;
 
-    if (!doc.exists) {
-      return NextResponse.json({ error: "Notification not found." }, { status: 404 });
+    const { error } = await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("college_id", ctx.collegeId)
+      .eq("user_id", ctx.userId)
+      .eq("id", id);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
-    if (doc.data()?.userId !== user!.uid) {
-      return NextResponse.json({ error: "Access denied." }, { status: 403 });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
     }
-
-    const now = new Date().toISOString();
-    await notifRef.update({
-      readAt: now,
-    });
-
-    invalidateServerCachePrefix(`notifications:${user!.uid}`);
-
-    return NextResponse.json({ success: true, readAt: now });
-  } catch (error: any) {
-    console.error("PATCH /api/notifications/[id]/read error:", error);
-    return NextResponse.json(
-      { error: "Failed to mark notification as read: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to mark notification read." }, { status: 500 });
   }
+}
+
+export async function PATCH(request: NextRequest, context: RouteParams) {
+  return POST(request, context);
 }

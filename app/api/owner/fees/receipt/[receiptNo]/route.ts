@@ -1,118 +1,53 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
-import { formatLKR } from "@/lib/money";
-import type { CollegeProfile, FeeRecord, Student } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { dateToMonthKey } from "@/lib/db";
 
 interface RouteParams {
   params: Promise<{ receiptNo: string }>;
 }
 
-/**
- * GET /api/owner/fees/receipt/[receiptNo]
- * Fetches the printable receipt data for a given receipt number.
- * Looks up monthly fee records and student admission fee records.
- */
-export async function GET(request: NextRequest, { params }: RouteParams) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
-  const { receiptNo } = await params;
-
+export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    const { receiptNo } = await params;
 
-    // 1. Fetch college profile
-    const collegeDoc = await adminDb.collection("settings").doc("college").get();
-    const college = (collegeDoc.exists ? collegeDoc.data() : null) as CollegeProfile | null;
+    const { data, error } = await supabase
+      .from("fee_records")
+      .select(
+        "id, student_id, class_id, month, amount, method, paid_at, receipt_no, students(full_name, guardian_name, guardian_phone), classes(name)"
+      )
+      .eq("college_id", ctx.collegeId)
+      .eq("receipt_no", receiptNo);
 
-    const collegeInfo = {
-      name: college?.name || "Tutorial College",
-      logoUrl: college?.logoUrl || null,
-      address: college?.address || "Colombo, Sri Lanka",
-      phone: college?.phone || "",
-      email: college?.email || "",
-    };
-
-    // 2. Search in monthly fee records across the year
-    const feesSnap = await adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("fees")
-      .where("receiptNo", "==", receiptNo)
-      .limit(1)
-      .get();
-
-    if (!feesSnap.empty) {
-      const feeDoc = feesSnap.docs[0];
-      const feeData = feeDoc.data() as FeeRecord & {
-        className?: string;
-        grade?: string;
-        subject?: string;
-        teacherName?: string;
-      };
-
-      return NextResponse.json({
-        receipt: {
-          receiptNo,
-          type: "tuition",
-          date: feeData.paidAt || feeData.updatedAt || new Date().toISOString(),
-          paymentMethod: feeData.paymentMethod || "cash",
-          amount: feeData.amount,
-          amountFormatted: formatLKR(feeData.amount),
-          studentId: feeData.studentId,
-          studentName: feeData.studentName || "Student",
-          studentGrade: feeData.grade || "",
-          className: feeData.className || "Class",
-          teacherName: feeData.teacherName || "",
-          month: feeData.month,
-          description: `${feeData.className || "Class Fee"} - Monthly Tuition (${feeData.month})`,
-          college: collegeInfo,
-        },
-      });
+    if (error || !data || data.length === 0) {
+      return NextResponse.json({ error: "Receipt not found." }, { status: 404 });
     }
 
-    // 3. Search in student admission fee records
-    const studentsSnap = await adminDb
-      .collection("students")
-      .where("admissionFee.receiptNo", "==", receiptNo)
-      .limit(1)
-      .get();
+    const items = data.map((r: any) => ({
+      id: r.id,
+      className: r.classes?.name || "",
+      month: dateToMonthKey(r.month),
+      amount: Number(r.amount),
+    }));
 
-    if (!studentsSnap.empty) {
-      const studentDoc = studentsSnap.docs[0];
-      const studentData = studentDoc.data() as Student;
-      const admFee = studentData.admissionFee;
-
-      return NextResponse.json({
-        receipt: {
-          receiptNo,
-          type: "admission",
-          date: admFee.paidDate || studentData.updatedAt || new Date().toISOString(),
-          paymentMethod: admFee.method || "cash",
-          amount: admFee.amount,
-          amountFormatted: formatLKR(admFee.amount),
-          studentId: studentDoc.id,
-          studentName: studentData.name,
-          studentGrade: studentData.gradesByYear?.[yearId] || "Student",
-          className: "Admission",
-          description: "One-Time College Admission Fee",
-          college: collegeInfo,
-        },
-      });
+    const first: any = data[0];
+    return NextResponse.json({
+      receiptNo,
+      collegeName: ctx.collegeName,
+      studentName: first.students?.full_name || "",
+      guardianName: first.students?.guardian_name || "",
+      guardianPhone: first.students?.guardian_phone || "",
+      method: first.method,
+      paidAt: first.paid_at,
+      total: items.reduce((s, i) => s + i.amount, 0),
+      items,
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
     }
-
-    return NextResponse.json(
-      { error: `Receipt "${receiptNo}" not found.` },
-      { status: 404 }
-    );
-  } catch (error: any) {
-    console.error("GET /api/owner/fees/receipt/[receiptNo] error:", error);
-    return NextResponse.json(
-      { error: "Failed to generate receipt: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to load receipt." }, { status: 500 });
   }
 }
