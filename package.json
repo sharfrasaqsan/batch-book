@@ -10,6 +10,7 @@
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "node --experimental-strip-types --test lib/*.test.ts && vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
+    "test:rules": "npx firebase-tools emulators:exec --only firestore \"node --experimental-strip-types --test tests/rules/firestore.rules.test.ts\"",
     "test:e2e": "playwright test tests/e2e",
     "test:responsive": "playwright test tests/responsive",
     "test:a11y": "playwright test tests/a11y",
@@ -27,6 +28,7 @@
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.1",
+    "@vercel/analytics": "^2.0.1",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
     "firebase": "^13.4.0",
@@ -40,6 +42,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",

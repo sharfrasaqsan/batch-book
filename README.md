@@ -204,5 +204,9 @@ npx tsc --noEmit
 npm run lint
 npm run test:unit
 npm run test:integration
+npm run test:rules
 npm run build
 ```
+
+> **Note on `npm run test:rules` (Firestore Emulator):**  
+> Running the Firestore security rules test suite (`@firebase/rules-unit-testing`) requires **Java (JDK 11+)** installed and available in `PATH`, plus **`firebase-tools`** (`npx firebase-tools`).
