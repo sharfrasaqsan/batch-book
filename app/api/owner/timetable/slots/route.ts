@@ -15,6 +15,7 @@ import {
   notifyOwnerConcurrentGradeSchedule,
 } from "@/lib/notifications";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
 import { invalidatePublicSiteDataCache } from "@/lib/public-data";
 import { getServerCache, setServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
 import type { TimetableSlot, TimeInterval, Session } from "@/types";
@@ -30,16 +31,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    let yearId = searchParams.get("yearId") || cookieYear;
-
-    if (!yearId) {
-      const activeYearSnap = await adminDb
-        .collection("academicYears")
-        .where("status", "==", "active")
-        .limit(1)
-        .get();
-      yearId = !activeYearSnap.empty ? activeYearSnap.docs[0].id : "2026";
-    }
+    const yearId = await resolveActiveYearId(searchParams.get("yearId") || cookieYear);
 
     const cacheKey = `owner:slots:${yearId}`;
     const cached = getServerCache<Record<string, unknown>>(cacheKey);
@@ -138,16 +130,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    let yearId = body.yearId || cookieYear;
-
-    if (!yearId) {
-      const activeYearSnap = await adminDb
-        .collection("academicYears")
-        .where("status", "==", "active")
-        .limit(1)
-        .get();
-      yearId = !activeYearSnap.empty ? activeYearSnap.docs[0].id : "2026";
-    }
+    const yearId = await resolveActiveYearId(body.yearId || cookieYear);
 
     // 1. Validate payload
     const parsed = CreateSlotSchema.safeParse({ ...body, yearId });

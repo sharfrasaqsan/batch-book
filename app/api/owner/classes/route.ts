@@ -18,6 +18,7 @@ import {
   notifyOwnerConcurrentGradeSchedule,
 } from "@/lib/notifications";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
 import { invalidatePublicSiteDataCache } from "@/lib/public-data";
 import { getServerCache, setServerCache, deleteServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
 import { withFirestoreMetrics } from "@/lib/firestore-metrics";
@@ -39,7 +40,7 @@ export const GET = withFirestoreMetrics("GET /api/owner/classes", async (request
   try {
     const { searchParams } = new URL(request.url);
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const yearId = await resolveActiveYearId(searchParams.get("yearId") || cookieYear);
     const cacheKey = `owner:classes:${yearId}`;
     const cachedClasses = getServerCache<ClassItem[]>(cacheKey);
     if (cachedClasses) {

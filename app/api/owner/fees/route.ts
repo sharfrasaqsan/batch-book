@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
 import {
   MonthKeyRegex,
   calculateFeeSummary,
@@ -27,7 +28,7 @@ export const GET = withFirestoreMetrics("GET /api/owner/fees", async (request: N
   try {
     const { searchParams } = new URL(request.url);
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const yearId = await resolveActiveYearId(searchParams.get("yearId") || cookieYear);
 
     // Default month: Colombo current YYYY-MM
     const currentColombo = formatColomboPattern(new Date(), "yyyy-MM");

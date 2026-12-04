@@ -4,6 +4,7 @@ import { verifyApiAuth } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { CreateStudentSchema } from "@/lib/students";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
 import { formatColomboPattern } from "@/lib/dates";
 import { findEffectiveTermsForMonth } from "@/lib/classes";
 import { generateFeeDocId } from "@/lib/fees";
@@ -152,7 +153,7 @@ export const GET = withFirestoreMetrics("GET /api/owner/students", async (reques
   try {
     const { searchParams } = new URL(request.url);
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const yearId = await resolveActiveYearId(searchParams.get("yearId") || cookieYear);
     const search = (searchParams.get("search") || "").trim();
     const grade = (searchParams.get("grade") || "").trim();
     const cursor = (searchParams.get("cursor") || "").trim();

@@ -10,6 +10,7 @@ import { formatLKR } from "@/lib/money";
 import { notify, getOwnerUserId } from "@/lib/notifications";
 import { recalculateClassSalary } from "@/lib/salary-recalc";
 import { generateAllClassesFeesForMonth } from "@/lib/fee-sync";
+import { resolveActiveYearId } from "@/lib/active-year";
 import { runWithFirestoreMetrics } from "@/lib/firestore-metrics";
 import { addMonths, subDays } from "date-fns";
 import type { Session, FeeRecord } from "@/types";
@@ -64,7 +65,7 @@ async function handleDailyCron(request: NextRequest) {
     const isMonday = now.getDay() === 1;
     const isFirstOfMonth = now.getDate() === 1;
 
-    const yearId = searchParams.get("yearId") || todayDateStr.slice(0, 4) || "2026";
+    const yearId = await resolveActiveYearId(searchParams.get("yearId"));
 
     // 2. Task A: Lock Expired Sessions & Task B/C: Reminders (only last 5 days up to today)
     const sessionsSnap = await adminDb

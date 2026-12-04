@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyApiAuth } from "@/lib/auth";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
 import { formatColomboPattern } from "@/lib/dates";
 import {
   getStudentPaymentsReport,
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || cookieYear || "2026";
+    const yearId = await resolveActiveYearId(searchParams.get("yearId") || cookieYear);
     const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
     const month = searchParams.get("month") || currentMonth;
     const type = searchParams.get("type") || "month-summary";

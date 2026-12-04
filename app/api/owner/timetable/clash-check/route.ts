@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { checkClash } from "@/lib/clash";
 import { slotToTimeInterval } from "@/lib/timetable";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
+import { resolveActiveYearId } from "@/lib/active-year";
 import type { TimeInterval, TimetableSlot } from "@/types";
 
 /**
@@ -17,16 +18,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    let yearId = body.yearId || cookieYear;
-
-    if (!yearId) {
-      const activeYearSnap = await adminDb
-        .collection("academicYears")
-        .where("status", "==", "active")
-        .limit(1)
-        .get();
-      yearId = !activeYearSnap.empty ? activeYearSnap.docs[0].id : "2026";
-    }
+    const yearId = await resolveActiveYearId(body.yearId || cookieYear);
 
     const { slotId, classId, teacherId, teacherName, className, weekday, startTime, endTime } = body;
 
