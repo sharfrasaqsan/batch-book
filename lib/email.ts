@@ -1,6 +1,5 @@
 import * as crypto from "crypto";
 import nodemailer from "nodemailer";
-import { adminDb } from "./firebase-admin.ts";
 
 export interface TeacherWelcomeEmailOptions {
   teacherEmail: string;
@@ -190,33 +189,13 @@ ${collegeName} Administration
  * Automatically checks:
  * 1. SMTP transport (SMTP_HOST, SMTP_USER, etc.)
  * 2. Resend API (RESEND_API_KEY)
- * 3. Firestore 'mail' collection (Firebase Trigger Email extension compatible)
- * 4. Fallback dev logger
+ * 3. Fallback dev logger
  */
 export async function sendTeacherWelcomeEmail(
   options: TeacherWelcomeEmailOptions
 ): Promise<EmailDispatchResult> {
   const { teacherEmail, collegeName = "Tutorial College" } = options;
   const { subject, html, text } = buildTeacherWelcomeEmailContent(options);
-
-  // 1. Record in Firestore 'mail' collection (works out-of-the-box with Firebase Trigger Email extension)
-  try {
-    await adminDb.collection("mail").add({
-      to: teacherEmail,
-      message: {
-        subject,
-        html,
-        text,
-      },
-      createdAt: new Date().toISOString(),
-      metadata: {
-        type: "teacher_welcome",
-        collegeName,
-      },
-    });
-  } catch (err) {
-    console.warn("Could not save to Firestore 'mail' collection:", err);
-  }
 
   // 2. Check for SMTP credentials in environment
   const smtpHost = process.env.SMTP_HOST;
@@ -302,6 +281,6 @@ export async function sendTeacherWelcomeEmail(
   return {
     success: true,
     delivered: false,
-    message: `Account created! Email queued in Firestore and logged. To send live emails, configure SMTP_HOST and SMTP_USER in your environment.`,
+    message: `Account created and email logged. To send live emails, configure SMTP_HOST and SMTP_USER in your environment.`,
   };
 }

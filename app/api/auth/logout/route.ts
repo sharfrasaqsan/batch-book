@@ -1,12 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
-import { invalidateSessionCache, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { NextResponse } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { ACTIVE_COLLEGE_COOKIE_NAME } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
-  const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  if (sessionCookie) {
-    invalidateSessionCache(sessionCookie);
+export async function POST() {
+  try {
+    const supabase = await createServerSupabaseClient();
+    await supabase.auth.signOut();
+  } catch {
+    // Continue clearing cookie even if signOut fails
   }
 
   const response = NextResponse.json({
@@ -14,8 +17,7 @@ export async function POST(request: NextRequest) {
     message: "Logged out successfully.",
   });
 
-  // Delete session cookie directly on the response headers (no firebase-admin needed)
-  response.cookies.set(SESSION_COOKIE_NAME, "", {
+  response.cookies.set(ACTIVE_COLLEGE_COOKIE_NAME, "", {
     maxAge: 0,
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

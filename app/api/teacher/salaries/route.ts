@@ -1,163 +1,90 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import { resolveActiveYearId } from "@/lib/active-year";
-import { formatColomboPattern } from "@/lib/dates";
-import { recalculateClassSalary } from "@/lib/salary-recalc";
-import { getSafeApiError } from "@/lib/server-cache";
-import { withFirestoreMetrics } from "@/lib/firestore-metrics";
-import type { ClassSalaryRecord, Invoice } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { dateToMonthKey, logDbQuery, monthKeyToDate } from "@/lib/db";
 
 /**
  * GET /api/teacher/salaries
- * Teacher's view of their monthly salaries, session progress, earnings, and paid invoices.
- * SECURITY: Student fee records and payment statuses are NEVER returned.
+ * Returns ONLY the caller teacher's own salary_records and invoices.
+ * Never queries fee_records.
  */
-export const GET = withFirestoreMetrics("GET /api/teacher/salaries", async (request: NextRequest) => {
-  const { errorResponse, user } = await verifyApiAuth(request, ["teacher"]);
-  if (errorResponse) return errorResponse;
-
-  const teacherId = user!.uid;
-
+export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = searchParams.get("yearId") || (await resolveActiveYearId(cookieYear));
-    const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
-    const month = searchParams.get("month") || currentMonth;
-    const forceSync = searchParams.get("sync") === "true";
-
-    // 1. Read stored salary records for this teacher & month first
-    let salariesSnap = await adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("salaries")
-      .where("teacherId", "==", teacherId)
-      .where("month", "==", month)
-      .get();
-
-    // Only create/recalculate if forced (?sync=true) or no stored records exist yet
-    if (forceSync || salariesSnap.empty) {
-      const [primaryClassesSnap, multiClassesSnap] = await Promise.all([
-        adminDb
-          .collection("years")
-          .doc(yearId)
-          .collection("classes")
-          .where("teacherId", "==", teacherId)
-          .get(),
-        adminDb
-          .collection("years")
-          .doc(yearId)
-          .collection("classes")
-          .where("teacherIds", "array-contains", teacherId)
-          .get(),
-      ]);
-
-      const seenRecalcIds = new Set<string>();
-      const recalcPromises: Promise<ClassSalaryRecord | null>[] = [];
-      primaryClassesSnap.docs.forEach((doc) => {
-        if (!seenRecalcIds.has(doc.id)) {
-          seenRecalcIds.add(doc.id);
-          recalcPromises.push(recalculateClassSalary(yearId, teacherId, doc.id, month));
-        }
-      });
-      multiClassesSnap.docs.forEach((doc) => {
-        if (!seenRecalcIds.has(doc.id)) {
-          seenRecalcIds.add(doc.id);
-          recalcPromises.push(recalculateClassSalary(yearId, teacherId, doc.id, month));
-        }
-      });
-      if (recalcPromises.length > 0) {
-        await Promise.all(recalcPromises);
-        salariesSnap = await adminDb
-          .collection("years")
-          .doc(yearId)
-          .collection("salaries")
-          .where("teacherId", "==", teacherId)
-          .where("month", "==", month)
-          .get();
-      }
+    const ctx = await requireCollegeRole(["teacher", "owner"]);
+    if (!ctx.teacherId) {
+      return NextResponse.json({ salaries: [], invoices: [] });
     }
 
-    const classes: ClassSalaryRecord[] = [];
-    let totalAmount = 0;
-    let totalReady = 0;
-    let totalPaid = 0;
-    let totalOnHold = 0;
+    const supabase = await createServerSupabaseClient();
+    const monthParam = new URL(request.url).searchParams.get("month");
 
-    salariesSnap.forEach((doc) => {
-      const data = doc.data() as ClassSalaryRecord;
-      // Sanitize: ensure no student specific records leak
-      const safeRecord: ClassSalaryRecord = {
-        id: data.id,
-        yearId: data.yearId,
-        teacherId: data.teacherId,
-        teacherName: data.teacherName,
-        classId: data.classId,
-        className: data.className,
-        grade: data.grade,
-        subject: data.subject,
-        month: data.month,
-        displayName: data.displayName,
-        studentCount: data.studentCount,
-        amount: data.amount,
-        requiredSessions: data.requiredSessions,
-        heldSessions: data.heldSessions,
-        status: data.status,
-        isPaid: data.isPaid,
-        depositDate: data.depositDate,
-        paymentMethod: data.paymentMethod,
-        invoiceId: data.invoiceId,
-        invoiceNo: data.invoiceNo,
-        paidAt: data.paidAt,
-        createdAt: data.createdAt,
-        updatedAt: data.updatedAt,
-      };
+    logDbQuery("teacher/salaries:GET", { collegeId: ctx.collegeId, teacherId: ctx.teacherId, month: monthParam });
 
-      classes.push(safeRecord);
-      totalAmount += data.amount || 0;
+    let salQuery = supabase
+      .from("salary_records")
+      .select(
+        "id, class_id, month, student_count, amount, required, held, status, invoice_id, classes(name), invoices(invoice_no, deposit_date, method)"
+      )
+      .eq("college_id", ctx.collegeId)
+      .eq("teacher_id", ctx.teacherId)
+      .order("month", { ascending: false });
 
-      if (data.status === "paid") {
-        totalPaid += data.amount || 0;
-      } else if (data.status === "ready") {
-        totalReady += data.amount || 0;
-      } else {
-        totalOnHold += data.amount || 0;
-      }
-    });
+    if (monthParam) {
+      salQuery = salQuery.eq("month", monthKeyToDate(monthParam));
+    }
 
-    classes.sort((a, b) => a.className.localeCompare(b.className));
+    let invQuery = supabase
+      .from("invoices")
+      .select("id, invoice_no, month, total, deposit_date, method, created_at")
+      .eq("college_id", ctx.collegeId)
+      .eq("teacher_id", ctx.teacherId)
+      .order("created_at", { ascending: false });
 
-    // 3. Fetch paid invoices for this teacher
-    const invoicesSnap = await adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("invoices")
-      .where("teacherId", "==", teacherId)
-      .get();
+    if (monthParam) {
+      invQuery = invQuery.eq("month", monthKeyToDate(monthParam));
+    }
 
-    const invoices: Invoice[] = [];
-    invoicesSnap.forEach((doc) => {
-      invoices.push(doc.data() as Invoice);
-    });
-    invoices.sort((a, b) => (b.invoiceNo || "").localeCompare(a.invoiceNo || ""));
+    const [{ data: salRows, error: sErr }, { data: invRows, error: iErr }] =
+      await Promise.all([salQuery, invQuery]);
 
-    return NextResponse.json({
-      yearId,
-      month,
-      classes,
-      invoices,
-      totals: {
-        totalAmount,
-        totalReady,
-        totalPaid,
-        totalOnHold,
-      },
-    });
-  } catch (error: any) {
-    console.error("GET /api/teacher/salaries error:", error);
-    const { status, message } = getSafeApiError(error, "Failed to load teacher salary overview.");
-    return NextResponse.json({ error: message }, { status });
+    if (sErr || iErr) {
+      return NextResponse.json(
+        { error: sErr?.message || iErr?.message || "Failed to load salaries." },
+        { status: 500 }
+      );
+    }
+
+    const salaries = (salRows || []).map((r: any) => ({
+      id: r.id,
+      classId: r.class_id,
+      className: r.classes?.name || "",
+      month: dateToMonthKey(r.month),
+      studentCount: r.student_count,
+      amount: Number(r.amount),
+      requiredSessions: r.required,
+      heldSessions: r.held,
+      status: r.status === "on_hold" ? "onHold" : r.status,
+      isPaid: r.status === "paid",
+      invoiceId: r.invoice_id ?? undefined,
+      invoiceNo: r.invoices?.invoice_no ?? undefined,
+      depositDate: r.invoices?.deposit_date ?? undefined,
+    }));
+
+    const invoices = (invRows || []).map((inv) => ({
+      id: inv.id,
+      invoiceNo: inv.invoice_no,
+      month: dateToMonthKey(inv.month),
+      total: Number(inv.total),
+      depositDate: inv.deposit_date,
+      method: inv.method,
+      createdAt: inv.created_at,
+    }));
+
+    return NextResponse.json({ salaries, invoices });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load teacher salaries." }, { status: 500 });
   }
-});
+}

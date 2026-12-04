@@ -1,0 +1,110 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { AuthError, requireSuperAdmin } from "@/lib/auth";
+import { createAdminSupabaseClient } from "@/lib/supabase/server";
+import { findOrCreateAuthUser } from "@/lib/platform";
+
+export const dynamic = "force-dynamic";
+
+interface RouteParams {
+  params: Promise<{ id: string }>;
+}
+
+const AddOwnerSchema = z.object({
+  action: z.enum(["add", "resend_invite", "reset_password"]).default("add"),
+  fullName: z.string().trim().min(2).optional(),
+  email: z.string().trim().email("Valid email is required."),
+});
+
+export async function POST(request: NextRequest, { params }: RouteParams) {
+  try {
+    const adminUser = await requireSuperAdmin();
+    const { id: collegeId } = await params;
+    const body = await request.json();
+    const parsed = AddOwnerSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid request." },
+        { status: 400 }
+      );
+    }
+
+    const admin = createAdminSupabaseClient();
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    const email = parsed.data.email.toLowerCase();
+
+    if (parsed.data.action === "resend_invite" || parsed.data.action === "reset_password") {
+      const { error: resetErr } = await admin.auth.resetPasswordForEmail(email, {
+        redirectTo: `${origin}/reset-password`,
+      });
+      if (resetErr) {
+        return NextResponse.json({ error: resetErr.message }, { status: 400 });
+      }
+
+      await admin.from("audit_log").insert({
+        college_id: collegeId,
+        who: adminUser.userId,
+        action:
+          parsed.data.action === "resend_invite"
+            ? "platform_resend_owner_invite"
+            : "platform_send_owner_password_reset",
+        after: { email },
+      });
+
+      return NextResponse.json({
+        success: true,
+        message:
+          parsed.data.action === "resend_invite"
+            ? `Invite sent to ${email}.`
+            : `Password reset email sent to ${email}.`,
+      });
+    }
+
+    if (!parsed.data.fullName) {
+      return NextResponse.json({ error: "Owner full name is required." }, { status: 400 });
+    }
+
+    const { userId, isNewUser } = await findOrCreateAuthUser(
+      admin,
+      email,
+      parsed.data.fullName,
+      origin
+    );
+
+    const { error: memErr } = await admin.from("memberships").upsert(
+      {
+        user_id: userId,
+        college_id: collegeId,
+        role: "owner",
+        active: true,
+      },
+      { onConflict: "user_id,college_id,role" }
+    );
+
+    if (memErr) {
+      return NextResponse.json({ error: memErr.message }, { status: 400 });
+    }
+
+    await admin.from("audit_log").insert({
+      college_id: collegeId,
+      who: adminUser.userId,
+      action: "platform_add_owner",
+      after: { email, user_id: userId, invited: isNewUser },
+    });
+
+    return NextResponse.json({
+      success: true,
+      userId,
+      invited: isNewUser,
+      message: isNewUser
+        ? `Owner added and invite sent to ${email}.`
+        : `Owner membership added for ${email}.`,
+    });
+  } catch (err: any) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: err?.message || "Operation failed." }, { status: 500 });
+  }
+}

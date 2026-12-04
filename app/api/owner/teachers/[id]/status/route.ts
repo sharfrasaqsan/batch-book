@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminAuth, adminDb } from "@/lib/firebase-admin";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { ToggleTeacherStatusSchema } from "@/lib/teachers";
 
 interface RouteParams {
@@ -9,51 +9,57 @@ interface RouteParams {
 
 /**
  * POST /api/owner/teachers/[id]/status
- * Activates or deactivates a teacher:
- * - When deactivated:
- *   - active: false in Firestore
- *   - disabled: true in Firebase Auth (cannot log in)
- *   - hidden from public site
- *   - historical data preserved
- * - When reactivated:
- *   - active: true in Firestore
- *   - disabled: false in Firebase Auth (can log in)
+ * Activates or deactivates a teacher inside THIS college only:
+ * - Updates teachers.active for (college_id, id)
+ * - Updates memberships.active ONLY for (user_id, college_id, role='teacher')
+ * - Never disables the user's Supabase Auth account or memberships in other colleges.
  */
 export async function POST(request: NextRequest, { params }: RouteParams) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
-  const { id } = await params;
-
   try {
-    const teacherDoc = await adminDb.collection("teachers").doc(id).get();
-    if (!teacherDoc.exists) {
-      return NextResponse.json({ error: "Teacher not found." }, { status: 404 });
-    }
+    const ctx = await requireCollegeRole(["owner"]);
+    const { id } = await params;
 
     const body = await request.json();
     const parsed = ToggleTeacherStatusSchema.safeParse(body);
-
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid status payload." }, { status: 400 });
     }
 
     const { active } = parsed.data;
-    const now = new Date().toISOString();
+    const adminClient = createAdminSupabaseClient();
 
-    // 1. Update Firestore record
-    await adminDb.collection("teachers").doc(id).update({
-      active,
-      updatedAt: now,
-    });
+    const { data: teacher, error: fetchErr } = await adminClient
+      .from("teachers")
+      .select("id, user_id, college_id")
+      .eq("college_id", ctx.collegeId)
+      .eq("id", id)
+      .maybeSingle();
 
-    // 2. Update Firebase Auth status to prevent/allow login
-    try {
-      await adminAuth.updateUser(id, {
-        disabled: !active,
-      });
-    } catch (authErr: any) {
-      console.warn("Could not update Firebase Auth user disabled status:", authErr.message);
+    if (fetchErr || !teacher) {
+      return NextResponse.json({ error: "Teacher not found." }, { status: 404 });
+    }
+
+    const { error: updateTeacherErr } = await adminClient
+      .from("teachers")
+      .update({ active })
+      .eq("college_id", ctx.collegeId)
+      .eq("id", id);
+
+    if (updateTeacherErr) {
+      return NextResponse.json({ error: updateTeacherErr.message }, { status: 500 });
+    }
+
+    if (teacher.user_id) {
+      const { error: memErr } = await adminClient
+        .from("memberships")
+        .update({ active })
+        .eq("college_id", ctx.collegeId)
+        .eq("user_id", teacher.user_id)
+        .eq("role", "teacher");
+
+      if (memErr) {
+        return NextResponse.json({ error: memErr.message }, { status: 500 });
+      }
     }
 
     return NextResponse.json({
@@ -61,10 +67,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       active,
       message: active ? "Teacher activated." : "Teacher deactivated.",
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to update teacher status: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to update teacher status." }, { status: 500 });
   }
 }

@@ -1,119 +1,88 @@
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { adminAuth, adminDb } from "@/lib/firebase-admin";
-import { SESSION_COOKIE_NAME, SESSION_COOKIE_MAX_AGE } from "@/lib/auth";
-import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  ACTIVE_COLLEGE_COOKIE_MAX_AGE,
+  ACTIVE_COLLEGE_COOKIE_NAME,
+  getSessionUser,
+} from "@/lib/auth";
 
-const SessionSchema = z.object({
-  idToken: z.string().min(1, "ID token is required"),
-});
+export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const parsed = SessionSchema.safeParse(body);
+/**
+ * POST /api/auth/session
+ * Called immediately after Supabase email+password sign-in.
+ * Determines destination:
+ *   - super_admin -> /platform
+ *   - 1 active membership in an active college -> sets tcm_college cookie -> /owner or /teacher
+ *   - >1 active memberships -> /choose-college
+ *   - 0 active memberships -> 403
+ */
+export async function POST() {
+  const supabase = await createServerSupabaseClient();
+  const sessionUser = await getSessionUser(supabase);
 
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Invalid token payload provided." },
-        { status: 400 }
-      );
-    }
+  if (!sessionUser) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
 
-    const { idToken } = parsed.data;
+  // 1. Check platform super admin
+  const { data: adminRow } = await supabase
+    .from("platform_admins")
+    .select("user_id")
+    .eq("user_id", sessionUser.userId)
+    .maybeSingle();
 
-    // 1. Verify ID token with Firebase Admin (using cached public keys)
-    const decodedIdToken = await adminAuth.verifyIdToken(idToken);
-    const uid = decodedIdToken.uid;
-    const email = decodedIdToken.email || "";
-
-    // 2. Read role strictly from Firebase Auth custom claims or Firestore users collection
-    let role: "owner" | "teacher" | null = null;
-    let isTeacher = false;
-
-    if (decodedIdToken.role === "owner" || decodedIdToken.role === "teacher") {
-      role = decodedIdToken.role;
-      isTeacher = role === "teacher" || decodedIdToken.isTeacher === true;
-    } else {
-      // Check Firebase Auth user record directly
-      const userRecord = await adminAuth.getUser(uid);
-      if (userRecord.customClaims?.role === "owner" || userRecord.customClaims?.role === "teacher") {
-        role = userRecord.customClaims.role;
-        isTeacher = role === "teacher" || userRecord.customClaims.isTeacher === true;
-      } else {
-        // Check Firestore database
-        const userDoc = await adminDb.collection("users").doc(uid).get();
-        if (userDoc.exists) {
-          const data = userDoc.data();
-          const docRole = data?.role;
-          if (docRole === "owner" || docRole === "teacher") {
-            role = docRole;
-            isTeacher = role === "teacher" || data?.isTeacher === true;
-            // Sync claim back to Firebase Auth so subsequent tokens contain it
-            await adminAuth.setCustomUserClaims(uid, role === "owner" ? { role, isTeacher } : { role });
-          }
-        } else {
-          // Fallback / Self-healing: check if user document was created with an auto-generated ID or matched by uid / email
-          let snap = await adminDb.collection("users").where("uid", "==", uid).limit(1).get();
-          if (snap.empty && email) {
-            snap = await adminDb.collection("users").where("email", "==", email).limit(1).get();
-          }
-          if (!snap.empty) {
-            const matchedDoc = snap.docs[0];
-            const data = matchedDoc.data();
-            const docRole = data?.role;
-            if (docRole === "owner" || docRole === "teacher") {
-              role = docRole;
-              isTeacher = role === "teacher" || data?.isTeacher === true;
-              // Auto-heal: Ensure users/{uid} exists with proper document ID
-              await adminDb.collection("users").doc(uid).set(
-                {
-                  ...data,
-                  uid,
-                  updatedAt: new Date().toISOString(),
-                },
-                { merge: true }
-              );
-              await adminAuth.setCustomUserClaims(uid, role === "owner" ? { role, isTeacher } : { role });
-            }
-          }
-        }
-      }
-    }
-
-    // For owners, also ensure isTeacher is synced from Firestore if customClaims didn't have it explicitly
-    if (role === "owner" && decodedIdToken.isTeacher === undefined) {
-      const userDoc = await adminDb.collection("users").doc(uid).get();
-      if (userDoc.exists && userDoc.data()?.isTeacher === true) {
-        isTeacher = true;
-        await adminAuth.setCustomUserClaims(uid, { role: "owner", isTeacher: true });
-      }
-    }
-
-    // Strictly reject any user without an authorized role in Firebase / Firestore
-    if (!role) {
-      return NextResponse.json(
-        { error: "Access denied. Your account is not registered as an owner or teacher in Firebase/Firestore." },
-        { status: 403 }
-      );
-    }
-
-    // 3. Exchange ID token for official Firebase session cookie
-    const sessionCookie = await adminAuth.createSessionCookie(idToken, {
-      expiresIn: SESSION_COOKIE_MAX_AGE * 1000,
+  if (adminRow) {
+    return NextResponse.json({
+      status: "ok",
+      isSuperAdmin: true,
+      redirectTo: "/platform",
     });
+  }
 
-    // 4. Set HTTP-only secure cookie on the response
+  // 2. Load active memberships for active colleges
+  const { data: memberships, error } = await supabase
+    .from("memberships")
+    .select("college_id, role, active, colleges!inner(id, name, logo_path, status)")
+    .eq("user_id", sessionUser.userId)
+    .eq("active", true)
+    .eq("colleges.status", "active");
+
+  if (error) {
+    return NextResponse.json(
+      { error: "Unable to verify college memberships." },
+      { status: 500 }
+    );
+  }
+
+  const activeList = memberships || [];
+  if (activeList.length === 0) {
+    return NextResponse.json(
+      {
+        error:
+          "No active college membership found, or your college is currently suspended.",
+      },
+      { status: 403 }
+    );
+  }
+
+  // Unique colleges the user belongs to
+  const uniqueColleges = new Set(activeList.map((m) => m.college_id));
+
+  if (uniqueColleges.size === 1) {
+    const preferred =
+      activeList.find((m) => m.role === "owner") || activeList[0];
+    const targetUrl = preferred.role === "owner" ? "/owner" : "/teacher";
+
     const response = NextResponse.json({
       status: "ok",
-      role,
-      isTeacher,
-      uid,
-      email,
+      collegeId: preferred.college_id,
+      role: preferred.role,
+      redirectTo: targetUrl,
     });
 
-    response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, {
-      maxAge: SESSION_COOKIE_MAX_AGE,
+    response.cookies.set(ACTIVE_COLLEGE_COOKIE_NAME, preferred.college_id, {
+      maxAge: ACTIVE_COLLEGE_COOKIE_MAX_AGE,
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       path: "/",
@@ -121,10 +90,12 @@ export async function POST(request: NextRequest) {
     });
 
     return response;
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error?.message || "Authentication failed. Unable to verify user session with Firebase." },
-      { status: 401 }
-    );
   }
+
+  // Multiple colleges -> let user choose
+  return NextResponse.json({
+    status: "ok",
+    redirectTo: "/choose-college",
+    collegeCount: uniqueColleges.size,
+  });
 }

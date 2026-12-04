@@ -1,18 +1,18 @@
 "use client";
 
-import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 /**
- * Signs out of both server session cookie and Firebase client auth in parallel,
+ * Signs out of both Supabase browser session and server cookies,
  * then navigates cleanly to /login.
  */
 export async function performSignOut(router?: {
   replace: (url: string) => void;
 }): Promise<void> {
+  const supabase = createBrowserSupabaseClient();
   const [logoutResult] = await Promise.allSettled([
     fetch("/api/auth/logout", { method: "POST" }),
-    signOut(auth),
+    supabase.auth.signOut(),
   ]);
 
   const serverCleared =

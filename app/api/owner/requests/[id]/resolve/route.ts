@@ -1,186 +1,47 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { recordAuditLog } from "@/lib/audit";
-import { getActiveYearId } from "@/lib/active-year";
-import { recalculateClassSalary } from "@/lib/salary-recalc";
-import { notify } from "@/lib/notifications";
-import type { CorrectionRequest, Session } from "@/types";
+import { z } from "zod";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-/**
- * POST /api/owner/requests/[id]/resolve
- * Approves or rejects a teacher's session correction request.
- * Approving sets the session status (held/missed) as requested.
- * Both actions write auditLog entries.
- */
+const ResolveSchema = z.object({
+  decision: z.enum(["approved", "rejected", "approve", "reject"]),
+});
+
 export async function POST(request: NextRequest, { params }: RouteParams) {
-  const { user, errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const { id } = await params;
+
     const body = await request.json();
-    const { action } = body;
-
-    if (action !== "approve" && action !== "reject") {
-      return NextResponse.json(
-        { error: "Invalid action. Must be 'approve' or 'reject'." },
-        { status: 400 }
-      );
+    const parsed = ResolveSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Decision must be approved or rejected." }, { status: 400 });
     }
 
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request, body.yearId);
-    if (yearError) return yearError;
-    const now = new Date().toISOString();
+    const normalized =
+      parsed.data.decision === "approve" || parsed.data.decision === "approved"
+        ? "approved"
+        : "rejected";
 
-    const requestRef = adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("correctionRequests")
-      .doc(id);
+    const { data: updated, error } = await supabase.rpc("approve_correction", {
+      p_request_id: id,
+      p_decision: normalized,
+    });
 
-    const requestDoc = await requestRef.get();
-    if (!requestDoc.exists) {
-      return NextResponse.json({ error: "Correction request not found." }, { status: 404 });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
-    const reqData = requestDoc.data()!;
-    if (reqData.status !== "pending") {
-      return NextResponse.json(
-        { error: `This request has already been ${reqData.status}.` },
-        { status: 400 }
-      );
+    return NextResponse.json({ success: true, request: updated });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
     }
-
-    const sessionId = reqData.sessionId;
-    const sessionRef = adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("sessions")
-      .doc(sessionId);
-
-    const sessionDoc = await sessionRef.get();
-    if (!sessionDoc.exists) {
-      return NextResponse.json({ error: "Associated session not found." }, { status: 404 });
-    }
-
-    const sessionData = sessionDoc.data() as Session;
-    const previousStatus = sessionData.status;
-
-    if (action === "approve") {
-      // 1. Update session status to the requested status
-      await sessionRef.update({
-        status: reqData.requestedStatus,
-        markedAt: now,
-        markedBy: "owner_approved",
-        updatedAt: now,
-      });
-
-      // 2. Mark request as approved
-      await requestRef.update({
-        status: "approved",
-        resolvedAt: now,
-        resolvedBy: user!.email || "owner",
-        updatedAt: now,
-      });
-
-      // 3. Record auditLog
-      await recordAuditLog({
-        who: user!.email || "owner",
-        role: "owner",
-        action: "correction_request_approved",
-        entity: "session",
-        entityId: sessionId,
-        before: previousStatus,
-        after: reqData.requestedStatus,
-        yearId,
-        metadata: {
-          requestId: id,
-          teacherId: reqData.teacherId,
-          className: reqData.className,
-          reason: reqData.reason,
-        },
-      });
-
-      // Recalculate salary for this teacher, class, and month
-      try {
-        await recalculateClassSalary(
-          yearId,
-          sessionData.teacherId,
-          sessionData.classId,
-          sessionData.countsForMonth
-        );
-      } catch (recalcErr) {
-        console.error("Salary recalc error after resolving correction:", recalcErr);
-      }
-
-      // Notify teacher of approval
-      try {
-        await notify(
-          reqData.teacherId,
-          "Correction Request Approved",
-          `Your session correction request for ${sessionData.className} was approved by the owner. Session marked as ${reqData.requestedStatus}.`,
-          "/teacher/timetable"
-        );
-      } catch (notifErr) {
-        console.error("Correction resolve notify teacher error:", notifErr);
-      }
-
-      return NextResponse.json({
-        message: `Correction request approved. Session marked as ${reqData.requestedStatus}.`,
-        status: "approved",
-      });
-    } else {
-      // Reject request without altering session status
-      await requestRef.update({
-        status: "rejected",
-        resolvedAt: now,
-        resolvedBy: user!.email || "owner",
-        updatedAt: now,
-      });
-
-      // Record auditLog
-      await recordAuditLog({
-        who: user!.email || "owner",
-        role: "owner",
-        action: "correction_request_rejected",
-        entity: "correctionRequest",
-        entityId: id,
-        before: "pending",
-        after: "rejected",
-        yearId,
-        metadata: {
-          sessionId,
-          teacherId: reqData.teacherId,
-          reason: reqData.reason,
-        },
-      });
-
-      // Notify teacher of rejection
-      try {
-        await notify(
-          reqData.teacherId,
-          "Correction Request Rejected",
-          `Your session correction request for ${sessionData.className} was reviewed and rejected by the owner.`,
-          "/teacher/timetable"
-        );
-      } catch (notifErr) {
-        console.error("Correction reject notify teacher error:", notifErr);
-      }
-
-      return NextResponse.json({
-        message: "Correction request rejected.",
-        status: "rejected",
-      });
-    }
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to resolve correction request: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to resolve request." }, { status: 500 });
   }
 }

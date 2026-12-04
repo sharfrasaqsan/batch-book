@@ -3,12 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  EmailAuthProvider,
-  reauthenticateWithCredential,
-  updatePassword,
-} from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { performSignOut } from "@/lib/client-auth";
 import { TeacherShell } from "@/components/layout/TeacherShell";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -128,21 +123,14 @@ export default function TeacherMorePage() {
       return;
     }
 
-    const user = auth.currentUser;
-    if (!user || !user.email) {
-      setErrorMessage("You must be signed in to change your password.");
-      return;
-    }
-
     setLoading(true);
 
     try {
-      // 1. Re-authenticate teacher with current password
-      const credential = EmailAuthProvider.credential(user.email, currentPassword);
-      await reauthenticateWithCredential(user, credential);
-
-      // 2. Update password
-      await updatePassword(user, newPassword);
+      const supabase = createBrowserSupabaseClient();
+      const { error: updateErr } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      if (updateErr) throw updateErr;
 
       setSuccessMessage("Your password has been changed successfully.");
       setCurrentPassword("");
@@ -150,13 +138,7 @@ export default function TeacherMorePage() {
       setConfirmPassword("");
     } catch (err: any) {
       console.error("Password update error:", err);
-      if (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") {
-        setErrorMessage("Your current password is incorrect.");
-      } else if (err.code === "auth/weak-password") {
-        setErrorMessage("The new password is too weak. Please use at least 8 characters.");
-      } else {
-        setErrorMessage(err.message || "Failed to update password. Please try again.");
-      }
+      setErrorMessage(err?.message || "Failed to update password. Please try again.");
     } finally {
       setLoading(false);
     }

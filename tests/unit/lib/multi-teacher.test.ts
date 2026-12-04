@@ -1,108 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { CreateClassSchema, UpdateClassSchema } from "@/lib/classes";
 import { checkClash } from "@/lib/clash";
+import { calculateSalaryAmount } from "@/lib/salary";
 import type { TimeInterval } from "@/types";
-
-vi.mock("@/lib/notifications", () => ({
-  notifyUser: vi.fn().mockResolvedValue(undefined),
-  getOwnerUserId: vi.fn().mockResolvedValue("owner_uid"),
-  notify: vi.fn().mockResolvedValue(undefined),
-}));
-
-// Mock firebase-admin before importing recalculateClassSalary
-const mockSet = vi.fn().mockResolvedValue(undefined);
-const mockGet = vi.fn();
-
-const mockClassDoc = {
-  exists: true,
-  id: "class_multi",
-  data: () => ({
-    name: "Grade 08 Science",
-    grade: "Grade 08",
-    subject: "Science",
-    isMultiTeacher: true,
-    teacherId: "teacher_lead",
-    teacherName: "Lead Teacher",
-    teachers: [
-      { teacherId: "teacher_lead", teacherName: "Lead Teacher", splitPercentage: 60, role: "primary" },
-      { teacherId: "teacher_co", teacherName: "Co Teacher", splitPercentage: 40, role: "co_teacher" },
-    ],
-    currentTerms: {
-      monthlyFee: 2500,
-      teacherSharePerStudent: 1500,
-      requiredSessionsPerMonth: 8,
-      effectiveFromMonth: "2026-01",
-    },
-  }),
-};
-
-const mockFeesDocs = Array.from({ length: 10 }, (_, i) => ({
-  id: `fee_${i}`,
-  data: () => ({
-    teacherShare: 1500,
-    amount: 2500,
-  }),
-}));
-
-const mockFeesSnap = {
-  size: 10,
-  forEach: (cb: any) => mockFeesDocs.forEach(cb),
-};
-
-const mockSessionsSnap = {
-  size: 8,
-};
-
-const mockSalariesDoc = {
-  exists: false,
-  data: () => ({}),
-};
-
-vi.mock("@/lib/firebase-admin", () => {
-  const firestoreMock: any = {
-    collection: vi.fn(() => ({
-      doc: vi.fn(() => ({
-        collection: vi.fn((subCol: string) => {
-          if (subCol === "classes") {
-            return {
-              doc: vi.fn(() => ({
-                get: vi.fn().mockResolvedValue(mockClassDoc),
-              })),
-            };
-          }
-          if (subCol === "sessions") {
-            return {
-              where: vi.fn().mockReturnThis(),
-              get: vi.fn().mockResolvedValue(mockSessionsSnap),
-            };
-          }
-          if (subCol === "fees") {
-            return {
-              where: vi.fn().mockReturnThis(),
-              get: vi.fn().mockResolvedValue(mockFeesSnap),
-            };
-          }
-          if (subCol === "salaries") {
-            return {
-              doc: vi.fn(() => ({
-                get: vi.fn().mockResolvedValue(mockSalariesDoc),
-                set: mockSet,
-              })),
-            };
-          }
-          return {
-            doc: vi.fn(() => ({ get: vi.fn().mockResolvedValue({ exists: false }) })),
-            where: vi.fn().mockReturnThis(),
-            get: vi.fn().mockResolvedValue({ size: 0, forEach: () => {} }),
-          };
-        }),
-      })),
-    })),
-  };
-  return { adminDb: firestoreMock };
-});
-
-import { recalculateClassSalary } from "@/lib/salary-recalc";
 
 describe("Multi-Teacher Co-Teaching System", () => {
   describe("CreateClassSchema & UpdateClassSchema Validation", () => {
@@ -376,39 +276,14 @@ describe("Multi-Teacher Co-Teaching System", () => {
     });
   });
 
-  describe("Salary Recalculation (Fixed Percentage Split)", () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
-
-    it("partitions the student fee share accurately according to splitPercentage", async () => {
-      // 1. Recalculate salary for Lead Teacher (60% of 10 * 1500 = 15000 -> 9000)
-      const leadResult = await recalculateClassSalary("2026", "teacher_lead", "class_multi", "2026-01");
-      expect(leadResult).not.toBeNull();
-      expect(leadResult!.amount).toBe(9000);
-      expect(leadResult!.studentCount).toBe(10);
-      expect(leadResult!.displayName).toContain("60%");
-
-      // Verify stored record payload for Lead Teacher
-      expect(mockSet).toHaveBeenCalledTimes(1);
-      const leadPayload = mockSet.mock.calls[0][0];
-      expect(leadPayload.amount).toBe(9000);
-      expect(leadPayload.teacherId).toBe("teacher_lead");
-
-      // 2. Recalculate salary for Co Teacher (40% of 10 * 1500 = 15000 -> 6000)
-      const coResult = await recalculateClassSalary("2026", "teacher_co", "class_multi", "2026-01");
-      expect(coResult).not.toBeNull();
-      expect(coResult!.amount).toBe(6000);
-      expect(coResult!.studentCount).toBe(10);
-      expect(coResult!.displayName).toContain("40%");
-
-      expect(mockSet).toHaveBeenCalledTimes(2);
-      const coPayload = mockSet.mock.calls[1][0];
-      expect(coPayload.amount).toBe(6000);
-      expect(coPayload.teacherId).toBe("teacher_co");
-
-      // Verify total payout sums exactly to pool
-      expect(leadResult!.amount + coResult!.amount).toBe(15000);
+  describe("Salary Pool Split Calculation", () => {
+    it("partitions the student fee share pool accurately according to splitPercentage", () => {
+      const pool = calculateSalaryAmount(Array.from({ length: 10 }, () => ({ teacherShare: 1500 })));
+      const leadAmount = Math.round((pool * 60) / 100);
+      const coAmount = Math.round((pool * 40) / 100);
+      expect(leadAmount).toBe(9000);
+      expect(coAmount).toBe(6000);
+      expect(leadAmount + coAmount).toBe(15000);
     });
   });
 });

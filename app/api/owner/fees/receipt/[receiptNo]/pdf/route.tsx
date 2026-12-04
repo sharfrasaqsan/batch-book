@@ -5,317 +5,121 @@ import {
   Page,
   Text,
   View,
+  Image,
   StyleSheet,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { fetchCollegeBranding } from "@/lib/db/reports";
 import { formatLKR } from "@/lib/money";
-import type { CollegeProfile, FeeRecord, Student } from "@/types";
+import { dateToMonthKey } from "@/lib/db";
 
 interface RouteParams {
   params: Promise<{ receiptNo: string }>;
 }
 
 const styles = StyleSheet.create({
-  page: {
-    padding: 40,
-    fontSize: 10,
-    fontFamily: "Helvetica",
-    color: "#1C1F23",
-    backgroundColor: "#FFFFFF",
-  },
-  header: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#E4E1DA",
-    paddingBottom: 15,
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  collegeTitle: {
-    fontSize: 18,
-    fontFamily: "Helvetica-Bold",
-    marginBottom: 4,
-  },
-  collegeSubtitle: {
-    fontSize: 9,
-    color: "#5F6670",
-    marginBottom: 2,
-  },
-  badge: {
-    marginTop: 8,
-    fontSize: 9,
-    fontFamily: "Helvetica-Bold",
-    color: "#1F5C4D",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
-  metaGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: "#E4E1DA",
-    borderRadius: 4,
-    padding: 10,
-  },
-  metaCol: {
-    width: "50%",
-    marginBottom: 6,
-  },
-  metaLabel: {
-    fontSize: 8,
-    color: "#5F6670",
-    textTransform: "uppercase",
-    marginBottom: 1,
-  },
-  metaValue: {
-    fontSize: 10,
-    fontFamily: "Helvetica-Bold",
-  },
-  table: {
-    borderWidth: 1,
-    borderColor: "#E4E1DA",
-    borderRadius: 4,
-    marginBottom: 20,
-  },
-  tableHeader: {
-    flexDirection: "row",
-    backgroundColor: "#FAF9F6",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E4E1DA",
-    padding: 8,
-  },
-  tableRow: {
-    flexDirection: "row",
-    padding: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E4E1DA",
-  },
-  tableFooter: {
-    flexDirection: "row",
-    backgroundColor: "#FAF9F6",
-    padding: 10,
-  },
-  colDesc: {
-    flex: 3,
-  },
-  colAmt: {
-    flex: 1,
-    textAlign: "right",
-  },
-  bold: {
-    fontFamily: "Helvetica-Bold",
-  },
-  totalText: {
-    fontSize: 12,
-    fontFamily: "Helvetica-Bold",
-    color: "#1F5C4D",
-  },
-  footerNotice: {
-    marginTop: 30,
-    textAlign: "center",
-    fontSize: 8,
-    color: "#5F6670",
-  },
+  page: { padding: 40, fontSize: 10, fontFamily: "Helvetica", color: "#1C1F23", backgroundColor: "#FFFFFF" },
+  header: { borderBottomWidth: 1, borderBottomColor: "#E4E1DA", paddingBottom: 14, marginBottom: 18, alignItems: "center" },
+  logo: { width: 42, height: 42, marginBottom: 6, objectFit: "contain" },
+  collegeTitle: { fontSize: 18, fontFamily: "Helvetica-Bold", marginBottom: 3, color: "#1F5C4D" },
+  collegeSubtitle: { fontSize: 9, color: "#5F6670", marginBottom: 2 },
+  badge: { marginTop: 6, fontSize: 9, fontFamily: "Helvetica-Bold", color: "#1F5C4D", textTransform: "uppercase" },
+  metaBox: { borderWidth: 1, borderColor: "#E4E1DA", borderRadius: 4, padding: 10, marginBottom: 16 },
+  metaRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
+  tableHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#1F5C4D", paddingBottom: 5, marginBottom: 6, fontFamily: "Helvetica-Bold" },
+  tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#F0EDE6", paddingVertical: 5 },
+  totalRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#1C1F23", fontFamily: "Helvetica-Bold", fontSize: 12 },
 });
 
-interface ReceiptDocProps {
-  receiptNo: string;
-  date: string;
-  paymentMethod: string;
-  amount: number;
-  studentName: string;
-  studentGrade: string;
-  description: string;
-  college: {
-    name: string;
-    address: string;
-    phone?: string;
-    email?: string;
-  };
-}
-
-function ReceiptDocument({
-  receiptNo,
-  date,
-  paymentMethod,
-  amount,
-  studentName,
-  studentGrade,
-  description,
-  college,
-}: ReceiptDocProps) {
-  const formattedAmt = formatLKR(amount);
-  const formattedDate = new Date(date).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+function buildReceiptDocument(
+  receiptNo: string,
+  rows: any[],
+  branding: Awaited<ReturnType<typeof fetchCollegeBranding>>
+) {
+  const first: any = rows[0];
+  const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
 
   return (
-    <Document title={`Receipt-${receiptNo}`}>
-      <Page size="A5" orientation="portrait" style={styles.page}>
+    <Document>
+      <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <Text style={styles.collegeTitle}>{college.name}</Text>
-          <Text style={styles.collegeSubtitle}>{college.address}</Text>
-          {college.phone ? <Text style={styles.collegeSubtitle}>Tel: {college.phone}</Text> : null}
-          <Text style={styles.badge}>Official Payment Receipt</Text>
+          {branding.logoUrl && <Image src={branding.logoUrl} style={styles.logo} />}
+          <Text style={styles.collegeTitle}>{branding.name}</Text>
+          {branding.address && <Text style={styles.collegeSubtitle}>{branding.address}</Text>}
+          {branding.phone && <Text style={styles.collegeSubtitle}>{branding.phone}</Text>}
+          <Text style={styles.badge}>Official Fee Receipt</Text>
         </View>
 
-        <View style={styles.metaGrid}>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Receipt No</Text>
-            <Text style={styles.metaValue}>{receiptNo}</Text>
+        <View style={styles.metaBox}>
+          <View style={styles.metaRow}>
+            <Text>Receipt No: {receiptNo}</Text>
+            <Text>Date: {first.paid_at ? new Date(first.paid_at).toLocaleDateString() : "-"}</Text>
           </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Date Issued</Text>
-            <Text style={styles.metaValue}>{formattedDate}</Text>
+          <View style={styles.metaRow}>
+            <Text>Student: {first.students?.full_name || "-"}</Text>
+            <Text>Method: {(first.method || "cash").toUpperCase()}</Text>
           </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Student Name</Text>
-            <Text style={styles.metaValue}>{studentName}</Text>
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Grade / Academic Year</Text>
-            <Text style={styles.metaValue}>{studentGrade || "Student"}</Text>
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Payment Method</Text>
-            <Text style={styles.metaValue}>{paymentMethod.toUpperCase()}</Text>
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Payment Status</Text>
-            <Text style={styles.metaValue}>PAID (COMPLETED)</Text>
+          <View style={styles.metaRow}>
+            <Text>Guardian: {first.students?.guardian_name || "-"}</Text>
+            <Text>Phone: {first.students?.guardian_phone || "-"}</Text>
           </View>
         </View>
 
-        <View style={styles.table}>
-          <View style={styles.tableHeader}>
-            <Text style={[styles.colDesc, styles.bold]}>Description</Text>
-            <Text style={[styles.colAmt, styles.bold]}>Amount (LKR)</Text>
-          </View>
-          <View style={styles.tableRow}>
-            <Text style={styles.colDesc}>{description}</Text>
-            <Text style={[styles.colAmt, styles.bold]}>{formattedAmt}</Text>
-          </View>
-          <View style={styles.tableFooter}>
-            <Text style={[styles.colDesc, styles.bold]}>Total Paid</Text>
-            <Text style={[styles.colAmt, styles.totalText]}>{formattedAmt}</Text>
-          </View>
+        <View style={styles.tableHeader}>
+          <Text style={{ flex: 2 }}>Class</Text>
+          <Text style={{ flex: 1 }}>Month</Text>
+          <Text style={{ flex: 1, textAlign: "right" }}>Amount</Text>
         </View>
 
-        <Text style={styles.footerNotice}>
-          Thank you for your payment. Please retain this official receipt for your records.
-        </Text>
+        {rows.map((r: any) => (
+          <View key={r.id} style={styles.tableRow}>
+            <Text style={{ flex: 2 }}>{r.classes?.name || "-"}</Text>
+            <Text style={{ flex: 1 }}>{dateToMonthKey(r.month)}</Text>
+            <Text style={{ flex: 1, textAlign: "right" }}>{formatLKR(Number(r.amount))}</Text>
+          </View>
+        ))}
+
+        <View style={styles.totalRow}>
+          <Text>Total Paid</Text>
+          <Text>{formatLKR(total)}</Text>
+        </View>
       </Page>
     </Document>
   );
 }
 
-/**
- * GET /api/owner/fees/receipt/[receiptNo]/pdf
- * Generates and returns a downloadable/streamable PDF receipt.
- */
-export async function GET(request: NextRequest, { params }: RouteParams) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
-  const { receiptNo } = await params;
-
+export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
-    const { searchParams } = new URL(request.url);
-    const receiptYear = receiptNo.match(/^(?:FEE|ADM)-(\d{4})-/)?.[1] || null;
-    const { yearId, errorResponse: yearError } = await getActiveYearId(
-      request,
-      searchParams.get("yearId") || receiptYear
-    );
-    if (yearError) return yearError;
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
+    const { receiptNo } = await params;
 
-    // 1. Fetch college profile
-    const collegeDoc = await adminDb.collection("settings").doc("college").get();
-    const collegeData = (collegeDoc.exists ? collegeDoc.data() : null) as CollegeProfile | null;
+    const [{ data: rows, error }, branding] = await Promise.all([
+      supabase
+        .from("fee_records")
+        .select("id, month, amount, method, paid_at, receipt_no, students(full_name, guardian_name, guardian_phone), classes(name)")
+        .eq("college_id", ctx.collegeId)
+        .eq("receipt_no", receiptNo),
+      fetchCollegeBranding(supabase, ctx.collegeId),
+    ]);
 
-    const collegeInfo = {
-      name: collegeData?.name || "Tutorial College",
-      address: collegeData?.address || "Colombo, Sri Lanka",
-      phone: collegeData?.phone || "",
-      email: collegeData?.email || "",
-    };
-
-    // 2. Search tuition fee records
-    const feesSnap = await adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("fees")
-      .where("receiptNo", "==", receiptNo)
-      .limit(1)
-      .get();
-
-    if (!feesSnap.empty) {
-      const feeData = feesSnap.docs[0].data() as FeeRecord;
-      const pdfBuffer = await renderToBuffer(
-        React.createElement(ReceiptDocument, {
-          receiptNo,
-          date: feeData.paidAt || feeData.updatedAt || new Date().toISOString(),
-          paymentMethod: feeData.paymentMethod || "cash",
-          amount: feeData.amount,
-          studentName: feeData.studentName || "Student",
-          studentGrade: feeData.grade || "",
-          description: `${feeData.className || "Class Fee"} - Monthly Tuition (${feeData.month})`,
-          college: collegeInfo,
-        }) as any
-      );
-
-      return new NextResponse(new Uint8Array(pdfBuffer), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/pdf",
-          "Content-Disposition": `inline; filename="receipt-${receiptNo}.pdf"`,
-        },
-      });
+    if (error || !rows || rows.length === 0) {
+      return NextResponse.json({ error: "Receipt not found." }, { status: 404 });
     }
 
-    // 3. Search admission fee records
-    const studentsSnap = await adminDb
-      .collection("students")
-      .where("admissionFee.receiptNo", "==", receiptNo)
-      .limit(1)
-      .get();
-
-    if (!studentsSnap.empty) {
-      const studentData = studentsSnap.docs[0].data() as Student;
-      const admFee = studentData.admissionFee;
-
-      const pdfBuffer = await renderToBuffer(
-        React.createElement(ReceiptDocument, {
-          receiptNo,
-          date: admFee.paidDate || studentData.updatedAt || new Date().toISOString(),
-          paymentMethod: admFee.method || "cash",
-          amount: admFee.amount,
-          studentName: studentData.name,
-          studentGrade: studentData.gradesByYear?.[yearId] || "Grade 10",
-          description: "One-Time College Admission Fee",
-          college: collegeInfo,
-        }) as any
-      );
-
-      return new NextResponse(new Uint8Array(pdfBuffer), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/pdf",
-          "Content-Disposition": `inline; filename="receipt-${receiptNo}.pdf"`,
-        },
-      });
+    const buffer = await renderToBuffer(buildReceiptDocument(receiptNo, rows, branding));
+    return new NextResponse(new Uint8Array(buffer), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="receipt-${receiptNo}.pdf"`,
+      },
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
     }
-
-    return NextResponse.json({ error: `Receipt "${receiptNo}" not found.` }, { status: 404 });
-  } catch (error: any) {
-    console.error("GET /api/owner/fees/receipt/[receiptNo]/pdf error:", error);
-    return NextResponse.json(
-      { error: "Failed to generate receipt PDF: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to generate receipt PDF." }, { status: 500 });
   }
 }

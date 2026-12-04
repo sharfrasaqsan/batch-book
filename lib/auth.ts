@@ -1,271 +1,216 @@
-import { adminAuth, adminDb } from "./firebase-admin.ts";
-import type { UserRole, AuthUser } from "../types/index.ts";
+import { cookies } from "next/headers.js";
 import { NextResponse, type NextRequest } from "next/server.js";
-import { generateTemporaryPassword } from "./email.ts";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createServerSupabaseClient } from "./supabase/server.ts";
+import type { AuthUser, UserRole } from "../types/index.ts";
 
-export const SESSION_COOKIE_NAME = "__session";
-export const SESSION_COOKIE_MAX_AGE = 5 * 24 * 60 * 60; // 5 days in seconds
+export const ACTIVE_COLLEGE_COOKIE_NAME = "tcm_college";
+export const ACTIVE_COLLEGE_COOKIE_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
+
+export class AuthError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "AuthError";
+    this.status = status;
+  }
+}
+
+export interface SessionUser {
+  userId: string;
+  email: string;
+  fullName: string;
+}
+
+export interface CollegeAuthContext {
+  userId: string;
+  email: string;
+  collegeId: string;
+  role: UserRole;
+  teacherId: string | null;
+  collegeName: string;
+  collegeLogoPath: string | null;
+}
 
 /**
- * Creates a teacher user in Firebase Auth with the "teacher" custom claim,
- * records the teacher in Firestore, provisions initial password, and generates a password setup link.
+ * Returns the authenticated Supabase user from SSR cookies, or null if unauthenticated.
  */
-export async function createTeacherAccount(
-  email: string,
-  name: string,
-  initialPassword?: string
-): Promise<{ uid: string; email: string; password: string; resetLink: string }> {
-  const password = initialPassword?.trim() || generateTemporaryPassword();
+export async function getSessionUser(
+  supabaseClient?: SupabaseClient
+): Promise<SessionUser | null> {
+  const supabase = supabaseClient ?? (await createServerSupabaseClient());
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
 
-  // 1. Create or get user in Firebase Auth with login password
-  let user;
-  try {
-    user = await adminAuth.getUserByEmail(email);
-    await adminAuth.updateUser(user.uid, {
-      password,
-      displayName: name,
-    });
-  } catch {
-    user = await adminAuth.createUser({
-      email,
-      password,
-      displayName: name,
-      emailVerified: false,
-    });
+  if (error || !user) {
+    return null;
   }
 
-  // 2. Set custom claims for teacher role directly in Firebase Auth
-  await adminAuth.setCustomUserClaims(user.uid, {
-    role: "teacher",
-  });
-
-  // 3. Generate password setup/reset email link
-  const resetLink = await adminAuth.generatePasswordResetLink(email);
-
-  // 4. Save teacher and user records in Firestore
-  const now = new Date().toISOString();
-  await adminDb.collection("teachers").doc(user.uid).set(
-    {
-      id: user.uid,
-      name,
-      email,
-      active: true,
-      createdAt: now,
-    },
-    { merge: true }
-  );
-
-  await adminDb.collection("users").doc(user.uid).set(
-    {
-      uid: user.uid,
-      email,
-      name,
-      role: "teacher",
-      createdAt: now,
-    },
-    { merge: true }
-  );
-
   return {
-    uid: user.uid,
-    email,
-    password,
-    resetLink,
+    userId: user.id,
+    email: user.email || "",
+    fullName:
+      (user.user_metadata?.full_name as string | undefined) ||
+      user.email ||
+      "",
   };
 }
 
 /**
- * Parses claims from a JWT token safely (used by Edge middleware)
+ * Requires an authenticated platform super admin (present in platform_admins).
+ * Throws AuthError(401) if unauthenticated or AuthError(403) if not a super admin.
  */
-export function parseJwtClaims(token: string): { [key: string]: any } | null {
-  try {
-    const parts = token.split(".");
-    if (parts.length < 2) return null;
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const jsonPayload = atob(base64);
-    return JSON.parse(jsonPayload);
-  } catch {
-    return null;
+export async function requireSuperAdmin(
+  supabaseClient?: SupabaseClient
+): Promise<SessionUser & { isSuperAdmin: true }> {
+  const supabase = supabaseClient ?? (await createServerSupabaseClient());
+  const sessionUser = await getSessionUser(supabase);
+  if (!sessionUser) {
+    throw new AuthError(401, "Authentication required.");
   }
-}
 
-// In-memory cache for verified sessions (avoids repetitive Google network calls on concurrent API requests)
-interface CachedSession {
-  decoded: any;
-  cachedAt: number;
-}
-const sessionCache = new Map<string, CachedSession>();
-const SESSION_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
+  const { data: adminRow, error } = await supabase
+    .from("platform_admins")
+    .select("user_id")
+    .eq("user_id", sessionUser.userId)
+    .maybeSingle();
 
-// In-memory cache for Firestore fallback role queries
-const roleCache = new Map<string, { role: UserRole; isTeacher?: boolean; expiresAt: number }>();
-const ROLE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-
-export function invalidateRoleCache(uid?: string) {
-  if (uid) {
-    roleCache.delete(uid);
-  } else {
-    roleCache.clear();
+  if (error || !adminRow) {
+    throw new AuthError(403, "Forbidden: super admin access required.");
   }
-}
 
-export function invalidateSessionCache(cookieValue?: string) {
-  if (cookieValue) {
-    sessionCache.delete(cookieValue);
-  } else {
-    sessionCache.clear();
-  }
+  return {
+    ...sessionUser,
+    isSuperAdmin: true,
+  };
 }
 
 /**
- * Strictly verify session cookie using Firebase Admin.
- * Uses local cryptographic signature validation with fast in-memory caching
- * to prevent multi-second roundtrip network delays to Google on every API call.
+ * Reads the active college from the httpOnly cookie, verifies active membership
+ * and active college status on EVERY request, and returns:
+ * { userId, collegeId, role, teacherId, collegeName, collegeLogoPath }.
  */
-export async function verifyServerSession(cookieValue?: string) {
-  if (!cookieValue) return null;
-
-  const now = Date.now();
-  const cached = sessionCache.get(cookieValue);
-  if (cached && now - cached.cachedAt < SESSION_CACHE_TTL_MS) {
-    const isExpired = cached.decoded?.exp ? now >= cached.decoded.exp * 1000 : false;
-    if (!isExpired) {
-      return cached.decoded;
-    }
-    sessionCache.delete(cookieValue);
+export async function requireCollegeRole(
+  roles: UserRole[],
+  options?: {
+    collegeIdCookie?: string;
+    supabase?: SupabaseClient;
+  }
+): Promise<CollegeAuthContext> {
+  const supabase = options?.supabase ?? (await createServerSupabaseClient());
+  const sessionUser = await getSessionUser(supabase);
+  if (!sessionUser) {
+    throw new AuthError(401, "Authentication required.");
   }
 
-  try {
-    // verifySessionCookie with checkRevoked=false uses fast in-memory RSA crypto
-    // against Google's public keys, eliminating 300-1000ms network roundtrips per call
-    const decoded = await adminAuth.verifySessionCookie(cookieValue, false);
-    if (decoded) {
-      sessionCache.set(cookieValue, { decoded, cachedAt: now });
-    }
-    return decoded;
-  } catch {
-    sessionCache.delete(cookieValue);
-    return null;
+  let activeCollegeId = options?.collegeIdCookie;
+  if (activeCollegeId === undefined) {
+    const cookieStore = await cookies();
+    activeCollegeId = cookieStore.get(ACTIVE_COLLEGE_COOKIE_NAME)?.value;
   }
+
+  if (!activeCollegeId) {
+    throw new AuthError(403, "No active college selected.");
+  }
+
+  // Verify membership for this exact user + college + allowed roles
+  const { data: memberships, error: memError } = await supabase
+    .from("memberships")
+    .select("id, role, active, college_id")
+    .eq("user_id", sessionUser.userId)
+    .eq("college_id", activeCollegeId)
+    .eq("active", true)
+    .in("role", roles);
+
+  if (memError || !memberships || memberships.length === 0) {
+    throw new AuthError(
+      403,
+      "Forbidden: you do not have an active membership with the required role for this college."
+    );
+  }
+
+  // Prefer owner if user holds multiple roles in the same college and both are allowed
+  const chosenMembership =
+    memberships.find((m) => m.role === "owner") || memberships[0];
+
+  // Check college status on EVERY request (suspended colleges are refused)
+  const { data: college, error: colError } = await supabase
+    .from("colleges")
+    .select("id, name, logo_path, status")
+    .eq("id", activeCollegeId)
+    .maybeSingle();
+
+  if (colError || !college) {
+    throw new AuthError(403, "College not found or inaccessible.");
+  }
+
+  if (college.status !== "active") {
+    throw new AuthError(403, "This college is currently suspended.");
+  }
+
+  // Resolve teacherId if the user has a teacher record in this college
+  let teacherId: string | null = null;
+  const { data: teacherRow } = await supabase
+    .from("teachers")
+    .select("id")
+    .eq("college_id", activeCollegeId)
+    .eq("user_id", sessionUser.userId)
+    .eq("active", true)
+    .maybeSingle();
+
+  if (teacherRow?.id) {
+    teacherId = teacherRow.id;
+  }
+
+  return {
+    userId: sessionUser.userId,
+    email: sessionUser.email,
+    collegeId: activeCollegeId,
+    role: chosenMembership.role as UserRole,
+    teacherId,
+    collegeName: college.name,
+    collegeLogoPath: college.logo_path ?? null,
+  };
 }
 
 /**
- * Authorize an API request strictly via Firebase Admin session cookie and Firestore.
+ * Helper for API route handlers that returns { user, errorResponse }.
+ * Delegates strictly to requireCollegeRole() so every API request checks
+ * Supabase session, active college cookie, membership, and college status.
  */
 export async function verifyApiAuth(
   request: NextRequest,
-  allowedRoles?: UserRole[]
-): Promise<{ user: AuthUser | null; errorResponse: NextResponse | null }> {
-  const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  allowedRoles: UserRole[] = ["owner", "teacher"]
+): Promise<{ user: (AuthUser & { collegeId: string; teacherId?: string }) | null; errorResponse: NextResponse | null }> {
+  try {
+    const cookieCollegeId = request.cookies.get(ACTIVE_COLLEGE_COOKIE_NAME)?.value;
+    const ctx = await requireCollegeRole(allowedRoles, {
+      collegeIdCookie: cookieCollegeId,
+    });
 
-  if (!sessionCookie) {
     return {
-      user: null,
-      errorResponse: NextResponse.json(
-        { error: "Authentication required. Please log in." },
-        { status: 401 }
-      ),
+      user: {
+        uid: ctx.userId,
+        email: ctx.email,
+        role: ctx.role,
+        collegeId: ctx.collegeId,
+        teacherId: ctx.teacherId ?? undefined,
+        isTeacher: ctx.teacherId !== null || ctx.role === "teacher",
+      },
+      errorResponse: null,
     };
-  }
-
-  // Strictly verify with Firebase Admin
-  const decoded = await verifyServerSession(sessionCookie);
-  if (!decoded) {
-    return {
-      user: null,
-      errorResponse: NextResponse.json(
-        { error: "Session invalid or expired. Please log in again." },
-        { status: 401 }
-      ),
-    };
-  }
-
-  // Read role and isTeacher capability from verified Firebase claims or Firestore with caching
-  const uid = decoded.uid || decoded.sub;
-  let role: UserRole | null = null;
-  let isTeacherFlag = false;
-
-  if (decoded.role === "owner" || decoded.role === "teacher") {
-    role = decoded.role as UserRole;
-    isTeacherFlag = role === "teacher" || decoded.isTeacher === true;
-  }
-
-  const now = Date.now();
-  const cachedRole = uid ? roleCache.get(uid) : undefined;
-  if (cachedRole && cachedRole.expiresAt > now) {
-    if (!role) role = cachedRole.role;
-    if (role === "owner" && cachedRole.isTeacher !== undefined) {
-      isTeacherFlag = cachedRole.isTeacher;
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return {
+        user: null,
+        errorResponse: NextResponse.json({ error: err.message }, { status: err.status }),
+      };
     }
-  } else if (uid && (!role || (role === "owner" && decoded.isTeacher === undefined))) {
-    const userDoc = await adminDb.collection("users").doc(uid).get();
-    if (userDoc.exists) {
-      const data = userDoc.data();
-      const docRole = data?.role;
-      if (docRole === "owner" || docRole === "teacher") {
-        role = docRole;
-        isTeacherFlag = role === "teacher" || data?.isTeacher === true;
-        roleCache.set(uid, { role: docRole, isTeacher: isTeacherFlag, expiresAt: now + ROLE_CACHE_TTL_MS });
-      }
-    } else if (!role) {
-      // Fallback: check by uid or email field in case doc ID was auto-generated
-      let snap = await adminDb.collection("users").where("uid", "==", uid).limit(1).get();
-      if (snap.empty && decoded.email) {
-        snap = await adminDb.collection("users").where("email", "==", decoded.email).limit(1).get();
-      }
-      if (!snap.empty) {
-        const data = snap.docs[0].data();
-        const docRole = data?.role;
-        if (docRole === "owner" || docRole === "teacher") {
-          role = docRole;
-          isTeacherFlag = role === "teacher" || data?.isTeacher === true;
-          roleCache.set(uid, { role: docRole, isTeacher: isTeacherFlag, expiresAt: now + ROLE_CACHE_TTL_MS });
-        }
-      }
-    }
-  }
-
-  if (!role) {
     return {
       user: null,
-      errorResponse: NextResponse.json(
-        { error: "Access denied. User does not have a valid role in Firebase/Firestore." },
-        { status: 403 }
-      ),
+      errorResponse: NextResponse.json({ error: "Authentication failed." }, { status: 401 }),
     };
   }
-
-  const user: AuthUser = {
-    uid: uid || "",
-    email: decoded.email || "",
-    role,
-    isTeacher: isTeacherFlag,
-    displayName: decoded.name || undefined,
-  };
-
-  const isAuthorized =
-    !allowedRoles ||
-    allowedRoles.includes(role) ||
-    (role === "owner" && isTeacherFlag && allowedRoles.includes("teacher"));
-
-  if (!isAuthorized) {
-    return {
-      user: null,
-      errorResponse: NextResponse.json(
-        { error: "Access denied. Insufficient permissions." },
-        { status: 403 }
-      ),
-    };
-  }
-
-  return { user, errorResponse: null };
-}
-
-export function isOwner(role: UserRole | null | undefined): boolean {
-  return role === "owner";
-}
-
-export function isTeacher(role: UserRole | null | undefined): boolean {
-  return role === "teacher";
 }

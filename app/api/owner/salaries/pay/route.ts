@@ -1,198 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
-import {
-  PayTeacherSchema,
-  generateSalaryDocId,
-  getNextInvoiceNo,
-} from "@/lib/salary";
-import { formatLKR } from "@/lib/money";
-import { notify } from "@/lib/notifications";
-import { recordAuditLog } from "@/lib/audit";
-import type { ClassSalaryRecord, CollegeProfile, Invoice, SalaryClassSummary } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { PayTeacherSchema } from "@/lib/salary";
+import { monthKeyToDate } from "@/lib/db";
 
-/**
- * POST /api/owner/salaries/pay
- * Pay teacher for selected ready classes:
- * - Creates ONE combined invoice: SAL-YYYY-MM-NNN
- * - Marks those class salary records as paid with invoiceNo and deposit date
- * - Classes on hold stay on hold and will go into a later invoice
- * - Records auditLog
- */
 export async function POST(request: NextRequest) {
-  const { errorResponse, user } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
-    const body = await request.json();
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request, body.yearId);
-    if (yearError) return yearError;
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
 
+    const body = await request.json();
     const parsed = PayTeacherSchema.safeParse(body);
     if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0]?.message || "Invalid payment details.";
-      return NextResponse.json({ error: firstIssue }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid payment payload." },
+        { status: 400 }
+      );
     }
 
-    const { teacherId, month, classIds, depositDate, paymentMethod } = parsed.data;
-
-    // 1, 2 & 3. Fetch teacher, college profile, and all selected class salary records in ONE parallel round-trip
-    const salariesCol = adminDb.collection("years").doc(yearId).collection("salaries");
-    const [teacherDoc, collegeDoc, ...salaryDocs] = await Promise.all([
-      adminDb.collection("teachers").doc(teacherId).get(),
-      adminDb.collection("settings").doc("college").get(),
-      ...classIds.map((classId) => salariesCol.doc(generateSalaryDocId(teacherId, classId, month)).get()),
-    ]);
-
-    const teacherName = teacherDoc.exists ? teacherDoc.data()?.name || "Teacher" : "Teacher";
-    const collegeData = (collegeDoc.exists ? collegeDoc.data() : null) as CollegeProfile | null;
-
-    const selectedSalaries: ClassSalaryRecord[] = [];
-    for (let i = 0; i < classIds.length; i++) {
-      const classId = classIds[i];
-      const salaryDoc = salaryDocs[i];
-
-      if (!salaryDoc.exists) {
-        return NextResponse.json(
-          { error: `Salary record for class ${classId} not found.` },
-          { status: 404 }
-        );
-      }
-
-      const salaryData = salaryDoc.data() as ClassSalaryRecord;
-
-      if (salaryData.isPaid || salaryData.status === "paid") {
-        return NextResponse.json(
-          { error: `Class "${salaryData.className}" has already been paid (Invoice: ${salaryData.invoiceNo || "N/A"}).` },
-          { status: 400 }
-        );
-      }
-
-      if (salaryData.status !== "ready") {
-        return NextResponse.json(
-          {
-            error: `Class "${salaryData.className}" is on hold (${salaryData.heldSessions} of ${salaryData.requiredSessions} sessions held) and cannot be paid yet.`,
-          },
-          { status: 400 }
-        );
-      }
-
-      selectedSalaries.push(salaryData);
-    }
-
-    // 4. Generate sequential invoice number transactionally
-    const invoiceNo = await getNextInvoiceNo(yearId, month);
-    const now = new Date().toISOString();
-
-    // 5. Construct invoice summaries
-    const classSummaries: SalaryClassSummary[] = selectedSalaries.map((s) => ({
-      classId: s.classId,
-      className: s.className,
-      grade: s.grade,
-      subject: s.subject,
-      studentCount: s.studentCount,
-      sessionsHeld: s.heldSessions,
-      sessionsRequired: s.requiredSessions,
-      amount: s.amount,
-    }));
-
-    const totalAmount = classSummaries.reduce((acc, c) => acc + c.amount, 0);
-
-    const invoice: Invoice = {
-      id: invoiceNo,
-      invoiceNo,
-      yearId,
-      teacherId,
-      teacherName,
-      month,
-      totalAmount,
-      classes: classSummaries,
-      status: "paid",
-      collegeName: collegeData?.name || "Tutorial College",
-      collegeLogoUrl: collegeData?.logoUrl,
-      collegeAddress: collegeData?.address || "Colombo, Sri Lanka",
-      collegePhone: collegeData?.phone || "",
-      issuedAt: now,
-      paidAt: now,
-      depositDate,
-      paymentMethod,
-    };
-
-    // 6. Write invoice doc and update all selected salary records in a batch
-    const batch = adminDb.batch();
-    const invoiceRef = adminDb.collection("years").doc(yearId).collection("invoices").doc(invoiceNo);
-    batch.set(invoiceRef, invoice);
-
-    for (const salary of selectedSalaries) {
-      const salaryRef = adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("salaries")
-        .doc(salary.id);
-
-      batch.update(salaryRef, {
-        status: "paid",
-        isPaid: true,
-        invoiceId: invoiceNo,
-        invoiceNo,
-        depositDate,
-        paymentMethod,
-        paidAt: now,
-        updatedAt: now,
-      });
-    }
-
-    await batch.commit();
-
-    // 7. Record audit log
-    await recordAuditLog({
-      who: user?.email || "owner",
-      role: "owner",
-      action: "pay_teacher",
-      entity: "invoice",
-      entityId: invoiceNo,
-      before: null,
-      after: {
-        invoiceNo,
-        teacherId,
-        teacherName,
-        month,
-        totalAmount,
-        classesCount: classSummaries.length,
-        depositDate,
-        paymentMethod,
-      },
-      yearId,
-      metadata: {
-        classIds,
-        teacherId,
-        month,
-      },
+    const d = parsed.data;
+    const { data: invoice, error } = await supabase.rpc("pay_teacher", {
+      p_college_id: ctx.collegeId,
+      p_teacher_id: d.teacherId,
+      p_month: monthKeyToDate(d.month),
+      p_class_ids: d.classIds,
+      p_deposit_date: d.depositDate,
+      p_method: d.paymentMethod,
     });
 
-    // Notify teacher of salary payment & invoice availability
-    try {
-      await notify(
-        teacherId,
-        "Salary Deposited",
-        `Your salary payout of ${formatLKR(totalAmount)} for ${month} (Invoice: ${invoiceNo}) has been deposited.`,
-        "/teacher/salary"
-      );
-    } catch (notifErr) {
-      console.error("Salary pay teacher notification error:", notifErr);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
     return NextResponse.json({
       success: true,
       invoice,
-      message: `Successfully paid ${teacherName} LKR ${totalAmount.toLocaleString()} for ${classSummaries.length} class(es). Invoice ${invoiceNo} generated.`,
+      invoiceNo: invoice?.invoice_no,
     });
-  } catch (error: any) {
-    console.error("POST /api/owner/salaries/pay error:", error);
-    return NextResponse.json(
-      { error: "Failed to process teacher payment: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to process salary payment." }, { status: 500 });
   }
 }

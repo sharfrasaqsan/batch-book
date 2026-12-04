@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server.js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { YEAR_COOKIE_NAME } from "./academic-year.ts";
-import { adminDb } from "./firebase-admin.ts";
-import { getServerCache, setServerCache } from "./server-cache.ts";
-
-const ACTIVE_YEAR_CACHE_KEY = "system:active_academic_year";
-const ACTIVE_YEAR_TTL_MS = 5 * 60 * 1000;
+import { createServerSupabaseClient } from "./supabase/server.ts";
+import { requireCollegeRole } from "./auth.ts";
+import { logDbQuery } from "./db/index.ts";
 
 export class NoActiveYearError extends Error {
   status = 400;
-  constructor(message = "No active academic year found. Please create or select an academic year first.") {
+  constructor(
+    message = "No active academic year found. Please create or select an academic year first."
+  ) {
     super(message);
     this.name = "NoActiveYearError";
   }
@@ -18,25 +19,90 @@ export interface ActiveYearDeps {
   fetchActiveYearFromDb?: () => Promise<string | null>;
 }
 
-async function defaultFetchActiveYearFromDb(): Promise<string | null> {
-  const academicSnap = await adminDb.collection("settings").doc("academic").get();
-  const academicData = academicSnap.exists ? academicSnap.data() : null;
-  if (academicData?.activeYear && /^\d{4}$/.test(academicData.activeYear)) {
-    return academicData.activeYear;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Resolves the active academic year label (YYYY) for a college via plain indexed Postgres query.
+ */
+export async function fetchActiveYearLabelForCollege(
+  supabase: SupabaseClient,
+  collegeId: string
+): Promise<string | null> {
+  logDbQuery("academic_years:active", { collegeId });
+  const { data: activeRows } = await supabase
+    .from("academic_years")
+    .select("id, label, is_active")
+    .eq("college_id", collegeId)
+    .eq("is_active", true)
+    .order("label", { ascending: false })
+    .limit(1);
+
+  if (activeRows && activeRows.length > 0 && /^\d{4}$/.test(activeRows[0].label)) {
+    return activeRows[0].label;
   }
-  const yearsSnap = await adminDb.collection("years").where("status", "==", "active").get();
-  if (!yearsSnap.empty) {
-    const sorted = [...yearsSnap.docs].sort((a, b) => b.id.localeCompare(a.id));
-    if (/^\d{4}$/.test(sorted[0].id)) {
-      return sorted[0].id;
-    }
+
+  const { data: anyRows } = await supabase
+    .from("academic_years")
+    .select("id, label")
+    .eq("college_id", collegeId)
+    .eq("finished", false)
+    .order("label", { ascending: false })
+    .limit(1);
+
+  if (anyRows && anyRows.length > 0 && /^\d{4}$/.test(anyRows[0].label)) {
+    return anyRows[0].label;
   }
+
   return null;
 }
 
 /**
- * Resolves the active academic year ID.
- * Uses the explicit/cookie value if valid; otherwise checks settings/academic and active years (cached 5m).
+ * Resolves both the academic_years.id (UUID) and label (YYYY) for a college.
+ */
+export async function resolveCollegeYearRecord(
+  supabase: SupabaseClient,
+  collegeId: string,
+  preferred?: string | null
+): Promise<{ id: string; label: string } | null> {
+  logDbQuery("academic_years:resolve", { collegeId, preferred });
+
+  if (preferred) {
+    const col = UUID_REGEX.test(preferred) ? "id" : "label";
+    const { data } = await supabase
+      .from("academic_years")
+      .select("id, label")
+      .eq("college_id", collegeId)
+      .eq(col, preferred)
+      .maybeSingle();
+    if (data) return data;
+  }
+
+  const { data: active } = await supabase
+    .from("academic_years")
+    .select("id, label")
+    .eq("college_id", collegeId)
+    .eq("is_active", true)
+    .order("label", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (active) return active;
+
+  const { data: latest } = await supabase
+    .from("academic_years")
+    .select("id, label")
+    .eq("college_id", collegeId)
+    .order("label", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  return latest ?? null;
+}
+
+/**
+ * Resolves the active academic year ID (4-digit year string).
+ * Uses explicit/cookie value if valid; otherwise calls DB fetcher.
  * Never defaults to a literal year — throws NoActiveYearError if none exists.
  */
 export async function resolveActiveYearId(
@@ -47,31 +113,23 @@ export async function resolveActiveYearId(
     return preferredYear;
   }
 
-  if (!deps?.fetchActiveYearFromDb) {
-    const cached = getServerCache<string>(ACTIVE_YEAR_CACHE_KEY);
-    if (cached && /^\d{4}$/.test(cached)) {
-      return cached;
-    }
-  }
+  const activeYear = deps?.fetchActiveYearFromDb
+    ? await deps.fetchActiveYearFromDb()
+    : null;
 
-  const dbFetcher = deps?.fetchActiveYearFromDb ?? defaultFetchActiveYearFromDb;
-  const activeYear = await dbFetcher();
   if (!activeYear || !/^\d{4}$/.test(activeYear)) {
     throw new NoActiveYearError();
   }
 
-  if (!deps?.fetchActiveYearFromDb) {
-    setServerCache(ACTIVE_YEAR_CACHE_KEY, activeYear, ACTIVE_YEAR_TTL_MS);
-  }
   return activeYear;
 }
 
 /**
  * Resolves the active academic year from an incoming NextRequest:
- * 1. Explicit yearId (e.g. from request body) or URL query ?yearId=YYYY
+ * 1. Explicit yearId (body or query ?yearId=YYYY)
  * 2. Cookie `tcm_year`
- * 3. Active year marked in Firestore (`settings/academic` or `years` with status == "active")
- * Returns a clear 400 errorResponse if none exists. Never defaults to a literal year.
+ * 3. Active year in Supabase `academic_years` for the caller's college
+ * Never defaults to a literal year.
  */
 export async function getActiveYearId(
   request: NextRequest,
@@ -86,7 +144,22 @@ export async function getActiveYearId(
     const queryYear = searchParams.get("yearId");
     const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
     const preferred = bodyYearId || queryYear || cookieYear;
-    const yearId = await resolveActiveYearId(preferred, deps);
+
+    if (deps?.fetchActiveYearFromDb) {
+      const yearId = await resolveActiveYearId(preferred, deps);
+      return { yearId };
+    }
+
+    if (preferred && /^\d{4}$/.test(preferred)) {
+      return { yearId: preferred };
+    }
+
+    const ctx = await requireCollegeRole(["owner", "teacher"]);
+    const supabase = await createServerSupabaseClient();
+    const yearId = await resolveActiveYearId(preferred, {
+      fetchActiveYearFromDb: () =>
+        fetchActiveYearLabelForCollege(supabase, ctx.collegeId),
+    });
     return { yearId };
   } catch (err) {
     if (err instanceof NoActiveYearError) {

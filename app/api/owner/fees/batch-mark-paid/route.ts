@@ -1,124 +1,88 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
-import { generateReceiptNo } from "@/lib/fees";
-import { recordAuditLog } from "@/lib/audit";
-import type { FeeRecord } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const BatchMarkPaidSchema = z.object({
-  feeIds: z.array(z.string().min(1)).min(1, "At least one fee record must be selected."),
-  paymentMethod: z.enum(["cash", "bank"], {
-    error: "Payment method must be either 'cash' or 'bank'.",
-  }),
+  feeIds: z.array(z.string().uuid()).min(1, "Select at least one fee record."),
+  paymentMethod: z.enum(["cash", "bank"]),
   paidAt: z.string().optional(),
 });
 
-/**
- * POST /api/owner/fees/batch-mark-paid
- * Marks all selected fee records for a student as paid in one operation:
- * - Generates official sequential receipt numbers (FEE-YYYY-NNNNN)
- * - Updates status, method, paid date, and receipt
- * - Records auditLog entry for each updated fee
- */
 export async function POST(request: NextRequest) {
-  const { errorResponse, user } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
 
     const body = await request.json();
     const parsed = BatchMarkPaidSchema.safeParse(body);
-
     if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message || "Invalid batch payment data.";
-      return NextResponse.json({ error: msg }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid batch payment payload." },
+        { status: 400 }
+      );
     }
 
-    const { feeIds, paymentMethod, paidAt } = parsed.data;
-    const now = new Date().toISOString();
-    const paymentTimestamp = paidAt || now;
+    const { data: rows, error: fetchErr } = await supabase
+      .from("fee_records")
+      .select("id, month, status")
+      .eq("college_id", ctx.collegeId)
+      .in("id", parsed.data.feeIds);
 
-    const feesCollection = adminDb.collection("years").doc(yearId).collection("fees");
-    const feeRefs = feeIds.map((feeId) => feesCollection.doc(feeId));
-    const feeDocs = feeRefs.length > 0 ? await adminDb.getAll(...feeRefs) : [];
-
-    const updatedFees: FeeRecord[] = [];
-    const unpaidItems: Array<{ ref: FirebaseFirestore.DocumentReference; beforeData: FeeRecord; feeId: string }> = [];
-
-    for (let i = 0; i < feeDocs.length; i++) {
-      const doc = feeDocs[i];
-      if (!doc.exists) continue;
-      const beforeData = doc.data() as FeeRecord;
-      if (beforeData.status === "paid") {
-        updatedFees.push(beforeData);
-      } else {
-        unpaidItems.push({ ref: feeRefs[i], beforeData, feeId: feeIds[i] });
-      }
+    if (fetchErr || !rows || rows.length === 0) {
+      return NextResponse.json({ error: "No matching fee records found." }, { status: 404 });
     }
 
-    if (unpaidItems.length > 0) {
-      // Allocate sequential receipt numbers in ONE transaction instead of N transactions
-      const counterRef = adminDb.collection("years").doc(yearId).collection("counters").doc("receipts");
-      const startSeq = await adminDb.runTransaction(async (t) => {
-        const doc = await t.get(counterRef);
-        const lastNum = doc.exists ? doc.data()?.lastNumber || 0 : 0;
-        const nextLast = lastNum + unpaidItems.length;
-        t.set(counterRef, { lastNumber: nextLast, updatedAt: now }, { merge: true });
-        return lastNum + 1;
-      });
-
-      const batch = adminDb.batch();
-      const auditPromises: Promise<unknown>[] = [];
-
-      unpaidItems.forEach((item, idx) => {
-        const receiptNo = generateReceiptNo("FEE", yearId, startSeq + idx);
-        const updates: Partial<FeeRecord> & { updatedAt: string } = {
-          status: "paid",
-          paymentMethod,
-          paidAt: paymentTimestamp,
-          receiptNo,
-          updatedAt: now,
-        };
-        batch.update(item.ref, updates);
-        updatedFees.push({ ...item.beforeData, ...updates });
-
-        auditPromises.push(
-          recordAuditLog({
-            who: user?.email || "owner",
-            role: "owner",
-            action: "batchMarkPaid",
-            entity: "fee",
-            entityId: item.feeId,
-            before: { status: "unpaid" },
-            after: { status: "paid", receiptNo, paymentMethod },
-            yearId,
-            metadata: {
-              studentId: item.beforeData.studentId,
-              classId: item.beforeData.classId,
-              month: item.beforeData.month,
-            },
-          })
-        );
-      });
-
-      await Promise.all([batch.commit(), ...auditPromises]);
+    const unpaidIds = rows.filter((r) => r.status === "unpaid").map((r) => r.id);
+    if (unpaidIds.length === 0) {
+      return NextResponse.json({ error: "Selected fees are already paid." }, { status: 400 });
     }
+
+    const yearScope = String(rows[0].month).slice(0, 4);
+    const { data: receiptNo, error: rpcErr } = await supabase.rpc("next_counter", {
+      p_college_id: ctx.collegeId,
+      p_kind: "FEE",
+      p_scope: yearScope,
+    });
+    if (rpcErr) {
+      return NextResponse.json({ error: rpcErr.message }, { status: 400 });
+    }
+
+    const paidAtIso = parsed.data.paidAt
+      ? new Date(parsed.data.paidAt).toISOString()
+      : new Date().toISOString();
+
+    const { error: updErr } = await supabase
+      .from("fee_records")
+      .update({
+        status: "paid",
+        method: parsed.data.paymentMethod,
+        paid_at: paidAtIso,
+        receipt_no: receiptNo as string,
+      })
+      .eq("college_id", ctx.collegeId)
+      .in("id", unpaidIds);
+
+    if (updErr) {
+      return NextResponse.json({ error: updErr.message }, { status: 400 });
+    }
+
+    await supabase.from("audit_log").insert({
+      college_id: ctx.collegeId,
+      who: ctx.userId,
+      action: "batch_mark_fees_paid",
+      after: { feeIds: unpaidIds, receiptNo, method: parsed.data.paymentMethod },
+    });
 
     return NextResponse.json({
       success: true,
-      updatedCount: updatedFees.length,
-      fees: updatedFees,
-      message: `Marked ${updatedFees.length} fee(s) as paid successfully.`,
+      receiptNo,
+      updatedCount: unpaidIds.length,
     });
-  } catch (error: any) {
-    console.error("POST /api/owner/fees/batch-mark-paid error:", error);
-    return NextResponse.json(
-      { error: "Failed to mark fees paid: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to mark fees paid." }, { status: 500 });
   }
 }

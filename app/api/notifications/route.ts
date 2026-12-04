@@ -1,78 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
-import { withFirestoreMetrics } from "@/lib/firestore-metrics";
-import type { AppNotification } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { logDbQuery } from "@/lib/db";
 
 /**
  * GET /api/notifications
- * Returns in-app notifications for the authenticated user, sorted by createdAt descending.
- * By default (or ?summary=1), returns unreadCount + latest 10 notifications.
- * Pass ?full=1 to fetch the full list (up to 50).
+ * Returns unreadCount and latest 10 notifications (or 50 when ?full=1)
+ * strictly scoped to (college_id, user_id).
  */
-export const GET = withFirestoreMetrics("GET /api/notifications", async (request: NextRequest) => {
-  const { user, errorResponse } = await verifyApiAuth(request, ["owner", "teacher"]);
-  if (errorResponse) return errorResponse;
-
-  const userId = user!.uid;
-  const { searchParams } = new URL(request.url);
-  const isFull = searchParams.get("full") === "1";
-  const limitCount = isFull ? 50 : 10;
-
-  const cacheKey = `notifications:${userId}:${isFull ? "full" : "summary"}`;
-  const cached = getServerCache<{ notifications: AppNotification[]; unreadCount: number }>(cacheKey);
-  if (cached) {
-    return NextResponse.json(cached);
-  }
-
+export async function GET(request: NextRequest) {
   try {
-    const notifsCol = adminDb.collection("notifications");
+    const ctx = await requireCollegeRole(["owner", "teacher"]);
+    const supabase = await createServerSupabaseClient();
+    const isFull = new URL(request.url).searchParams.get("full") === "1";
+    const limitCount = isFull ? 50 : 10;
 
-    const [notifsSnap, unreadCountSnap] = await Promise.all([
-      notifsCol
-        .where("userId", "==", userId)
-        .orderBy("createdAt", "desc")
-        .limit(limitCount)
-        .get()
-        .catch(() => notifsCol.where("userId", "==", userId).limit(limitCount).get()),
-      notifsCol
-        .where("userId", "==", userId)
-        .where("readAt", "==", null)
-        .count()
-        .get()
-        .catch(() => null),
-    ]);
+    logDbQuery("notifications:GET", { collegeId: ctx.collegeId, userId: ctx.userId, limitCount });
 
-    const notifications: AppNotification[] = [];
-    let fallbackUnread = 0;
+    const [{ data: rows, error: listErr }, { count: unreadCount, error: cntErr }] =
+      await Promise.all([
+        supabase
+          .from("notifications")
+          .select("id, user_id, title, body, link, read_at, created_at")
+          .eq("college_id", ctx.collegeId)
+          .eq("user_id", ctx.userId)
+          .order("created_at", { ascending: false })
+          .limit(limitCount),
+        supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("college_id", ctx.collegeId)
+          .eq("user_id", ctx.userId)
+          .is("read_at", null),
+      ]);
 
-    notifsSnap.forEach((doc) => {
-      const data = doc.data() as AppNotification;
-      notifications.push({
-        id: doc.id,
-        userId: data.userId,
-        title: data.title,
-        body: data.body,
-        link: data.link || "/",
-        readAt: data.readAt || null,
-        createdAt: data.createdAt,
-      });
+    if (listErr || cntErr) {
+      return NextResponse.json(
+        { error: listErr?.message || cntErr?.message || "Failed to load notifications." },
+        { status: 500 }
+      );
+    }
 
-      if (!data.readAt) {
-        fallbackUnread++;
-      }
+    const notifications = (rows || []).map((n) => ({
+      id: n.id,
+      userId: n.user_id,
+      title: n.title,
+      body: n.body,
+      link: n.link,
+      readAt: n.read_at,
+      createdAt: n.created_at,
+    }));
+
+    return NextResponse.json({
+      notifications,
+      unreadCount: unreadCount ?? 0,
     });
-
-    notifications.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const unreadCount = unreadCountSnap ? unreadCountSnap.data().count : fallbackUnread;
-
-    const payload = { notifications, unreadCount };
-    setServerCache(cacheKey, payload, 60 * 1000);
-    return NextResponse.json(payload);
-  } catch (error: any) {
-    console.error("GET /api/notifications error:", error);
-    const { status, message } = getSafeApiError(error, "Failed to load notifications.");
-    return NextResponse.json({ error: message }, { status });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load notifications." }, { status: 500 });
   }
-});
+}

@@ -1,516 +1,232 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   CreateClassSchema,
   generateClassName,
-  checkDuplicateClass,
-  calculateOwnerShare,
   validateClassTerms,
 } from "@/lib/classes";
-import { checkClash, doIntervalsOverlap } from "@/lib/clash";
-import {
-  generateSessionsForSlot,
-  slotToTimeInterval,
-} from "@/lib/timetable";
-import {
-  notifyTeacherTimetableChange,
-  notifyOwnerConcurrentGradeSchedule,
-} from "@/lib/notifications";
+import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import { resolveActiveYearId } from "@/lib/active-year";
-import { invalidatePublicSiteDataCache } from "@/lib/public-data";
-import { getServerCache, setServerCache, deleteServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
-import { withFirestoreMetrics } from "@/lib/firestore-metrics";
-import {
-  CLASS_COLOR_PALETTE,
-  getAvailableClassColor,
-  getUsedClassColors,
-} from "@/lib/class-colors";
-import type { ClassItem, TimetableSlot, TimeInterval, Session } from "@/types";
+import { dateToMonthKey, logDbQuery, monthKeyToDate } from "@/lib/db";
 
-/**
- * GET /api/owner/classes
- * Lists all classes for the active academic year with student counts and all timetable slots.
- */
-export const GET = withFirestoreMetrics("GET /api/owner/classes", async (request: NextRequest) => {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
+export async function GET(request: NextRequest) {
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = await resolveActiveYearId(searchParams.get("yearId") || cookieYear);
-    const cacheKey = `owner:classes:${yearId}`;
-    const cachedClasses = getServerCache<ClassItem[]>(cacheKey);
-    if (cachedClasses) {
-      return NextResponse.json({ classes: cachedClasses });
+
+    const requestedYear =
+      searchParams.get("yearId") || request.cookies.get(YEAR_COOKIE_NAME)?.value;
+    const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear);
+    if (!yearRec) {
+      return NextResponse.json({ classes: [] });
     }
 
-    // 1. Fetch all slots and classes for this academic year in parallel
-    const [slotsSnap, classesSnap] = await Promise.all([
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("slots")
-        .get(),
-      adminDb
-        .collection("years")
-        .doc(yearId)
-        .collection("classes")
-        .get(),
-    ]);
+    logDbQuery("classes:GET", { collegeId: ctx.collegeId, year: yearRec.label });
 
-    const slotsByClassId = new Map<string, TimetableSlot[]>();
-    slotsSnap.docs.forEach((doc) => {
-      const data = doc.data() as TimetableSlot;
-      const item: TimetableSlot = {
-        ...data,
-        id: doc.id,
-      };
-      const list = slotsByClassId.get(data.classId) || [];
-      list.push(item);
-      slotsByClassId.set(data.classId, list);
-    });
+    const [{ data: classRows, error }, { data: termsRows }, { data: slotRows }, { data: enrRows }] =
+      await Promise.all([
+        supabase
+          .from("classes")
+          .select("id, name, grade_id, subject_id, teacher_id, grades(name), subjects(name), teachers(full_name)")
+          .eq("college_id", ctx.collegeId)
+          .eq("year_id", yearRec.id)
+          .order("name", { ascending: true }),
+        supabase
+          .from("class_terms")
+          .select("class_id, effective_from, monthly_fee, teacher_share, required_sessions")
+          .eq("college_id", ctx.collegeId)
+          .order("effective_from", { ascending: false }),
+        supabase
+          .from("slots")
+          .select("id, class_id, weekday, start_time, end_time, valid_from, valid_to")
+          .eq("college_id", ctx.collegeId),
+        supabase
+          .from("enrolments")
+          .select("class_id")
+          .eq("college_id", ctx.collegeId),
+      ]);
 
-    // 2. Build class records using stored enrolment counts (no subcollection scans)
-    const classes: ClassItem[] = classesSnap.docs.map((doc) => {
-      const data = doc.data();
-      const studentCount = Number(data.enrolledStudentCount ?? data.studentCount ?? 0);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
 
-      const monthlyFee = data.currentTerms?.monthlyFee ?? 0;
-      const teacherShare = data.currentTerms?.teacherSharePerStudent ?? 0;
-
-      const classSlots = slotsByClassId.get(doc.id) || [];
-      // Sort slots by Monday-first weekday order (1..6 then 0) then startTime
-      classSlots.sort((a, b) => {
-        const orderA = a.weekday === 0 ? 7 : a.weekday;
-        const orderB = b.weekday === 0 ? 7 : b.weekday;
-        if (orderA !== orderB) return orderA - orderB;
-        return a.startTime.localeCompare(b.startTime);
+    const termsByClass = new Map<string, any[]>();
+    for (const t of termsRows || []) {
+      const list = termsByClass.get(t.class_id) || [];
+      list.push({
+        monthlyFee: Number(t.monthly_fee),
+        teacherSharePerStudent: Number(t.teacher_share),
+        ownerSharePerStudent: Number(t.monthly_fee) - Number(t.teacher_share),
+        requiredSessionsPerMonth: t.required_sessions,
+        effectiveFromMonth: dateToMonthKey(t.effective_from),
       });
+      termsByClass.set(t.class_id, list);
+    }
 
+    const slotsByClass = new Map<string, any[]>();
+    for (const s of slotRows || []) {
+      const list = slotsByClass.get(s.class_id) || [];
+      list.push({
+        id: s.id,
+        classId: s.class_id,
+        weekday: s.weekday,
+        startTime: String(s.start_time).slice(0, 5),
+        endTime: String(s.end_time).slice(0, 5),
+        validFrom: s.valid_from,
+        validTo: s.valid_to,
+      });
+      slotsByClass.set(s.class_id, list);
+    }
+
+    const countByClass = new Map<string, number>();
+    for (const e of enrRows || []) {
+      countByClass.set(e.class_id, (countByClass.get(e.class_id) || 0) + 1);
+    }
+
+    const classes = (classRows || []).map((c: any) => {
+      const history = termsByClass.get(c.id) || [];
       return {
-        id: doc.id,
-        yearId,
-        grade: data.grade || "",
-        subject: data.subject || "",
-        teacherId: data.teacherId || "",
-        teacherName: data.teacherName || "Unassigned",
-        isMultiTeacher: Boolean(data.isMultiTeacher),
-        teachers: data.teachers || [],
-        teacherIds: data.teacherIds || (data.teacherId ? [data.teacherId] : []),
-        name: data.name || `${data.grade} ${data.subject}`,
-        color: data.color || undefined,
-        currentTerms: {
-          monthlyFee,
-          teacherSharePerStudent: teacherShare,
-          ownerShare: calculateOwnerShare(monthlyFee, teacherShare),
-          requiredSessionsPerMonth: data.currentTerms?.requiredSessionsPerMonth ?? 8,
-          effectiveFromMonth: data.currentTerms?.effectiveFromMonth ?? `${yearId}-01`,
-        },
-        termsHistory: data.termsHistory || [],
-        enrolledStudentCount: studentCount,
-        active: data.active !== false,
-        slot: classSlots[0],
-        slots: classSlots,
-        createdAt: data.createdAt || new Date().toISOString(),
-        updatedAt: data.updatedAt,
+        id: c.id,
+        yearId: yearRec.label,
+        name: c.name,
+        grade: c.grades?.name || "",
+        subject: c.subjects?.name || "",
+        teacherId: c.teacher_id,
+        teacherName: c.teachers?.full_name || "",
+        currentTerms: history[0] || null,
+        termsHistory: history,
+        slots: slotsByClass.get(c.id) || [],
+        studentCount: countByClass.get(c.id) || 0,
+        active: true,
       };
     });
 
-    // Sort by name
-    classes.sort((a, b) => a.name.localeCompare(b.name));
-
-    setServerCache(cacheKey, classes, 45 * 1000);
-    return NextResponse.json({ classes, yearId });
-  } catch (error: any) {
-    const { status, message } = getSafeApiError(error, "Failed to list classes.");
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ classes, yearId: yearRec.label });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load classes." }, { status: 500 });
   }
-});
+}
 
-/**
- * POST /api/owner/classes
- * Creates a class and optionally one or multiple weekly timetable sessions:
- * 1. Checks duplicate grade + subject in the same year (refuses duplicates)
- * 2. Validates terms (refuses teacher share > monthly fee)
- * 3. Auto-generates class name (e.g. "Grade 10 Maths")
- * 4. Resolves teacher name
- * 5. Saves class and initial terms record
- * 6. If schedule(s) provided: checks timetable clashes for all sessions, creates slots in
- *    years/{yearId}/slots, generates dated sessions in years/{yearId}/sessions, and notifies teacher!
- */
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const body = await request.json();
+
     const parsed = CreateClassSchema.safeParse(body);
-
     if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0]?.message || "Invalid class data.";
-      return NextResponse.json({ error: firstIssue }, { status: 400 });
-    }
-
-    const { yearId, grade, subject, teacherId, terms } = parsed.data;
-    const rawSchedules = parsed.data.schedules ?? (parsed.data.schedule ? [parsed.data.schedule] : []);
-
-    // 1. Term validation
-    const termValidation = validateClassTerms(terms.monthlyFee, terms.teacherSharePerStudent);
-    if (!termValidation.valid) {
-      return NextResponse.json({ error: termValidation.error }, { status: 400 });
-    }
-
-    const slotsCol = adminDb.collection("years").doc(yearId).collection("slots");
-    const sessionsCol = adminDb.collection("years").doc(yearId).collection("sessions");
-    const isMultiTeacher = Boolean(parsed.data.isMultiTeacher && parsed.data.teachers && parsed.data.teachers.length >= 2);
-
-    // 2 & 3. Fetch existing classes, existing slots, and teacher docs in ONE parallel round-trip
-    const teacherIdsToFetch =
-      isMultiTeacher && parsed.data.teachers
-        ? parsed.data.teachers.map((t) => t.teacherId)
-        : teacherId
-        ? [teacherId]
-        : [];
-
-    const [existingSnap, existingSlotsSnap, ...teacherDocs] = await Promise.all([
-      adminDb.collection("years").doc(yearId).collection("classes").get(),
-      slotsCol.get(),
-      ...teacherIdsToFetch.map((tId) => adminDb.collection("teachers").doc(tId).get()),
-    ]);
-
-    const existingClasses = existingSnap.docs.map((d) => ({
-      id: d.id,
-      grade: d.data().grade as string,
-      subject: d.data().subject as string,
-      teacherId: d.data().teacherId as string,
-      teacherName: d.data().teacherName as string,
-      color: d.data().color as string | undefined,
-    }));
-
-    const classTeacherMap = new Map<string, { teacherId: string; teacherName: string }>();
-    existingSnap.forEach((doc) => {
-      const d = doc.data();
-      classTeacherMap.set(doc.id, {
-        teacherId: (d.teacherId || "").trim(),
-        teacherName: d.teacherName || "",
-      });
-    });
-
-    const dupCheck = checkDuplicateClass(existingClasses, grade, subject, undefined, teacherId);
-    if (dupCheck.isDuplicate) {
-      return NextResponse.json({ error: dupCheck.error }, { status: 400 });
-    }
-
-    // Resolve teacher names (handles both single teacher and multi-teacher co-teaching)
-    let teacherName = "Unassigned";
-    let resolvedTeachers: Array<{ teacherId: string; teacherName: string; splitPercentage: number; role?: "primary" | "co_teacher" }> = [];
-    let resolvedTeacherIds: string[] = [];
-
-    if (isMultiTeacher && parsed.data.teachers) {
-      resolvedTeachers = parsed.data.teachers.map((t, idx) => {
-        const doc = teacherDocs[idx];
-        const tName = doc?.exists ? doc.data()?.name || "Teacher" : t.teacherName || "Teacher";
-        return {
-          teacherId: t.teacherId,
-          teacherName: tName,
-          splitPercentage: t.splitPercentage,
-          role: idx === 0 || t.role === "primary" ? "primary" : "co_teacher",
-        };
-      });
-      resolvedTeacherIds = resolvedTeachers.map((t) => t.teacherId);
-      teacherName = resolvedTeachers.map((t) => t.teacherName).join(" & ");
-    } else {
-      const teacherDoc = teacherDocs[0];
-      if (teacherDoc?.exists) {
-        teacherName = teacherDoc.data()?.name || "Teacher";
-      }
-      resolvedTeachers = [
-        {
-          teacherId,
-          teacherName,
-          splitPercentage: 100,
-          role: "primary",
-        },
-      ];
-      resolvedTeacherIds = [teacherId];
-    }
-
-    // 4. Generate name and timestamps
-    const name = generateClassName(grade, subject);
-    const now = new Date().toISOString();
-    const ownerShare = calculateOwnerShare(terms.monthlyFee, terms.teacherSharePerStudent);
-
-    // 4.1 Resolve non-repeating class color theme
-    const usedColors = getUsedClassColors(existingClasses);
-    let resolvedColor = (parsed.data.color || "").trim().toLowerCase();
-    // If color is not specified or already in use, auto-select the next available color
-    if (!resolvedColor || (usedColors.has(resolvedColor) && usedColors.size < CLASS_COLOR_PALETTE.length)) {
-      resolvedColor = getAvailableClassColor(existingClasses, { grade, subject, name });
-    }
-
-    const initialTerm = {
-      monthlyFee: terms.monthlyFee,
-      teacherSharePerStudent: terms.teacherSharePerStudent,
-      ownerShare,
-      requiredSessionsPerMonth: terms.requiredSessionsPerMonth,
-      effectiveFromMonth: terms.effectiveFromMonth,
-      createdAt: now,
-    };
-
-    const newClassRef = adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("classes")
-      .doc();
-
-    const classId = newClassRef.id;
-
-    // 5. Timetable Schedule validation & clash checking (for all proposed weekly sessions)
-    // Intra-schedule overlap check
-    for (let i = 0; i < rawSchedules.length; i++) {
-      for (let j = i + 1; j < rawSchedules.length; j++) {
-        const a = rawSchedules[i];
-        const b = rawSchedules[j];
-        if (
-          Number(a.weekday) === Number(b.weekday) &&
-          doIntervalsOverlap(a.startTime, a.endTime, b.startTime, b.endTime)
-        ) {
-          return NextResponse.json(
-            { error: `Proposed schedules have overlapping times on the same day.` },
-            { status: 400 }
-          );
-        }
-      }
-    }
-
-    const existingIntervals: TimeInterval[] = [];
-
-    existingSlotsSnap.forEach((doc) => {
-      const d = doc.data() as TimetableSlot;
-      const classInfo = classTeacherMap.get(d.classId);
-      existingIntervals.push(
-        slotToTimeInterval({
-          ...d,
-          id: doc.id,
-          teacherId: d.teacherId?.trim() || classInfo?.teacherId || "",
-          teacherName: d.teacherName || classInfo?.teacherName || "",
-        })
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid class data." },
+        { status: 400 }
       );
+    }
+
+    const d = parsed.data;
+    const termCheck = validateClassTerms(d.terms.monthlyFee, d.terms.teacherSharePerStudent);
+    if (!termCheck.valid) {
+      return NextResponse.json({ error: termCheck.error }, { status: 400 });
+    }
+
+    const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, d.yearId);
+    if (!yearRec) {
+      return NextResponse.json({ error: "Academic year not found." }, { status: 400 });
+    }
+
+    const [{ data: gradeRow }, { data: subjectRow }, { data: teacherRow }] =
+      await Promise.all([
+        supabase
+          .from("grades")
+          .select("id, name")
+          .eq("college_id", ctx.collegeId)
+          .eq("name", d.grade.trim())
+          .maybeSingle(),
+        supabase
+          .from("subjects")
+          .select("id, name")
+          .eq("college_id", ctx.collegeId)
+          .eq("name", d.subject.trim())
+          .maybeSingle(),
+        supabase
+          .from("teachers")
+          .select("id, full_name")
+          .eq("college_id", ctx.collegeId)
+          .eq("id", d.teacherId)
+          .maybeSingle(),
+      ]);
+
+    if (!gradeRow) {
+      return NextResponse.json({ error: `Grade "${d.grade}" not found.` }, { status: 400 });
+    }
+    if (!subjectRow) {
+      return NextResponse.json({ error: `Subject "${d.subject}" not found.` }, { status: 400 });
+    }
+    if (!teacherRow) {
+      return NextResponse.json({ error: "Teacher not found in this college." }, { status: 400 });
+    }
+
+    const className = generateClassName(gradeRow.name, subjectRow.name);
+
+    const { data: createdClass, error: clsErr } = await supabase
+      .from("classes")
+      .insert({
+        college_id: ctx.collegeId,
+        year_id: yearRec.id,
+        grade_id: gradeRow.id,
+        subject_id: subjectRow.id,
+        teacher_id: teacherRow.id,
+        name: className,
+      })
+      .select("id, name")
+      .single();
+
+    if (clsErr || !createdClass) {
+      return NextResponse.json(
+        { error: clsErr?.message || "Failed to create class." },
+        { status: 400 }
+      );
+    }
+
+    const { error: termErr } = await supabase.from("class_terms").insert({
+      college_id: ctx.collegeId,
+      class_id: createdClass.id,
+      effective_from: monthKeyToDate(d.terms.effectiveFromMonth),
+      monthly_fee: d.terms.monthlyFee,
+      teacher_share: d.terms.teacherSharePerStudent,
+      required_sessions: d.terms.requiredSessionsPerMonth,
     });
 
-    const accumulatedIntervals = [...existingIntervals];
-    const createdSlots: TimetableSlot[] = [];
-    const allGeneratedSessions: Session[] = [];
-    const gradeWarnings: Array<{
-      grade: string;
-      classNameA: string;
-      classNameB: string;
-      weekday: number;
-      startTime: string;
-      endTime: string;
-    }> = [];
-
-    for (const sch of rawSchedules) {
-      const validFrom = sch.validFrom || `${yearId}-01-01`;
-      const validTo = sch.validTo || `${yearId}-12-31`;
-      const slotRef = slotsCol.doc();
-
-      const schTeacherId = sch.teacherId || teacherId;
-      const schTeacherIds = sch.teacherIds && sch.teacherIds.length > 0 ? sch.teacherIds : resolvedTeacherIds;
-
-      const candidate: TimeInterval = {
-        id: slotRef.id,
-        classId,
-        className: name,
-        grade,
-        teacherId: schTeacherId,
-        teacherName,
-        teacherIds: schTeacherIds,
-        teachers: resolvedTeachers,
-        color: parsed.data.color || undefined,
-        weekday: sch.weekday,
-        startTime: sch.startTime,
-        endTime: sch.endTime,
-      };
-
-      const clash = checkClash(candidate, accumulatedIntervals);
-      if (clash.hasClash) {
-        return NextResponse.json(
-          { error: clash.message || "Timetable schedule conflicts with an existing class." },
-          { status: 400 }
-        );
-      }
-
-      if (clash.hasGradeWarning) {
-        gradeWarnings.push({
-          grade,
-          classNameA: name,
-          classNameB: clash.gradeConflictClass || "Another class",
-          weekday: sch.weekday,
-          startTime: sch.startTime,
-          endTime: sch.endTime,
-        });
-      }
-
-      accumulatedIntervals.push(candidate);
-
-      const slotRecord: TimetableSlot = {
-        id: slotRef.id,
-        yearId,
-        classId,
-        className: name,
-        grade,
-        subject,
-        teacherId: schTeacherId,
-        teacherName,
-        isMultiTeacher,
-        teachers: resolvedTeachers,
-        teacherIds: schTeacherIds,
-        color: resolvedColor || undefined,
-        weekday: sch.weekday,
-        startTime: sch.startTime,
-        endTime: sch.endTime,
-        validFrom,
-        validTo,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      createdSlots.push(slotRecord);
-
-      const sessions = generateSessionsForSlot({
-        slotId: slotRef.id,
-        yearId,
-        classId,
-        className: name,
-        grade,
-        subject,
-        teacherId: schTeacherId,
-        teacherName,
-        isMultiTeacher,
-        teachers: resolvedTeachers,
-        teacherIds: schTeacherIds,
-        color: resolvedColor || undefined,
-        weekday: sch.weekday,
-        startTime: sch.startTime,
-        endTime: sch.endTime,
-        validFrom,
-        validTo,
-      });
-
-      allGeneratedSessions.push(...sessions);
+    if (termErr) {
+      await supabase
+        .from("classes")
+        .delete()
+        .eq("college_id", ctx.collegeId)
+        .eq("id", createdClass.id);
+      return NextResponse.json({ error: termErr.message }, { status: 400 });
     }
-
-    // 6. Write class and initial terms
-    const classData = {
-      id: classId,
-      yearId,
-      grade,
-      subject,
-      teacherId,
-      teacherName,
-      isMultiTeacher,
-      teachers: resolvedTeachers,
-      teacherIds: resolvedTeacherIds,
-      name,
-      color: resolvedColor || undefined,
-      currentTerms: initialTerm,
-      termsHistory: [initialTerm],
-      active: true,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    // 7. Write class, initial term, and slots in ONE atomic batch
-    const metaBatch = adminDb.batch();
-    metaBatch.set(newClassRef, classData);
-    metaBatch.set(newClassRef.collection("terms").doc(), initialTerm);
-    for (const slot of createdSlots) {
-      metaBatch.set(slotsCol.doc(slot.id), slot);
-    }
-    await metaBatch.commit();
-
-    if (createdSlots.length > 0) {
-      // Batch save sessions in chunks of up to 450 in parallel
-      const batchSize = 450;
-      const sessionCommitPromises: Promise<any>[] = [];
-      for (let i = 0; i < allGeneratedSessions.length; i += batchSize) {
-        const batch = adminDb.batch();
-        const chunk = allGeneratedSessions.slice(i, i + batchSize);
-        for (const session of chunk) {
-          batch.set(sessionsCol.doc(session.id), session);
-        }
-        sessionCommitPromises.push(batch.commit());
-      }
-
-      // Notify all assigned teachers and owner concurrent warnings in parallel
-      const notificationPromises: Promise<any>[] = [];
-      for (const slot of createdSlots) {
-        const teachersToNotify = slot.teacherIds && slot.teacherIds.length > 0 ? slot.teacherIds : [slot.teacherId];
-        for (const tId of teachersToNotify) {
-          notificationPromises.push(
-            notifyTeacherTimetableChange({
-              teacherId: tId,
-              slotId: slot.id,
-              action: "created",
-              className: name,
-              weekday: slot.weekday,
-              startTime: slot.startTime,
-              endTime: slot.endTime,
-              yearId,
-            }).catch((err) => console.error("Non-fatal teacher timetable notification error:", err))
-          );
-        }
-      }
-      for (const gw of gradeWarnings) {
-        notificationPromises.push(
-          notifyOwnerConcurrentGradeSchedule({
-            grade: gw.grade,
-            classNameA: gw.classNameA,
-            classNameB: gw.classNameB,
-            weekday: gw.weekday,
-            startTime: gw.startTime,
-            endTime: gw.endTime,
-            yearId,
-          }).catch((err) => console.error("Non-fatal owner concurrent grade notification error:", err))
-        );
-      }
-
-      await Promise.all([...sessionCommitPromises, ...notificationPromises]);
-    }
-
-    deleteServerCache(`owner:classes:${yearId}`);
-    invalidateServerCachePrefix("owner:dashboard");
-    invalidateServerCachePrefix("fees_synced");
-    invalidatePublicSiteDataCache();
 
     return NextResponse.json(
       {
-        classItem: {
-          ...classData,
-          enrolledStudentCount: 0,
-          slot: createdSlots[0],
-          slots: createdSlots,
+        success: true,
+        class: {
+          id: createdClass.id,
+          name: createdClass.name,
+          grade: gradeRow.name,
+          subject: subjectRow.name,
+          teacherId: teacherRow.id,
+          teacherName: teacherRow.full_name,
         },
-        sessionsCount: allGeneratedSessions.length,
-        hasGradeOverlap: gradeWarnings.length > 0,
-        gradeWarnings,
-        message:
-          gradeWarnings.length > 0
-            ? `Class created with ${createdSlots.length} session(s). Concurrent ${grade} schedule alert dispatched to owner.`
-            : createdSlots.length > 0
-            ? `Class created with ${createdSlots.length} weekly session(s) (${allGeneratedSessions.length} total).`
-            : "Class created successfully.",
       },
       { status: 201 }
     );
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to create class: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to create class." }, { status: 500 });
   }
 }

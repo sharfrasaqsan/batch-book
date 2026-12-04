@@ -1,0 +1,222 @@
+{
+  "clashCases": [
+    {
+      "name": "touching_times_allowed_same_teacher",
+      "candidate": {
+        "classId": "class-2",
+        "className": "Grade 10 Science",
+        "grade": "Grade 10",
+        "teacherId": "teacher-1",
+        "teacherName": "Mr Perera",
+        "weekday": 1,
+        "startTime": "17:00",
+        "endTime": "18:00"
+      },
+      "existing": [
+        {
+          "id": "slot-1",
+          "classId": "class-1",
+          "className": "Grade 10 Maths",
+          "grade": "Grade 10",
+          "teacherId": "teacher-1",
+          "teacherName": "Mr Perera",
+          "weekday": 1,
+          "startTime": "16:00",
+          "endTime": "17:00"
+        }
+      ],
+      "expectedHasClash": false
+    },
+    {
+      "name": "same_teacher_overlap_rejected",
+      "candidate": {
+        "classId": "class-2",
+        "className": "Grade 10 Science",
+        "grade": "Grade 10",
+        "teacherId": "teacher-1",
+        "teacherName": "Mr Perera",
+        "weekday": 1,
+        "startTime": "16:30",
+        "endTime": "17:30"
+      },
+      "existing": [
+        {
+          "id": "slot-1",
+          "classId": "class-1",
+          "className": "Grade 10 Maths",
+          "grade": "Grade 10",
+          "teacherId": "teacher-1",
+          "teacherName": "Mr Perera",
+          "weekday": 1,
+          "startTime": "16:00",
+          "endTime": "17:00"
+        }
+      ],
+      "expectedHasClash": true,
+      "expectedMessageIncludes": "Mr Perera already teaches Grade 10 Maths"
+    },
+    {
+      "name": "same_class_overlap_rejected",
+      "candidate": {
+        "classId": "class-1",
+        "className": "Grade 10 Maths",
+        "grade": "Grade 10",
+        "teacherId": "teacher-2",
+        "teacherName": "Ms Silva",
+        "weekday": 2,
+        "startTime": "15:30",
+        "endTime": "16:30"
+      },
+      "existing": [
+        {
+          "id": "slot-1",
+          "classId": "class-1",
+          "className": "Grade 10 Maths",
+          "grade": "Grade 10",
+          "teacherId": "teacher-1",
+          "teacherName": "Mr Perera",
+          "weekday": 2,
+          "startTime": "15:00",
+          "endTime": "16:00"
+        }
+      ],
+      "expectedHasClash": true,
+      "expectedMessageIncludes": "Grade 10 Maths already has a session"
+    },
+    {
+      "name": "three_concurrent_classes_same_grade_allowed",
+      "candidate": {
+        "classId": "class-3",
+        "className": "Grade 10 English",
+        "grade": "Grade 10",
+        "teacherId": "teacher-3",
+        "teacherName": "Mrs Fernando",
+        "weekday": 3,
+        "startTime": "16:00",
+        "endTime": "17:00"
+      },
+      "existing": [
+        {
+          "id": "slot-1",
+          "classId": "class-1",
+          "className": "Grade 10 Maths",
+          "grade": "Grade 10",
+          "teacherId": "teacher-1",
+          "teacherName": "Mr Perera",
+          "weekday": 3,
+          "startTime": "16:00",
+          "endTime": "17:00"
+        },
+        {
+          "id": "slot-2",
+          "classId": "class-2",
+          "className": "Grade 10 Science",
+          "grade": "Grade 10",
+          "teacherId": "teacher-2",
+          "teacherName": "Ms Silva",
+          "weekday": 3,
+          "startTime": "16:00",
+          "endTime": "17:00"
+        }
+      ],
+      "expectedHasClash": false
+    },
+    {
+      "name": "fourth_concurrent_class_rejected",
+      "candidate": {
+        "classId": "class-4",
+        "className": "Grade 11 History",
+        "grade": "Grade 11",
+        "teacherId": "teacher-4",
+        "teacherName": "Mr Jayawardena",
+        "weekday": 3,
+        "startTime": "16:15",
+        "endTime": "16:45"
+      },
+      "existing": [
+        {
+          "id": "slot-1",
+          "classId": "class-1",
+          "className": "Grade 10 Maths",
+          "grade": "Grade 10",
+          "teacherId": "teacher-1",
+          "teacherName": "Mr Perera",
+          "weekday": 3,
+          "startTime": "16:00",
+          "endTime": "17:00"
+        },
+        {
+          "id": "slot-2",
+          "classId": "class-2",
+          "className": "Grade 10 Science",
+          "grade": "Grade 10",
+          "teacherId": "teacher-2",
+          "teacherName": "Ms Silva",
+          "weekday": 3,
+          "startTime": "16:00",
+          "endTime": "17:00"
+        },
+        {
+          "id": "slot-3",
+          "classId": "class-3",
+          "className": "Grade 10 English",
+          "grade": "Grade 10",
+          "teacherId": "teacher-3",
+          "teacherName": "Mrs Fernando",
+          "weekday": 3,
+          "startTime": "16:00",
+          "endTime": "17:00"
+        }
+      ],
+      "expectedHasClash": true,
+      "expectedMessageIncludes": "Three classes already run at that time"
+    }
+  ],
+  "salaryCases": [
+    {
+      "name": "on_hold_below_required_unpaid_students_counted",
+      "held": 7,
+      "required": 8,
+      "isPaid": false,
+      "feeTeacherShares": [1500, 1500, 1500],
+      "expectedTsStatus": "onHold",
+      "expectedSqlStatus": "on_hold",
+      "expectedAmount": 4500
+    },
+    {
+      "name": "ready_at_exact_required_no_proportional_reduction",
+      "held": 8,
+      "required": 8,
+      "isPaid": false,
+      "feeTeacherShares": [2000, 2000],
+      "expectedTsStatus": "ready",
+      "expectedSqlStatus": "ready",
+      "expectedAmount": 4000
+    },
+    {
+      "name": "ready_above_required",
+      "held": 10,
+      "required": 8,
+      "isPaid": false,
+      "feeTeacherShares": [1250, 1250, 1250, 1250],
+      "expectedTsStatus": "ready",
+      "expectedSqlStatus": "ready",
+      "expectedAmount": 5000
+    },
+    {
+      "name": "paid_preserved",
+      "held": 8,
+      "required": 8,
+      "isPaid": true,
+      "feeTeacherShares": [1500, 1500],
+      "expectedTsStatus": "paid",
+      "expectedSqlStatus": "paid",
+      "expectedAmount": 3000
+    }
+  ],
+  "counterCases": [
+    { "kind": "FEE", "scope": "2026", "seq": 1, "expected": "FEE-2026-00001" },
+    { "kind": "ADM", "scope": "2026", "seq": 42, "expected": "ADM-2026-00042" },
+    { "kind": "SAL", "scope": "2026-11", "seq": 7, "expected": "SAL-2026-11-007" }
+  ]
+}

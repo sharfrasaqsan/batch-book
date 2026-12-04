@@ -5,347 +5,129 @@ import {
   Page,
   Text,
   View,
+  Image,
   StyleSheet,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { fetchCollegeBranding } from "@/lib/db/reports";
 import { formatLKR } from "@/lib/money";
-import type { CollegeProfile, Invoice, SalaryClassSummary } from "@/types";
+import { dateToMonthKey } from "@/lib/db";
 
 interface RouteParams {
   params: Promise<{ invoiceNo: string }>;
 }
 
 const styles = StyleSheet.create({
-  page: {
-    padding: 36,
-    fontSize: 9,
-    fontFamily: "Helvetica",
-    color: "#1C1F23",
-    backgroundColor: "#FFFFFF",
-  },
-  header: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#E4E1DA",
-    paddingBottom: 12,
-    marginBottom: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-  },
-  collegeTitle: {
-    fontSize: 16,
-    fontFamily: "Helvetica-Bold",
-    color: "#1F5C4D",
-    marginBottom: 3,
-  },
-  collegeSubtitle: {
-    fontSize: 8,
-    color: "#5F6670",
-    marginBottom: 2,
-  },
-  invoiceTitleBlock: {
-    textAlign: "right",
-  },
-  invoiceBadge: {
-    fontSize: 14,
-    fontFamily: "Helvetica-Bold",
-    color: "#1C1F23",
-    marginBottom: 3,
-  },
-  invoiceNoText: {
-    fontSize: 10,
-    fontFamily: "Helvetica-Bold",
-    color: "#1F5C4D",
-  },
-  metaGrid: {
-    flexDirection: "row",
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "#E4E1DA",
-    borderRadius: 4,
-    padding: 10,
-    backgroundColor: "#FAF9F6",
-  },
-  metaCol: {
-    flex: 1,
-  },
-  metaLabel: {
-    fontSize: 7,
-    color: "#5F6670",
-    textTransform: "uppercase",
-    marginBottom: 2,
-  },
-  metaValue: {
-    fontSize: 10,
-    fontFamily: "Helvetica-Bold",
-  },
-  table: {
-    borderWidth: 1,
-    borderColor: "#E4E1DA",
-    borderRadius: 4,
-    marginBottom: 16,
-  },
-  tableHeader: {
-    flexDirection: "row",
-    backgroundColor: "#FAF9F6",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E4E1DA",
-    padding: 8,
-  },
-  tableHeaderCol: {
-    fontSize: 8,
-    fontFamily: "Helvetica-Bold",
-    color: "#5F6670",
-    textTransform: "uppercase",
-  },
-  tableRow: {
-    flexDirection: "row",
-    padding: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E4E1DA",
-  },
-  tableFooter: {
-    flexDirection: "row",
-    backgroundColor: "#FAF9F6",
-    padding: 10,
-    alignItems: "center",
-  },
-  colClass: {
-    flex: 3,
-  },
-  colSessions: {
-    flex: 1.5,
-    textAlign: "center",
-  },
-  colStudents: {
-    flex: 1.2,
-    textAlign: "center",
-  },
-  colAmount: {
-    flex: 1.8,
-    textAlign: "right",
-  },
-  bold: {
-    fontFamily: "Helvetica-Bold",
-  },
-  totalLabel: {
-    flex: 5.7,
-    textAlign: "right",
-    paddingRight: 10,
-    fontSize: 10,
-    fontFamily: "Helvetica-Bold",
-  },
-  totalAmountText: {
-    flex: 1.8,
-    textAlign: "right",
-    fontSize: 11,
-    fontFamily: "Helvetica-Bold",
-    color: "#1F5C4D",
-  },
-  paymentNotes: {
-    borderWidth: 1,
-    borderColor: "#E4E1DA",
-    borderRadius: 4,
-    padding: 8,
-    marginBottom: 20,
-  },
-  notesLabel: {
-    fontSize: 8,
-    fontFamily: "Helvetica-Bold",
-    color: "#1C1F23",
-    marginBottom: 2,
-  },
-  notesText: {
-    fontSize: 8,
-    color: "#5F6670",
-  },
-  footerNotice: {
-    marginTop: 20,
-    textAlign: "center",
-    fontSize: 7,
-    color: "#5F6670",
-  },
+  page: { padding: 36, fontSize: 9, fontFamily: "Helvetica", color: "#1C1F23", backgroundColor: "#FFFFFF" },
+  header: { borderBottomWidth: 1, borderBottomColor: "#E4E1DA", paddingBottom: 12, marginBottom: 16, flexDirection: "row", justifyContent: "space-between" },
+  logo: { width: 38, height: 38, marginBottom: 4, objectFit: "contain" },
+  collegeTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#1F5C4D", marginBottom: 2 },
+  collegeSubtitle: { fontSize: 8, color: "#5F6670" },
+  tableHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#1F5C4D", paddingBottom: 5, marginBottom: 6, fontFamily: "Helvetica-Bold" },
+  tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#F0EDE6", paddingVertical: 5 },
+  totalRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#1C1F23", fontFamily: "Helvetica-Bold", fontSize: 11 },
 });
 
-interface InvoiceDocProps {
-  invoice: Invoice;
-  college: {
-    name: string;
-    address: string;
-    phone?: string;
-    email?: string;
-  };
-}
-
-function InvoiceDocument({ invoice, college }: InvoiceDocProps) {
-  const formattedTotal = formatLKR(invoice.totalAmount);
-  const formattedDepositDate = invoice.depositDate
-    ? new Date(invoice.depositDate).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "N/A";
-  const formattedIssueDate = new Date(invoice.issuedAt).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-
+function buildInvoiceDoc(
+  inv: any,
+  branding: Awaited<ReturnType<typeof fetchCollegeBranding>>
+) {
+  const lines = (inv.invoice_lines || []) as any[];
   return (
-    <Document title={`Invoice-${invoice.invoiceNo}`}>
-      <Page size="A4" orientation="portrait" style={styles.page}>
-        {/* Header */}
+    <Document>
+      <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.collegeTitle}>{college.name}</Text>
-            <Text style={styles.collegeSubtitle}>{college.address}</Text>
-            {college.phone ? <Text style={styles.collegeSubtitle}>Phone: {college.phone}</Text> : null}
-            {college.email ? <Text style={styles.collegeSubtitle}>Email: {college.email}</Text> : null}
+            {branding.logoUrl && <Image src={branding.logoUrl} style={styles.logo} />}
+            <Text style={styles.collegeTitle}>{branding.name}</Text>
+            {branding.address && <Text style={styles.collegeSubtitle}>{branding.address}</Text>}
+            {branding.phone && <Text style={styles.collegeSubtitle}>{branding.phone}</Text>}
           </View>
-          <View style={styles.invoiceTitleBlock}>
-            <Text style={styles.invoiceBadge}>TEACHER SALARY INVOICE</Text>
-            <Text style={styles.invoiceNoText}>{invoice.invoiceNo}</Text>
-          </View>
-        </View>
-
-        {/* Metadata */}
-        <View style={styles.metaGrid}>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Teacher</Text>
-            <Text style={styles.metaValue}>{invoice.teacherName}</Text>
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Month</Text>
-            <Text style={styles.metaValue}>{invoice.month}</Text>
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Deposit Date</Text>
-            <Text style={styles.metaValue}>{formattedDepositDate}</Text>
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.metaLabel}>Method</Text>
-            <Text style={styles.metaValue}>{invoice.paymentMethod?.toUpperCase() || "BANK"}</Text>
+          <View style={{ textAlign: "right" }}>
+            <Text style={{ fontSize: 14, fontFamily: "Helvetica-Bold" }}>SALARY INVOICE</Text>
+            <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: "#1F5C4D" }}>
+              {inv.invoice_no}
+            </Text>
+            <Text style={styles.collegeSubtitle}>Month: {dateToMonthKey(inv.month)}</Text>
+            <Text style={styles.collegeSubtitle}>Deposit: {inv.deposit_date}</Text>
           </View>
         </View>
 
-        {/* Classes Table */}
-        <View style={styles.table}>
-          <View style={styles.tableHeader}>
-            <Text style={[styles.tableHeaderCol, styles.colClass]}>Class</Text>
-            <Text style={[styles.tableHeaderCol, styles.colSessions]}>Sessions Held</Text>
-            <Text style={[styles.tableHeaderCol, styles.colStudents]}>Enrolled</Text>
-            <Text style={[styles.tableHeaderCol, styles.colAmount]}>Amount (LKR)</Text>
-          </View>
-
-          {invoice.classes.map((cls, idx) => (
-            <View key={cls.classId || idx} style={styles.tableRow}>
-              <View style={styles.colClass}>
-                <Text style={styles.bold}>{cls.className}</Text>
-                <Text style={{ fontSize: 7, color: "#5F6670" }}>{cls.grade} - {cls.subject}</Text>
-              </View>
-              <Text style={styles.colSessions}>
-                {cls.sessionsHeld} of {cls.sessionsRequired}
-              </Text>
-              <Text style={styles.colStudents}>{cls.studentCount}</Text>
-              <Text style={[styles.colAmount, styles.bold]}>{formatLKR(cls.amount)}</Text>
-            </View>
-          ))}
-
-          <View style={styles.tableFooter}>
-            <Text style={styles.totalLabel}>Total Payout:</Text>
-            <Text style={styles.totalAmountText}>{formattedTotal}</Text>
-          </View>
-        </View>
-
-        {/* Payment Confirmation Notes */}
-        <View style={styles.paymentNotes}>
-          <Text style={styles.notesLabel}>Payment Status: PAID</Text>
-          <Text style={styles.notesText}>
-            Deposit processed via {invoice.paymentMethod?.toUpperCase() || "BANK"} on {formattedDepositDate}.
-            Generated on {formattedIssueDate}.
+        <View style={{ marginBottom: 14 }}>
+          <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 10 }}>
+            Teacher: {inv.teachers?.full_name || "-"}
+          </Text>
+          <Text style={styles.collegeSubtitle}>
+            Payment Method: {String(inv.method).toUpperCase()}
           </Text>
         </View>
 
-        <Text style={styles.footerNotice}>
-          This is an official computer-generated tutorial college salary payment invoice. No physical signature required.
-        </Text>
+        <View style={styles.tableHeader}>
+          <Text style={{ flex: 2 }}>Class</Text>
+          <Text style={{ flex: 1, textAlign: "right" }}>Students</Text>
+          <Text style={{ flex: 1, textAlign: "right" }}>Sessions</Text>
+          <Text style={{ flex: 1, textAlign: "right" }}>Amount</Text>
+        </View>
+
+        {lines.map((l) => (
+          <View key={l.id} style={styles.tableRow}>
+            <Text style={{ flex: 2 }}>{l.classes?.name || "-"}</Text>
+            <Text style={{ flex: 1, textAlign: "right" }}>{l.student_count}</Text>
+            <Text style={{ flex: 1, textAlign: "right" }}>
+              {l.sessions_held}/{l.sessions_required}
+            </Text>
+            <Text style={{ flex: 1, textAlign: "right" }}>{formatLKR(Number(l.amount))}</Text>
+          </View>
+        ))}
+
+        <View style={styles.totalRow}>
+          <Text>Total Paid</Text>
+          <Text>{formatLKR(Number(inv.total))}</Text>
+        </View>
       </Page>
     </Document>
   );
 }
 
-/**
- * GET /api/salaries/invoice/[invoiceNo]/pdf
- * Renders and streams the teacher salary invoice PDF.
- * Authorized for owner, and for the teacher who owns this invoice.
- */
-export async function GET(request: NextRequest, { params }: RouteParams) {
-  const { user, errorResponse } = await verifyApiAuth(request, ["owner", "teacher"]);
-  if (errorResponse) return errorResponse;
-
-  const { invoiceNo } = await params;
-
+export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
+    const ctx = await requireCollegeRole(["owner", "teacher"]);
+    const supabase = await createServerSupabaseClient();
+    const { invoiceNo } = await params;
 
-    // 1. Fetch invoice document
-    const invoiceDoc = await adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("invoices")
-      .doc(invoiceNo)
-      .get();
+    const [{ data: inv, error }, branding] = await Promise.all([
+      supabase
+        .from("invoices")
+        .select(
+          "id, invoice_no, teacher_id, month, total, deposit_date, method, teachers(full_name, email), invoice_lines(id, student_count, sessions_held, sessions_required, amount, classes(name))"
+        )
+        .eq("college_id", ctx.collegeId)
+        .eq("invoice_no", invoiceNo)
+        .maybeSingle(),
+      fetchCollegeBranding(supabase, ctx.collegeId),
+    ]);
 
-    if (!invoiceDoc.exists) {
+    if (error || !inv) {
       return NextResponse.json({ error: "Invoice not found." }, { status: 404 });
     }
 
-    const invoiceData = invoiceDoc.data() as Invoice;
-
-    // 2. Authorization check: if user is teacher, ensure they own this invoice
-    if (user?.role === "teacher" && invoiceData.teacherId !== user.uid) {
-      return NextResponse.json(
-        { error: "Access denied. You can only view invoices issued to you." },
-        { status: 403 }
-      );
+    if (ctx.role !== "owner" && inv.teacher_id !== ctx.teacherId) {
+      return NextResponse.json({ error: "Forbidden: you can only view your own invoices." }, { status: 403 });
     }
 
-    // 3. Fetch college profile
-    const collegeDoc = await adminDb.collection("settings").doc("college").get();
-    const collegeData = (collegeDoc.exists ? collegeDoc.data() : null) as CollegeProfile | null;
-
-    const collegeInfo = {
-      name: collegeData?.name || "Tutorial College",
-      address: collegeData?.address || "Colombo, Sri Lanka",
-      phone: collegeData?.phone || "",
-      email: collegeData?.email || "",
-    };
-
-    // 4. Render PDF buffer
-    const pdfBuffer = await renderToBuffer(
-      React.createElement(InvoiceDocument, {
-        invoice: invoiceData,
-        college: collegeInfo,
-      }) as any
-    );
-
-    return new NextResponse(new Uint8Array(pdfBuffer), {
-      status: 200,
+    const buffer = await renderToBuffer(buildInvoiceDoc(inv, branding));
+    return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="Invoice-${invoiceNo}.pdf"`,
+        "Content-Disposition": `inline; filename="invoice-${invoiceNo}.pdf"`,
       },
     });
-  } catch (error: any) {
-    console.error("GET invoice PDF error:", error);
-    return NextResponse.json(
-      { error: "Failed to generate invoice PDF: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to generate invoice PDF." }, { status: 500 });
   }
 }

@@ -1,133 +1,87 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { recordAuditLog } from "@/lib/audit";
-import { getActiveYearId } from "@/lib/active-year";
-import { notify, getOwnerUserId } from "@/lib/notifications";
-import type { Session, CorrectionRequest } from "@/types";
+import { z } from "zod";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { notifyCollegeOwners } from "@/lib/db/notifications";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-/**
- * POST /api/teacher/sessions/[id]/correction-request
- * Teacher submits a correction request for a locked session.
- */
+const CorrectionRequestSchema = z.object({
+  requestedStatus: z.enum(["held", "missed"]),
+  reason: z.string().trim().min(5, "Please provide a brief reason (at least 5 characters)."),
+});
+
 export async function POST(request: NextRequest, { params }: RouteParams) {
-  const { user, errorResponse } = await verifyApiAuth(request, ["teacher"]);
-  if (errorResponse) return errorResponse;
-
   try {
-    const { id } = await params;
+    const ctx = await requireCollegeRole(["teacher", "owner"]);
+    if (!ctx.teacherId) {
+      return NextResponse.json({ error: "No teacher profile found in this college." }, { status: 403 });
+    }
+
+    const supabase = await createServerSupabaseClient();
+    const { id: sessionId } = await params;
+
     const body = await request.json();
-    const { requestedStatus, reason } = body;
-
-    if (requestedStatus !== "held" && requestedStatus !== "missed") {
+    const parsed = CorrectionRequestSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "Requested status must be 'held' or 'missed'." },
+        { error: parsed.error.issues[0]?.message || "Invalid correction request." },
         { status: 400 }
       );
     }
 
-    if (!reason || typeof reason !== "string" || reason.trim().length < 5) {
-      return NextResponse.json(
-        { error: "Please provide a clear reason for the correction request (at least 5 characters)." },
-        { status: 400 }
-      );
-    }
+    const { data: session } = await supabase
+      .from("sessions")
+      .select("id, teacher_id, session_date, classes(name)")
+      .eq("college_id", ctx.collegeId)
+      .eq("id", sessionId)
+      .maybeSingle();
 
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request, body.yearId);
-    if (yearError) return yearError;
-    const teacherId = user!.uid;
-
-    const sessionRef = adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("sessions")
-      .doc(id);
-
-    const sessionDoc = await sessionRef.get();
-    if (!sessionDoc.exists) {
+    if (!session) {
       return NextResponse.json({ error: "Session not found." }, { status: 404 });
     }
 
-    const session = sessionDoc.data() as Session;
-
-    // Enforce teacher data isolation
-    if (session.teacherId !== teacherId) {
+    if (session.teacher_id !== ctx.teacherId) {
       return NextResponse.json(
-        { error: "Access denied. You can only request corrections for your own sessions." },
+        { error: "Unauthorized: you can only request corrections for your own sessions." },
         { status: 403 }
       );
     }
 
-    const now = new Date().toISOString();
-    const reqRef = adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("correctionRequests")
-      .doc();
+    const { data: created, error } = await supabase
+      .from("correction_requests")
+      .insert({
+        college_id: ctx.collegeId,
+        session_id: sessionId,
+        teacher_id: ctx.teacherId,
+        requested_status: parsed.data.requestedStatus,
+        reason: parsed.data.reason,
+        status: "pending",
+      })
+      .select("id, status, requested_status, reason, created_at")
+      .single();
 
-    const correctionData = {
-      id: reqRef.id,
-      sessionId: id,
-      sessionDate: session.date,
-      sessionTime: `${session.startTime} - ${session.endTime}`,
-      className: session.className || "Class",
-      teacherId,
-      teacherName: session.teacherName || "Teacher",
-      currentStatus: session.status,
-      requestedStatus,
-      reason: reason.trim(),
-      status: "pending",
-      createdAt: now,
-    };
-
-    await reqRef.set(correctionData);
-
-    // Audit log
-    await recordAuditLog({
-      who: user!.email || teacherId,
-      role: "teacher",
-      action: "correction_request_submitted",
-      entity: "correctionRequest",
-      entityId: reqRef.id,
-      before: null,
-      after: correctionData,
-      yearId,
-      metadata: {
-        sessionId: id,
-        requestedStatus,
-      },
-    });
-
-    // Notify college owner of new correction request
-    try {
-      const ownerId = await getOwnerUserId();
-      if (ownerId) {
-        await notify(
-          ownerId,
-          "New Session Correction Request",
-          `${session.teacherName || "Teacher"} submitted a correction request for ${session.className || "Class"}: "${reason.trim()}".`,
-          "/owner/requests"
-        );
-      }
-    } catch (notifErr) {
-      console.error("Correction request notification error:", notifErr);
+    if (error || !created) {
+      return NextResponse.json(
+        { error: error?.message || "Failed to submit correction request." },
+        { status: 400 }
+      );
     }
 
-    return NextResponse.json(
-      {
-        request: correctionData,
-        message: "Correction request submitted successfully. The college owner will review it.",
-      },
-      { status: 201 }
+    await notifyCollegeOwners(
+      ctx.collegeId,
+      "Session Correction Request",
+      `A teacher requested to mark ${(session as any).classes?.name || "a class"} (${session.session_date}) as ${parsed.data.requestedStatus}.`,
+      "/owner/requests"
     );
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to submit correction request: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+
+    return NextResponse.json({ success: true, request: created }, { status: 201 });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to submit correction request." }, { status: 500 });
   }
 }

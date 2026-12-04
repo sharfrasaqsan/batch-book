@@ -1,457 +1,263 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FieldValue } from "firebase-admin/firestore";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { CreateStudentSchema } from "@/lib/students";
+import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import { resolveActiveYearId } from "@/lib/active-year";
-import { formatColomboPattern } from "@/lib/dates";
-import { findEffectiveTermsForMonth } from "@/lib/classes";
-import { generateFeeDocId } from "@/lib/fees";
-import { recalculateClassSalary } from "@/lib/salary-recalc";
-import { getServerCache, setServerCache, invalidateServerCachePrefix, getSafeApiError } from "@/lib/server-cache";
-import { withFirestoreMetrics } from "@/lib/firestore-metrics";
-import type { Student, ClassTerms } from "@/types";
+import { logDbQuery } from "@/lib/db";
 
-async function backfillYearRoster(yearId: string) {
-  const [rosterSnap, studentsSnap, classesSnap] = await Promise.all([
-    adminDb.collection("years").doc(yearId).collection("roster").get(),
-    adminDb.collection("students").where("active", "==", true).get(),
-    adminDb.collection("years").doc(yearId).collection("classes").get(),
-  ]);
+const PAGE_SIZE = 50;
 
-  const enrolmentsSnapshots = await Promise.all(
-    classesSnap.docs.map((classDoc) => classDoc.ref.collection("enrolments").get())
-  );
-
-  const studentSubjectsMap = new Map<string, Set<string>>();
-  const studentClassNamesMap = new Map<string, Set<string>>();
-  const studentClassCountMap = new Map<string, number>();
-
-  classesSnap.docs.forEach((classDoc, idx) => {
-    const classData = classDoc.data();
-    const subject = (classData.subject || "").trim();
-    const className = (classData.name || `${classData.grade || ""} ${subject}`.trim()).trim();
-    const enrolmentsSnap = enrolmentsSnapshots[idx];
-    enrolmentsSnap.forEach((enrolDoc) => {
-      const studentId = enrolDoc.id;
-      studentClassCountMap.set(studentId, (studentClassCountMap.get(studentId) || 0) + 1);
-      if (subject) {
-        if (!studentSubjectsMap.has(studentId)) studentSubjectsMap.set(studentId, new Set());
-        studentSubjectsMap.get(studentId)!.add(subject);
-      }
-      if (className) {
-        if (!studentClassNamesMap.has(studentId)) studentClassNamesMap.set(studentId, new Set());
-        studentClassNamesMap.get(studentId)!.add(className);
-      }
-    });
-  });
-
-  const rosterGradeMap = new Map<string, string>();
-  rosterSnap.forEach((doc) => {
-    rosterGradeMap.set(doc.id, doc.data().grade || "");
-  });
-
-  const rosterRef = adminDb.collection("years").doc(yearId).collection("roster");
-  let batch = adminDb.batch();
-  let opCount = 0;
-
-  for (const doc of studentsSnap.docs) {
-    const data = doc.data();
-    if (data.deleted === true) continue;
-    if (data.deletedInYear && yearId && yearId >= data.deletedInYear) continue;
-    if (data.active === false) continue;
-
-    const studentGrade = rosterGradeMap.get(doc.id) || data.gradesByYear?.[yearId] || "Not Enrolled";
-    const enrolledSubjects = Array.from(studentSubjectsMap.get(doc.id) || []).sort((a, b) => a.localeCompare(b));
-    const classNames = Array.from(studentClassNamesMap.get(doc.id) || []).sort((a, b) => a.localeCompare(b));
-    const classCount = studentClassCountMap.get(doc.id) || 0;
-    const name = data.name || "";
-
-    batch.set(
-      rosterRef.doc(doc.id),
-      {
-        studentId: doc.id,
-        studentName: name,
-        nameLower: name.trim().toLowerCase(),
-        grade: studentGrade,
-        school: data.school || "",
-        address: data.address || "",
-        guardianName: data.guardianName || "",
-        guardianPhone: data.guardianPhone || "",
-        ...(data.studentPhone ? { studentPhone: data.studentPhone } : {}),
-        joinedAt: data.joinedAt || data.createdAt || new Date().toISOString(),
-        admissionFee: {
-          amount: data.admissionFee?.amount ?? 0,
-          status: data.admissionFee?.status ?? "unpaid",
-          ...(data.admissionFee?.method ? { method: data.admissionFee.method } : {}),
-          ...(data.admissionFee?.paidDate ? { paidDate: data.admissionFee.paidDate } : {}),
-          ...(data.admissionFee?.receiptNo ? { receiptNo: data.admissionFee.receiptNo } : {}),
-        },
-        classCount,
-        classNames,
-        enrolledSubjects,
-        active: true,
-        status: "enrolled",
-      },
-      { merge: true }
-    );
-    opCount++;
-    if (opCount >= 450) {
-      await batch.commit();
-      batch = adminDb.batch();
-      opCount = 0;
-    }
-  }
-
-  if (opCount > 0) {
-    await batch.commit();
-  }
-
-  await adminDb.collection("years").doc(yearId).set({ rosterDenormalized: true }, { merge: true });
-}
-
-function mapRosterDocToStudent(doc: FirebaseFirestore.QueryDocumentSnapshot, yearId: string): Student & { grade: string; classCount?: number; classNames?: string[] } {
-  const data = doc.data();
-  const studentName = data.studentName || data.name || "";
-  return {
-    id: doc.id,
-    name: studentName,
-    school: data.school || "",
-    address: data.address || "",
-    guardianName: data.guardianName || "",
-    guardianPhone: data.guardianPhone || "",
-    studentPhone: data.studentPhone || undefined,
-    joinedAt: data.joinedAt || data.createdAt || new Date().toISOString(),
-    admissionFee: {
-      amount: data.admissionFee?.amount ?? 0,
-      status: data.admissionFee?.status ?? "unpaid",
-      method: data.admissionFee?.method || undefined,
-      paidDate: data.admissionFee?.paidDate || undefined,
-      receiptNo: data.admissionFee?.receiptNo || undefined,
-    },
-    gradesByYear: { [yearId]: data.grade || "Not Enrolled" },
-    grade: data.grade || "Not Enrolled",
-    enrolledSubjects: Array.isArray(data.enrolledSubjects) ? data.enrolledSubjects : [],
-    classCount: typeof data.classCount === "number" ? data.classCount : 0,
-    classNames: Array.isArray(data.classNames) ? data.classNames : [],
-    active: data.active !== false,
-    createdAt: data.createdAt,
-    updatedAt: data.updatedAt,
-  };
-}
-
-/**
- * GET /api/owner/students
- * Cursor-paginated (50 per page) student list backed by years/{yearId}/roster.
- * Supports name prefix search (nameLower) and grade filter without scanning enrolments.
- */
-export const GET = withFirestoreMetrics("GET /api/owner/students", async (request: NextRequest) => {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
+export async function GET(request: NextRequest) {
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = await resolveActiveYearId(searchParams.get("yearId") || cookieYear);
-    const search = (searchParams.get("search") || "").trim();
-    const grade = (searchParams.get("grade") || "").trim();
-    const cursor = (searchParams.get("cursor") || "").trim();
-    const requestedLimit = parseInt(searchParams.get("limit") || "50", 10);
-    const pageLimit = Math.min(50, Math.max(1, Number.isFinite(requestedLimit) && requestedLimit > 0 ? requestedLimit : 50));
 
-    const cacheKey = `owner:students:${yearId}:${grade}:${search.toLowerCase()}:${cursor}:${pageLimit}`;
-    const cached = getServerCache<{
-      students: Array<Student & { grade: string }>;
-      nextCursor: string | null;
-      hasMore: boolean;
-      limit: number;
-      yearId: string;
-    }>(cacheKey);
-    if (cached) {
-      return NextResponse.json(cached);
+    const requestedYear =
+      searchParams.get("yearId") || request.cookies.get(YEAR_COOKIE_NAME)?.value;
+    const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear);
+    if (!yearRec) {
+      return NextResponse.json(
+        { error: "No active academic year found for this college." },
+        { status: 400 }
+      );
     }
 
-    // Ensure roster has denormalized summary fields (cached per year)
-    const denormKey = `roster:denorm:${yearId}`;
-    if (!getServerCache<boolean>(denormKey)) {
-      const yearDoc = await adminDb.collection("years").doc(yearId).get();
-      if (!yearDoc.exists || !yearDoc.data()?.rosterDenormalized) {
-        await backfillYearRoster(yearId);
-      }
-      setServerCache(denormKey, true, 10 * 60 * 1000);
-    }
+    const search = (searchParams.get("q") || searchParams.get("search") || "").trim();
+    const cursor = searchParams.get("cursor");
+    const limit = Math.min(
+      PAGE_SIZE,
+      Math.max(1, parseInt(searchParams.get("limit") || String(PAGE_SIZE), 10) || PAGE_SIZE)
+    );
 
-    const rosterRef = adminDb.collection("years").doc(yearId).collection("roster");
-    let query: FirebaseFirestore.Query = rosterRef;
+    logDbQuery("students:GET", { collegeId: ctx.collegeId, year: yearRec.label, limit, hasCursor: Boolean(cursor) });
 
-    if (grade && grade !== "all") {
-      query = query.where("grade", "==", grade);
-    }
+    let query = supabase
+      .from("students")
+      .select(
+        "id, full_name, school, address, guardian_name, guardian_phone, phone, joined_at, admission_amount, admission_status, admission_method, admission_paid_at, created_at, updated_at"
+      )
+      .eq("college_id", ctx.collegeId)
+      .order("full_name", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(limit + 1);
 
     if (search) {
-      const prefix = search.toLowerCase();
-      query = query
-        .where("nameLower", ">=", prefix)
-        .where("nameLower", "<=", prefix + "\uf8ff");
+      const escaped = search.replace(/[%_,]/g, "");
+      query = query.or(
+        `full_name.ilike.%${escaped}%,guardian_name.ilike.%${escaped}%,guardian_phone.ilike.%${escaped}%`
+      );
     }
-
-    query = query.orderBy("nameLower", "asc");
 
     if (cursor) {
-      const cursorDoc = await rosterRef.doc(cursor).get();
-      if (cursorDoc.exists) {
-        query = query.startAfter(cursorDoc);
-      }
-    }
-
-    let snap: FirebaseFirestore.QuerySnapshot;
-    try {
-      snap = await query.limit(pageLimit + 1).get();
-    } catch (err: any) {
-      if (err?.code === 9 || String(err?.message || "").includes("index")) {
-        let fallbackQuery: FirebaseFirestore.Query = rosterRef.orderBy("nameLower", "asc");
-        if (search) {
-          const prefix = search.toLowerCase();
-          fallbackQuery = fallbackQuery
-            .where("nameLower", ">=", prefix)
-            .where("nameLower", "<=", prefix + "\uf8ff");
+      try {
+        const decoded = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+        if (decoded?.name && decoded?.id) {
+          query = query.or(
+            `full_name.gt.${decoded.name},and(full_name.eq.${decoded.name},id.gt.${decoded.id})`
+          );
         }
-        snap = await fallbackQuery.limit(pageLimit + 1).get();
-      } else {
-        throw err;
+      } catch {
+        // Ignore malformed cursor
       }
     }
 
-    let docs = snap.docs;
-    if (grade && grade !== "all") {
-      docs = docs.filter((d) => (d.data().grade || "").toLowerCase() === grade.toLowerCase());
+    const { data: rows, error } = await query;
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const hasMore = docs.length > pageLimit;
-    const pageDocs = hasMore ? docs.slice(0, pageLimit) : docs;
-    const students = pageDocs.map((doc) => mapRosterDocToStudent(doc, yearId));
-    const nextCursor = hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1].id : null;
+    const hasMore = (rows || []).length > limit;
+    const pageRows = (rows || []).slice(0, limit);
+    const studentIds = pageRows.map((r) => r.id);
 
-    const payload = {
+    // Fetch year grades & enrolment counts in 2 small indexed queries for this page only
+    const gradeByStudent = new Map<string, { gradeName: string; status: string }>();
+    const classCountByStudent = new Map<string, number>();
+
+    if (studentIds.length > 0) {
+      const [{ data: syRows }, { data: enrRows }] = await Promise.all([
+        supabase
+          .from("student_years")
+          .select("student_id, status, grades!inner(name)")
+          .eq("college_id", ctx.collegeId)
+          .eq("year_id", yearRec.id)
+          .in("student_id", studentIds),
+        supabase
+          .from("enrolments")
+          .select("student_id")
+          .eq("college_id", ctx.collegeId)
+          .in("student_id", studentIds),
+      ]);
+
+      for (const sy of syRows || []) {
+        const g = (sy as any).grades;
+        gradeByStudent.set(sy.student_id, {
+          gradeName: g?.name || "Not Enrolled",
+          status: sy.status,
+        });
+      }
+      for (const e of enrRows || []) {
+        classCountByStudent.set(e.student_id, (classCountByStudent.get(e.student_id) || 0) + 1);
+      }
+    }
+
+    const students = pageRows.map((s) => {
+      const sy = gradeByStudent.get(s.id);
+      return {
+        id: s.id,
+        name: s.full_name,
+        school: s.school,
+        address: s.address,
+        guardianName: s.guardian_name,
+        guardianPhone: s.guardian_phone,
+        studentPhone: s.phone ?? undefined,
+        joinedAt: s.joined_at,
+        grade: sy?.gradeName || "Not Enrolled",
+        yearStatus: sy?.status || "active",
+        classCount: classCountByStudent.get(s.id) || 0,
+        admissionFee: {
+          amount: Number(s.admission_amount ?? 0),
+          status:
+            s.admission_status === "not_applicable"
+              ? "notApplicable"
+              : s.admission_status,
+          method: s.admission_method ?? undefined,
+          paidDate: s.admission_paid_at ?? undefined,
+        },
+        active: true,
+        createdAt: s.created_at,
+        updatedAt: s.updated_at,
+      };
+    });
+
+    const last = pageRows[pageRows.length - 1];
+    const nextCursor =
+      hasMore && last
+        ? Buffer.from(
+            JSON.stringify({ name: last.full_name, id: last.id }),
+            "utf8"
+          ).toString("base64url")
+        : null;
+
+    return NextResponse.json({
       students,
       nextCursor,
       hasMore,
-      limit: pageLimit,
-      yearId,
-    };
-
-    setServerCache(cacheKey, payload, 45 * 1000);
-    return NextResponse.json(payload);
-  } catch (error: any) {
-    const { status, message } = getSafeApiError(error, "Failed to list students.");
-    return NextResponse.json({ error: message }, { status });
+      pageSize: PAGE_SIZE,
+      yearId: yearRec.label,
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load students." }, { status: 500 });
   }
-});
+}
 
-/**
- * POST /api/owner/students
- * Creates a permanent student record:
- * - joinedAt is set automatically on creation and is permanent
- * - admission fee defaults to unpaid for new students
- * - adds student to years/{year}/roster with selected grade
- */
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const body = await request.json();
+
     const parsed = CreateStudentSchema.safeParse(body);
-
     if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0]?.message || "Invalid student data.";
-      return NextResponse.json({ error: firstIssue }, { status: 400 });
-    }
-
-    const {
-      name,
-      school,
-      address,
-      guardianName,
-      guardianPhone,
-      studentPhone,
-      grade,
-      yearId,
-      admissionFee,
-      enrolledClassIds,
-    } = parsed.data;
-
-    // 1. Permanent timestamp
-    const now = new Date().toISOString();
-    const newStudentRef = adminDb.collection("students").doc();
-    const studentId = newStudentRef.id;
-
-    const studentRecord: Record<string, any> = {
-      id: studentId,
-      name,
-      school,
-      address,
-      guardianName,
-      guardianPhone,
-      joinedAt: now, // Permanent creation timestamp
-      admissionFee: {
-        amount: admissionFee.amount,
-        status: admissionFee.status,
-      },
-      gradesByYear: {
-        [yearId]: grade,
-      },
-      active: true,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    if (studentPhone) studentRecord.studentPhone = studentPhone;
-    if (admissionFee.method) studentRecord.admissionFee.method = admissionFee.method;
-    if (admissionFee.paidDate) studentRecord.admissionFee.paidDate = admissionFee.paidDate;
-    if (admissionFee.receiptNo) studentRecord.admissionFee.receiptNo = admissionFee.receiptNo;
-
-    // 2. Save in students collection
-    // 2, 3 & 4. Batch student, roster, class enrolments, and current-month fee records
-    const rosterRef = adminDb
-      .collection("years")
-      .doc(yearId)
-      .collection("roster")
-      .doc(studentId);
-
-    let enrolledCount = 0;
-    const enrolledClassNames: string[] = [];
-    const enrolledSubjectsSet = new Set<string>();
-    const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
-    const salaryRecalcTargets: Array<{ teacherId: string; classId: string }> = [];
-
-    const writeBatch = adminDb.batch();
-    writeBatch.set(newStudentRef, studentRecord);
-
-    if (enrolledClassIds && Array.isArray(enrolledClassIds) && enrolledClassIds.length > 0) {
-      const classRefs = enrolledClassIds.map((cId) =>
-        adminDb.collection("years").doc(yearId).collection("classes").doc(cId)
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid student data." },
+        { status: 400 }
       );
-      const classDocs = await adminDb.getAll(...classRefs);
-
-      for (let i = 0; i < classDocs.length; i++) {
-        const classDoc = classDocs[i];
-        if (!classDoc.exists) continue;
-        const classId = classDoc.id;
-        const classData = classDoc.data()!;
-        const cName = (classData.name || `${classData.grade || ""} ${classData.subject || ""}`).trim();
-        if (cName) enrolledClassNames.push(cName);
-        if (classData.subject) enrolledSubjectsSet.add(String(classData.subject).trim());
-
-        writeBatch.set(classDoc.ref.collection("enrolments").doc(studentId), {
-          studentId,
-          studentName: name,
-          studentSchool: school || "",
-          studentGrade: grade,
-          joinedMonth: currentMonth,
-          enrolledAt: now,
-        });
-
-        writeBatch.update(classDoc.ref, {
-          enrolledStudentCount: FieldValue.increment(1),
-          studentCount: FieldValue.increment(1),
-          updatedAt: now,
-        });
-
-        const termsHistory: ClassTerms[] =
-          classData.termsHistory || (classData.currentTerms ? [classData.currentTerms] : []);
-        if (termsHistory.length > 0) {
-          let terms: ClassTerms;
-          try {
-            terms = findEffectiveTermsForMonth(termsHistory, currentMonth);
-          } catch {
-            terms = termsHistory[0];
-          }
-
-          const feeDocId = generateFeeDocId(studentId, classId, currentMonth);
-          const feeDocRef = adminDb.collection("years").doc(yearId).collection("fees").doc(feeDocId);
-          writeBatch.set(
-            feeDocRef,
-            {
-              id: feeDocId,
-              yearId,
-              classId,
-              className: classData.name || `${classData.grade} ${classData.subject}`,
-              grade: classData.grade,
-              subject: classData.subject,
-              teacherId: classData.teacherId,
-              teacherName: classData.teacherName || "",
-              studentId,
-              studentName: name,
-              month: currentMonth,
-              amount: terms.monthlyFee,
-              teacherShare: terms.teacherSharePerStudent,
-              status: "unpaid",
-              createdAt: now,
-              updatedAt: now,
-            },
-            { merge: true }
-          );
-        }
-
-        if (classData.teacherId) {
-          salaryRecalcTargets.push({ teacherId: classData.teacherId, classId });
-        }
-
-        enrolledCount++;
-      }
     }
 
-    writeBatch.set(rosterRef, {
-      studentId,
-      studentName: name,
-      nameLower: name.trim().toLowerCase(),
-      grade,
-      school: school || "",
-      address: address || "",
-      guardianName: guardianName || "",
-      guardianPhone: guardianPhone || "",
-      ...(studentPhone ? { studentPhone } : {}),
-      joinedAt: now,
-      admissionFee: studentRecord.admissionFee,
-      classCount: enrolledCount,
-      classNames: enrolledClassNames.sort((a, b) => a.localeCompare(b)),
-      enrolledSubjects: Array.from(enrolledSubjectsSet).sort((a, b) => a.localeCompare(b)),
-      active: true,
-      status: "enrolled",
-      createdAt: now,
+    const requestedYear =
+      body.yearId || request.cookies.get(YEAR_COOKIE_NAME)?.value;
+    const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear);
+    if (!yearRec) {
+      return NextResponse.json(
+        { error: "No active academic year found." },
+        { status: 400 }
+      );
+    }
+
+    const d = parsed.data;
+    const admStatusRaw = d.admissionFee?.status ?? "unpaid";
+    const admissionStatus =
+      admStatusRaw === "notApplicable" ? "not_applicable" : admStatusRaw;
+
+    // Resolve grade_id in this college
+    const { data: gradeRow } = await supabase
+      .from("grades")
+      .select("id, name")
+      .eq("college_id", ctx.collegeId)
+      .eq("name", d.grade.trim())
+      .maybeSingle();
+
+    if (!gradeRow) {
+      return NextResponse.json(
+        { error: `Grade "${d.grade}" not found in this college.` },
+        { status: 400 }
+      );
+    }
+
+    const { data: student, error: insertErr } = await supabase
+      .from("students")
+      .insert({
+        college_id: ctx.collegeId,
+        full_name: d.name.trim(),
+        school: d.school?.trim() || "",
+        address: d.address?.trim() || "",
+        guardian_name: d.guardianName.trim(),
+        guardian_phone: d.guardianPhone.trim(),
+        phone: d.studentPhone?.trim() || null,
+        admission_amount: d.admissionFee?.amount ?? 0,
+        admission_status: admissionStatus,
+        admission_method: admissionStatus === "paid" ? d.admissionFee?.method || "cash" : null,
+        admission_paid_at: admissionStatus === "paid" ? new Date().toISOString() : null,
+      })
+      .select("id, full_name, joined_at, created_at")
+      .single();
+
+    if (insertErr || !student) {
+      return NextResponse.json(
+        { error: insertErr?.message || "Failed to create student." },
+        { status: 400 }
+      );
+    }
+
+    const { error: syErr } = await supabase.from("student_years").insert({
+      college_id: ctx.collegeId,
+      year_id: yearRec.id,
+      student_id: student.id,
+      grade_id: gradeRow.id,
+      status: "active",
     });
 
-    await writeBatch.commit();
-
-    if (salaryRecalcTargets.length > 0) {
-      await Promise.allSettled(
-        salaryRecalcTargets.map((t) => recalculateClassSalary(yearId, t.teacherId, t.classId, currentMonth))
-      );
+    if (syErr) {
+      await supabase
+        .from("students")
+        .delete()
+        .eq("college_id", ctx.collegeId)
+        .eq("id", student.id);
+      return NextResponse.json({ error: syErr.message }, { status: 400 });
     }
-
-    invalidateServerCachePrefix("owner:students");
-    invalidateServerCachePrefix("owner:dashboard");
-    invalidateServerCachePrefix("fees_synced");
-
-    const message =
-      enrolledCount > 0
-        ? `Student registered and enrolled in ${enrolledCount} class(es).`
-        : "Student registered successfully.";
 
     return NextResponse.json(
       {
-        student: { ...studentRecord, grade },
-        enrolledCount,
-        message,
+        success: true,
+        student: {
+          id: student.id,
+          name: student.full_name,
+          grade: gradeRow.name,
+          joinedAt: student.joined_at,
+        },
       },
       { status: 201 }
     );
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to create student: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to register student." }, { status: 500 });
   }
 }

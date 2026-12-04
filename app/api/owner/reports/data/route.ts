@@ -1,77 +1,69 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyApiAuth } from "@/lib/auth";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import { resolveActiveYearId } from "@/lib/active-year";
-import { formatColomboPattern } from "@/lib/dates";
+import { getCurrentMonthKey } from "@/lib/dates";
 import {
-  getStudentPaymentsReport,
-  getPendingFeesReport,
-  getTeacherSalaryReport,
-  getMonthSummaryReport,
-} from "@/lib/reports";
-import { getServerCache, setServerCache, getSafeApiError } from "@/lib/server-cache";
+  getSupabaseMonthSummaryReport,
+  getSupabasePendingFeesReport,
+  getSupabaseStudentPaymentsReport,
+  getSupabaseTeacherSalaryReport,
+} from "@/lib/db/reports";
 
-/**
- * GET /api/owner/reports/data
- * Returns report data for the owner preview screen.
- * Query params:
- * - type: "student-payments" | "pending-fees" | "teacher-salary" | "month-summary" | "all"
- * - month: "YYYY-MM"
- * - yearId: string
- */
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
     const { searchParams } = new URL(request.url);
-    const cookieYear = request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearId = await resolveActiveYearId(searchParams.get("yearId") || cookieYear);
-    const currentMonth = formatColomboPattern(new Date(), "yyyy-MM");
-    const month = searchParams.get("month") || currentMonth;
+
+    const requestedYear =
+      searchParams.get("yearId") || request.cookies.get(YEAR_COOKIE_NAME)?.value;
+    const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear);
+    const yearLabel = yearRec?.label || new Date().getFullYear().toString();
+    const month = searchParams.get("month") || getCurrentMonthKey();
     const type = searchParams.get("type") || "month-summary";
-    const cacheKey = `owner:reports:${yearId}:${month}:${type}`;
-    const cached = getServerCache<Record<string, unknown>>(cacheKey);
-    if (cached) {
-      return NextResponse.json(cached);
-    }
 
-    let payload: Record<string, unknown>;
     if (type === "student-payments") {
-      const data = await getStudentPaymentsReport(yearId, month);
-      payload = { type, data };
-    } else if (type === "pending-fees") {
-      const data = await getPendingFeesReport(yearId, month);
-      payload = { type, data };
-    } else if (type === "teacher-salary") {
-      const data = await getTeacherSalaryReport(yearId, month);
-      payload = { type, data };
-    } else if (type === "month-summary") {
-      const data = await getMonthSummaryReport(yearId, month);
-      payload = { type, data };
-    } else {
-      const [studentPayments, pendingFees, teacherSalary, monthSummary] = await Promise.all([
-        getStudentPaymentsReport(yearId, month),
-        getPendingFeesReport(yearId, month),
-        getTeacherSalaryReport(yearId, month),
-        getMonthSummaryReport(yearId, month),
-      ]);
-      payload = {
-        type: "all",
-        data: {
-          studentPayments,
-          pendingFees,
-          teacherSalary,
-          monthSummary,
-        },
-      };
+      return NextResponse.json({
+        type,
+        data: await getSupabaseStudentPaymentsReport(supabase, ctx.collegeId, yearLabel, month),
+      });
+    }
+    if (type === "pending-fees") {
+      return NextResponse.json({
+        type,
+        data: await getSupabasePendingFeesReport(supabase, ctx.collegeId, yearLabel, month),
+      });
+    }
+    if (type === "teacher-salary") {
+      return NextResponse.json({
+        type,
+        data: await getSupabaseTeacherSalaryReport(supabase, ctx.collegeId, yearLabel, month),
+      });
+    }
+    if (type === "month-summary") {
+      return NextResponse.json({
+        type,
+        data: await getSupabaseMonthSummaryReport(supabase, ctx.collegeId, yearLabel, month),
+      });
     }
 
-    setServerCache(cacheKey, payload, 2 * 60 * 1000);
-    return NextResponse.json(payload);
-  } catch (error: any) {
-    console.error("GET /api/owner/reports/data error:", error);
-    const { status, message } = getSafeApiError(error, "Failed to load report data.");
-    return NextResponse.json({ error: message }, { status });
+    const [studentPayments, pendingFees, teacherSalary, monthSummary] = await Promise.all([
+      getSupabaseStudentPaymentsReport(supabase, ctx.collegeId, yearLabel, month),
+      getSupabasePendingFeesReport(supabase, ctx.collegeId, yearLabel, month),
+      getSupabaseTeacherSalaryReport(supabase, ctx.collegeId, yearLabel, month),
+      getSupabaseMonthSummaryReport(supabase, ctx.collegeId, yearLabel, month),
+    ]);
+
+    return NextResponse.json({
+      type: "all",
+      data: { studentPayments, pendingFees, teacherSalary, monthSummary },
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load report data." }, { status: 500 });
   }
 }

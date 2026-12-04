@@ -1,140 +1,105 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyApiAuth } from "@/lib/auth";
-import { adminDb } from "@/lib/firebase-admin";
-import { getActiveYearId } from "@/lib/active-year";
-import { getNextReceiptNo } from "@/lib/fees";
-import { recordAuditLog } from "@/lib/audit";
-import { invalidateServerCachePrefix } from "@/lib/server-cache";
-import type { FeeRecord } from "@/types";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const CollectSplitSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        feeId: z.string().min(1),
-        amount: z.number().positive("Amount must be greater than 0"),
-      })
-    )
-    .min(1, "At least one class fee must be selected."),
-  paymentMethod: z.enum(["cash", "bank"], {
-    error: "Payment method must be either 'cash' or 'bank'.",
-  }),
-  paidAt: z.string().optional(),
+  studentId: z.string().uuid(),
+  feeIds: z.array(z.string().uuid()).default([]),
+  includeAdmission: z.boolean().default(false),
+  admissionAmount: z.number().min(0).optional(),
+  paymentMethod: z.enum(["cash", "bank"]),
 });
 
-/**
- * POST /api/owner/fees/collect-split
- * Records full or partial payments across one or more selected fee records.
- * - If paidAmount >= fee.amount, marks status="paid" and issues receiptNo.
- * - If paidAmount < fee.amount, keeps status="unpaid" with updated paidAmount & paymentHistory.
- */
 export async function POST(request: NextRequest) {
-  const { errorResponse, user } = await verifyApiAuth(request, ["owner"]);
-  if (errorResponse) return errorResponse;
-
   try {
-    const { yearId, errorResponse: yearError } = await getActiveYearId(request);
-    if (yearError) return yearError;
+    const ctx = await requireCollegeRole(["owner"]);
+    const supabase = await createServerSupabaseClient();
 
     const body = await request.json();
     const parsed = CollectSplitSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Invalid payment split payload." },
+        { error: parsed.error.issues[0]?.message || "Invalid payment payload." },
         { status: 400 }
       );
     }
 
-    const { items, paymentMethod, paidAt } = parsed.data;
-    const now = new Date().toISOString();
-    const paymentTimestamp = paidAt || now;
-    const feesCollection = adminDb.collection("years").doc(yearId).collection("fees");
-
-    const updatedFees: FeeRecord[] = [];
-
-    for (const item of items) {
-      const feeDocRef = feesCollection.doc(item.feeId);
-      const doc = await feeDocRef.get();
-      if (!doc.exists) continue;
-
-      const beforeData = doc.data() as FeeRecord;
-      if (beforeData.status === "paid") {
-        updatedFees.push(beforeData);
-        continue;
-      }
-
-      const prevPaid = Math.max(0, beforeData.paidAmount || 0);
-      const remaining = Math.max(0, (beforeData.amount || 0) - prevPaid);
-      if (remaining <= 0) continue;
-
-      const payNow = Math.min(remaining, Math.round(item.amount));
-      if (payNow <= 0) continue;
-
-      const newPaidAmount = prevPaid + payNow;
-      const isNowFullyPaid = newPaidAmount >= (beforeData.amount || 0);
-      const receiptNo = isNowFullyPaid
-        ? beforeData.receiptNo || (await getNextReceiptNo(yearId))
-        : beforeData.receiptNo;
-
-      const history = Array.isArray(beforeData.paymentHistory)
-        ? [...beforeData.paymentHistory]
-        : [];
-      history.push({
-        amount: payNow,
-        method: paymentMethod,
-        paidAt: paymentTimestamp,
-        ...(receiptNo ? { receiptNo } : {}),
-      });
-
-      const updates: Partial<FeeRecord> & { updatedAt: string } = {
-        paidAmount: isNowFullyPaid ? beforeData.amount : newPaidAmount,
-        status: isNowFullyPaid ? "paid" : "unpaid",
-        paymentMethod,
-        paidAt: paymentTimestamp,
-        paymentHistory: history,
-        ...(receiptNo ? { receiptNo } : {}),
-        updatedAt: now,
-      };
-
-      await feeDocRef.update(updates);
-      const afterData = { ...beforeData, ...updates };
-      updatedFees.push(afterData);
-
-      await recordAuditLog({
-        who: user?.email || "owner",
-        role: "owner",
-        action: isNowFullyPaid ? "markFeePaid" : "collectPartialFee",
-        entity: "fee",
-        entityId: item.feeId,
-        before: { status: beforeData.status, paidAmount: prevPaid },
-        after: {
-          status: afterData.status,
-          paidAmount: afterData.paidAmount,
-          payNow,
-          paymentMethod,
-          ...(receiptNo ? { receiptNo } : {}),
-        },
-        yearId,
-        metadata: {
-          studentId: beforeData.studentId,
-          classId: beforeData.classId,
-          month: beforeData.month,
-        },
-      });
+    const { studentId, feeIds, includeAdmission, admissionAmount, paymentMethod } = parsed.data;
+    if (feeIds.length === 0 && !includeAdmission) {
+      return NextResponse.json(
+        { error: "Select at least one monthly fee or admission fee to collect." },
+        { status: 400 }
+      );
     }
 
-    invalidateServerCachePrefix("owner:reports");
+    const nowIso = new Date().toISOString();
+    const yearScope = nowIso.slice(0, 4);
+    let feeReceiptNo: string | null = null;
+    let admissionReceiptNo: string | null = null;
+
+    if (feeIds.length > 0) {
+      const { data: rc, error: rpcErr } = await supabase.rpc("next_counter", {
+        p_college_id: ctx.collegeId,
+        p_kind: "FEE",
+        p_scope: yearScope,
+      });
+      if (rpcErr) return NextResponse.json({ error: rpcErr.message }, { status: 400 });
+      feeReceiptNo = rc as string;
+
+      const { error: updErr } = await supabase
+        .from("fee_records")
+        .update({
+          status: "paid",
+          method: paymentMethod,
+          paid_at: nowIso,
+          receipt_no: feeReceiptNo,
+        })
+        .eq("college_id", ctx.collegeId)
+        .eq("student_id", studentId)
+        .eq("status", "unpaid")
+        .in("id", feeIds);
+
+      if (updErr) return NextResponse.json({ error: updErr.message }, { status: 400 });
+    }
+
+    if (includeAdmission) {
+      const { data: rc, error: rpcErr } = await supabase.rpc("next_counter", {
+        p_college_id: ctx.collegeId,
+        p_kind: "ADM",
+        p_scope: yearScope,
+      });
+      if (rpcErr) return NextResponse.json({ error: rpcErr.message }, { status: 400 });
+      admissionReceiptNo = rc as string;
+
+      const admUpdate: Record<string, unknown> = {
+        admission_status: "paid",
+        admission_method: paymentMethod,
+        admission_paid_at: nowIso,
+      };
+      if (admissionAmount !== undefined) {
+        admUpdate.admission_amount = admissionAmount;
+      }
+
+      const { error: admErr } = await supabase
+        .from("students")
+        .update(admUpdate)
+        .eq("college_id", ctx.collegeId)
+        .eq("id", studentId);
+
+      if (admErr) return NextResponse.json({ error: admErr.message }, { status: 400 });
+    }
 
     return NextResponse.json({
       success: true,
-      updatedCount: updatedFees.length,
-      fees: updatedFees,
+      receiptNo: feeReceiptNo || admissionReceiptNo,
+      feeReceiptNo,
+      admissionReceiptNo,
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to record payment: " + (error?.message || "Unknown error") },
-      { status: 500 }
-    );
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to collect payment." }, { status: 500 });
   }
 }

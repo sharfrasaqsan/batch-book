@@ -10,13 +10,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
-import { auth } from "@/lib/firebase";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { performSignOut } from "@/lib/client-auth";
-import {
-  EmailAuthProvider,
-  reauthenticateWithCredential,
-  updatePassword,
-} from "firebase/auth";
 import {
   ShieldCheck,
   GraduationCap,
@@ -96,19 +91,6 @@ export default function OwnerProfilePage() {
         throw new Error(data.error || "Failed to update teaching mode.");
       }
 
-      if (auth.currentUser) {
-        try {
-          const freshToken = await auth.currentUser.getIdToken(true);
-          await fetch("/api/auth/session", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ idToken: freshToken }),
-          });
-        } catch {
-          // non-fatal
-        }
-      }
-
       setIsTeacher(nextIsTeacher);
       invalidateOwnerShellAuthCache();
       window.dispatchEvent(
@@ -143,26 +125,19 @@ export default function OwnerProfilePage() {
       setToast({ text: "New password and confirmation do not match.", variant: "danger" });
       return;
     }
-    const currentUser = auth.currentUser;
-    if (!currentUser || !currentUser.email) {
-      setToast({ text: "You must be signed in to change your password.", variant: "danger" });
-      return;
-    }
     setPwLoading(true);
     try {
-      const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
-      await reauthenticateWithCredential(currentUser, credential);
-      await updatePassword(currentUser, newPassword);
+      const supabase = createBrowserSupabaseClient();
+      const { error: updateErr } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      if (updateErr) throw updateErr;
       setToast({ text: "Password updated successfully.", variant: "success" });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
-      if (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") {
-        setToast({ text: "Your current password is incorrect.", variant: "danger" });
-      } else {
-        setToast({ text: err?.message || "Failed to update password.", variant: "danger" });
-      }
+      setToast({ text: err?.message || "Failed to update password.", variant: "danger" });
     } finally {
       setPwLoading(false);
     }
