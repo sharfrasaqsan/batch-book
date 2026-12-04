@@ -9,14 +9,15 @@ export async function GET() {
     await requireSuperAdmin();
     const admin = createAdminSupabaseClient();
 
-    const [{ data: logs, error }, { data: colleges }] = await Promise.all([
+    const [{ data: logs, error }, { data: colleges }, { data: usersList }] = await Promise.all([
       admin
         .from("audit_log")
         .select("id, college_id, who, action, before, after, at")
-        .like("action", "platform_%")
+        .or("action.like.platform_%,action.eq.cron_daily_run")
         .order("at", { ascending: false })
         .limit(100),
       admin.from("colleges").select("id, name, slug"),
+      admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     ]);
 
     if (error) {
@@ -28,16 +29,37 @@ export async function GET() {
       collegeMap.set(c.id, c.name);
     }
 
-    const activity = (logs || []).map((l) => ({
-      id: l.id,
-      collegeId: l.college_id,
-      collegeName: collegeMap.get(l.college_id) || l.college_id,
-      who: l.who,
-      action: l.action,
-      before: l.before,
-      after: l.after,
-      at: l.at,
-    }));
+    const userMap = new Map<string, { name: string; email: string }>();
+    for (const u of usersList?.users || []) {
+      userMap.set(u.id, {
+        name: (u.user_metadata?.full_name as string) || u.email || "",
+        email: u.email || "",
+      });
+    }
+
+    const activity = (logs || []).map((l) => {
+      const actor = userMap.get(l.who);
+      const whoLabel =
+        l.who === "system:cron"
+          ? "System Cron"
+          : actor
+          ? actor.name && actor.name !== actor.email
+            ? `${actor.name} (${actor.email})`
+            : actor.email
+          : l.who;
+
+      return {
+        id: l.id,
+        collegeId: l.college_id,
+        collegeName: collegeMap.get(l.college_id) || l.college_id,
+        who: l.who,
+        whoLabel,
+        action: l.action,
+        before: l.before,
+        after: l.after,
+        at: l.at,
+      };
+    });
 
     return NextResponse.json({ activity });
   } catch (err) {

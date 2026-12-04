@@ -36,6 +36,28 @@ async function handleDailyCron(request: NextRequest) {
     const adminClient = createAdminSupabaseClient();
     const results = await runDailyCron({ adminClient });
 
+    try {
+      const logRows = results
+        .filter((r) => r.collegeId)
+        .map((r) => ({
+          college_id: r.collegeId,
+          who: "system:cron",
+          action: "cron_daily_run",
+          after: {
+            status: r.status,
+            lockedSessions: r.lockedSessions,
+            generatedFees: r.generatedFees,
+            remindersSent: r.remindersSent,
+            error: r.error ?? null,
+          },
+        }));
+      if (logRows.length > 0) {
+        await adminClient.from("audit_log").insert(logRows);
+      }
+    } catch {
+      // Cron telemetry write should not fail the cron response
+    }
+
     const failedCount = results.filter((r) => r.status === "error").length;
     return NextResponse.json({
       ok: true,

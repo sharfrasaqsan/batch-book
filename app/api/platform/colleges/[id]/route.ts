@@ -11,6 +11,13 @@ interface RouteParams {
 
 const UpdateCollegeSchema = z.object({
   name: z.string().trim().min(2).optional(),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase letters, numbers, and hyphens only.")
+    .optional(),
+  timezone: z.string().trim().min(2).optional(),
   address: z.string().trim().optional(),
   phone: z.string().trim().optional(),
 });
@@ -99,6 +106,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const admin = createAdminSupabaseClient();
     const updateData: Record<string, unknown> = {};
     if (parsed.data.name !== undefined) updateData.name = parsed.data.name;
+    if (parsed.data.slug !== undefined) updateData.slug = parsed.data.slug;
+    if (parsed.data.timezone !== undefined) updateData.timezone = parsed.data.timezone;
     if (parsed.data.address !== undefined) updateData.address = parsed.data.address;
     if (parsed.data.phone !== undefined) updateData.phone = parsed.data.phone;
 
@@ -110,7 +119,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       .single();
 
     if (error || !updated) {
-      return NextResponse.json({ error: error?.message || "Update failed." }, { status: 400 });
+      const msg = error?.code === "23505" ? "That slug is already in use by another college." : error?.message || "Update failed.";
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
     await admin.from("audit_log").insert({
@@ -126,5 +136,61 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
     return NextResponse.json({ error: "Failed to update college." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  try {
+    await requireSuperAdmin();
+    const { id } = await params;
+    const body = await request.json().catch(() => ({}));
+    const confirmName = typeof body?.confirmName === "string" ? body.confirmName.trim() : "";
+
+    const admin = createAdminSupabaseClient();
+    const { data: college, error: fetchErr } = await admin
+      .from("colleges")
+      .select("id, name")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchErr || !college) {
+      return NextResponse.json({ error: "College not found." }, { status: 404 });
+    }
+
+    if (confirmName !== college.name.trim()) {
+      return NextResponse.json(
+        { error: "College name confirmation does not match." },
+        { status: 400 }
+      );
+    }
+
+    // Best-effort cleanup of stored college assets before cascade delete
+    try {
+      const { data: rootFiles } = await admin.storage.from("college-assets").list(id);
+      const pathsToRemove = (rootFiles || [])
+        .filter((f) => f.id !== null)
+        .map((f) => `${id}/${f.name}`);
+      const { data: teacherFiles } = await admin.storage.from("college-assets").list(`${id}/teachers`);
+      for (const tf of teacherFiles || []) {
+        if (tf.id !== null) pathsToRemove.push(`${id}/teachers/${tf.name}`);
+      }
+      if (pathsToRemove.length > 0) {
+        await admin.storage.from("college-assets").remove(pathsToRemove);
+      }
+    } catch {
+      // Storage cleanup failure should not block college deletion
+    }
+
+    const { error: delErr } = await admin.from("colleges").delete().eq("id", id);
+    if (delErr) {
+      return NextResponse.json({ error: delErr.message }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, deletedId: id });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to delete college." }, { status: 500 });
   }
 }

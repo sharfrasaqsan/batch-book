@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { PlatformShell } from "@/components/layout/PlatformShell";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -10,9 +10,20 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Field } from "@/components/ui/Field";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
-import { ArrowLeft, Mail, KeyRound, UserPlus, Ban, CheckCircle2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Mail,
+  KeyRound,
+  UserPlus,
+  Ban,
+  CheckCircle2,
+  Trash2,
+  UserX,
+  UserCheck,
+} from "lucide-react";
 
 interface CollegeDetail {
   id: string;
@@ -41,6 +52,7 @@ interface TeacherSummary {
 
 export default function PlatformCollegeDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const collegeId = params.id;
 
   const [college, setCollege] = useState<CollegeDetail | null>(null);
@@ -49,12 +61,21 @@ export default function PlatformCollegeDetailPage() {
   const [loading, setLoading] = useState(true);
 
   const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [timezone, setTimezone] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
 
   const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingCollege, setDeletingCollege] = useState(false);
+
+  const [ownerToRemove, setOwnerToRemove] = useState<OwnerRow | null>(null);
+  const [ownerActionLoading, setOwnerActionLoading] = useState<string | null>(null);
 
   const [newOwnerName, setNewOwnerName] = useState("");
   const [newOwnerEmail, setNewOwnerEmail] = useState("");
@@ -70,6 +91,8 @@ export default function PlatformCollegeDetailPage() {
       if (!res.ok) throw new Error(data.error || "Failed to load college.");
       setCollege(data.college);
       setName(data.college.name || "");
+      setSlug(data.college.slug || "");
+      setTimezone(data.college.timezone || "");
       setAddress(data.college.address || "");
       setPhone(data.college.phone || "");
       setOwners(data.owners || []);
@@ -94,6 +117,8 @@ export default function PlatformCollegeDetailPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
+          slug: slug.trim().toLowerCase(),
+          timezone: timezone.trim(),
           address,
           phone,
         }),
@@ -175,6 +200,66 @@ export default function PlatformCollegeDetailPage() {
     }
   }
 
+  async function handleToggleOwnerActive(owner: OwnerRow) {
+    setOwnerActionLoading(owner.membershipId);
+    try {
+      const res = await fetch(`/api/platform/colleges/${collegeId}/owners`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ membershipId: owner.membershipId, active: !owner.active }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update owner status.");
+      setToast({ text: data.message, variant: "success" });
+      await loadDetail();
+    } catch (err: any) {
+      setToast({ text: err?.message || "Failed to update owner status.", variant: "danger" });
+    } finally {
+      setOwnerActionLoading(null);
+    }
+  }
+
+  async function handleRemoveOwner() {
+    if (!ownerToRemove) return;
+    setOwnerActionLoading(ownerToRemove.membershipId);
+    try {
+      const res = await fetch(
+        `/api/platform/colleges/${collegeId}/owners?membershipId=${encodeURIComponent(
+          ownerToRemove.membershipId
+        )}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to remove owner.");
+      setToast({ text: data.message || "Owner removed.", variant: "success" });
+      setOwnerToRemove(null);
+      await loadDetail();
+    } catch (err: any) {
+      setToast({ text: err?.message || "Failed to remove owner.", variant: "danger" });
+    } finally {
+      setOwnerActionLoading(null);
+    }
+  }
+
+  async function handleDeleteCollege(e: React.FormEvent) {
+    e.preventDefault();
+    if (!college) return;
+    setDeletingCollege(true);
+    try {
+      const res = await fetch(`/api/platform/colleges/${collegeId}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmName: deleteConfirmText.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delete college.");
+      router.push("/platform");
+    } catch (err: any) {
+      setToast({ text: err?.message || "Failed to delete college.", variant: "danger" });
+      setDeletingCollege(false);
+    }
+  }
+
   return (
     <PlatformShell pageTitle="College Detail">
       <div className="mb-4">
@@ -226,6 +311,23 @@ export default function PlatformCollegeDetailPage() {
               <Field id="edit-name" label="College Name" required>
                 <Input id="edit-name" value={name} onChange={(e) => setName(e.target.value)} required />
               </Field>
+              <Field id="edit-slug" label="Slug" required>
+                <Input
+                  id="edit-slug"
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value.toLowerCase())}
+                  required
+                />
+              </Field>
+              <Field id="edit-timezone" label="Timezone" required>
+                <Input
+                  id="edit-timezone"
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  placeholder="Asia/Colombo"
+                  required
+                />
+              </Field>
               <Field id="edit-phone" label="Phone">
                 <Input id="edit-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </Field>
@@ -249,10 +351,21 @@ export default function PlatformCollegeDetailPage() {
                   className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div>
-                    <div className="font-medium text-sm">{o.name}</div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-sm">{o.name}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                          o.active
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-red-100 text-red-700"
+                        }`}
+                      >
+                        {o.active ? "Active" : "Inactive"}
+                      </span>
+                    </div>
                     <div className="text-xs text-[#5F6670]">{o.email}</div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       type="button"
                       variant="secondary"
@@ -270,6 +383,35 @@ export default function PlatformCollegeDetailPage() {
                     >
                       <KeyRound className="w-3.5 h-3.5 mr-1" />
                       Send Password Reset
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      size="sm"
+                      disabled={ownerActionLoading === o.membershipId}
+                      onClick={() => handleToggleOwnerActive(o)}
+                    >
+                      {o.active ? (
+                        <>
+                          <UserX className="w-3.5 h-3.5 mr-1" />
+                          Deactivate
+                        </>
+                      ) : (
+                        <>
+                          <UserCheck className="w-3.5 h-3.5 mr-1" />
+                          Reactivate
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      disabled={ownerActionLoading === o.membershipId}
+                      onClick={() => setOwnerToRemove(o)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 mr-1" />
+                      Remove
                     </Button>
                   </div>
                 </div>
@@ -334,8 +476,85 @@ export default function PlatformCollegeDetailPage() {
               )}
             </div>
           </Card>
+
+          <Card className="p-5 border-red-200 dark:border-red-900/50">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="font-serif font-bold text-lg text-red-700 dark:text-red-400">
+                  Danger Zone
+                </h2>
+                <p className="text-xs text-[#5F6670] mt-1">
+                  Permanently delete this college and all its isolated tenant data. This cannot be undone.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => {
+                  setDeleteConfirmText("");
+                  setDeleteOpen(true);
+                }}
+              >
+                <Trash2 className="w-4 h-4 mr-1.5" />
+                Delete College
+              </Button>
+            </div>
+          </Card>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(ownerToRemove)}
+        onClose={() => setOwnerToRemove(null)}
+        onConfirm={handleRemoveOwner}
+        loading={Boolean(ownerToRemove && ownerActionLoading === ownerToRemove.membershipId)}
+        title="Remove Owner?"
+        description={`Remove ${ownerToRemove?.name} (${ownerToRemove?.email}) as an owner of ${college?.name}? Their login account will remain if they belong to other colleges.`}
+        confirmLabel="Remove Owner"
+        variant="danger"
+      />
+
+      <BottomSheet
+        open={deleteOpen}
+        onClose={() => !deletingCollege && setDeleteOpen(false)}
+        title="Permanently Delete College"
+      >
+        <form onSubmit={handleDeleteCollege} className="flex flex-col gap-4">
+          <p className="text-sm text-[#5F6670]">
+            This will permanently delete <span className="font-semibold text-[#1C1F23] dark:text-[#F0F2F5]">{college?.name}</span> and all of its classes, students, fees, salaries, and stored assets.
+          </p>
+          <Field
+            id="confirm-delete-name"
+            label={`Type "${college?.name}" to confirm`}
+            required
+          >
+            <Input
+              id="confirm-delete-name"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder={college?.name || ""}
+              required
+            />
+          </Field>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="quiet"
+              disabled={deletingCollege}
+              onClick={() => setDeleteOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="danger"
+              disabled={deletingCollege || deleteConfirmText.trim() !== college?.name?.trim()}
+            >
+              {deletingCollege ? "Deleting..." : "Delete Forever"}
+            </Button>
+          </div>
+        </form>
+      </BottomSheet>
 
       <ConfirmDialog
         open={confirmStatusOpen}

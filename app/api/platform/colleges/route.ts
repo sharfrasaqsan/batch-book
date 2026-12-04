@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     const admin = createAdminSupabaseClient();
     const q = new URL(request.url).searchParams.get("q")?.trim().toLowerCase() || "";
 
-    const [{ data: colleges, error: colErr }, { data: counts }, { data: ownerRows }, { data: usersList }] =
+    const [{ data: colleges, error: colErr }, { data: counts }, { data: ownerRows }, { data: usersList }, { data: cronLogs }] =
       await Promise.all([
         admin
           .from("colleges")
@@ -26,6 +26,12 @@ export async function GET(request: NextRequest) {
           .eq("role", "owner")
           .eq("active", true),
         admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+        admin
+          .from("audit_log")
+          .select("college_id, after, at")
+          .eq("action", "cron_daily_run")
+          .order("at", { ascending: false })
+          .limit(100),
       ]);
 
     if (colErr) {
@@ -60,7 +66,7 @@ export async function GET(request: NextRequest) {
       ownersMap.set(m.college_id, list);
     }
 
-    let result = (colleges || []).map((c) => {
+    let allColleges = (colleges || []).map((c) => {
       const cnt = countMap.get(c.id) || { teacherCount: 0, studentCount: 0 };
       return {
         id: c.id,
@@ -75,6 +81,53 @@ export async function GET(request: NextRequest) {
       };
     });
 
+    const summary = {
+      totalColleges: allColleges.length,
+      activeColleges: allColleges.filter((c) => c.status === "active").length,
+      suspendedColleges: allColleges.filter((c) => c.status === "suspended").length,
+      totalTeachers: allColleges.reduce((acc, c) => acc + c.teacherCount, 0),
+      totalStudents: allColleges.reduce((acc, c) => acc + c.studentCount, 0),
+    };
+
+    const collegeNameMap = new Map<string, string>();
+    for (const c of allColleges) {
+      collegeNameMap.set(c.id, c.name);
+    }
+
+    let cronHealth: {
+      lastRunAt: string | null;
+      processedColleges: number;
+      failedColleges: number;
+      failures: Array<{ collegeId: string; collegeName: string; error: string }>;
+    } = {
+      lastRunAt: null,
+      processedColleges: 0,
+      failedColleges: 0,
+      failures: [],
+    };
+
+    if (cronLogs && cronLogs.length > 0) {
+      const latestAt = cronLogs[0].at;
+      const latestMs = new Date(latestAt).getTime();
+      const latestBatch = cronLogs.filter(
+        (l) => Math.abs(latestMs - new Date(l.at).getTime()) <= 60_000
+      );
+      const failures = latestBatch
+        .filter((l) => (l.after as Record<string, unknown> | null)?.status === "error")
+        .map((l) => ({
+          collegeId: l.college_id,
+          collegeName: collegeNameMap.get(l.college_id) || l.college_id,
+          error: String((l.after as Record<string, unknown> | null)?.error || "Unknown error"),
+        }));
+      cronHealth = {
+        lastRunAt: latestAt,
+        processedColleges: latestBatch.length,
+        failedColleges: failures.length,
+        failures,
+      };
+    }
+
+    let result = allColleges;
     if (q) {
       result = result.filter(
         (c) =>
@@ -86,7 +139,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ colleges: result });
+    return NextResponse.json({ colleges: result, summary, cronHealth });
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

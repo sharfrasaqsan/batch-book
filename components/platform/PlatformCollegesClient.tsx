@@ -11,7 +11,17 @@ import { Field } from "@/components/ui/Field";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
-import { Building2, Plus, Search, ChevronRight, Users, GraduationCap } from "lucide-react";
+import {
+  Building2,
+  Plus,
+  Search,
+  ChevronRight,
+  Users,
+  GraduationCap,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+} from "lucide-react";
 
 interface CollegeSummary {
   id: string;
@@ -25,8 +35,26 @@ interface CollegeSummary {
   studentCount: number;
 }
 
+interface PlatformSummary {
+  totalColleges: number;
+  activeColleges: number;
+  suspendedColleges: number;
+  totalTeachers: number;
+  totalStudents: number;
+}
+
+interface CronHealth {
+  lastRunAt: string | null;
+  processedColleges: number;
+  failedColleges: number;
+  failures: Array<{ collegeId: string; collegeName: string; error: string }>;
+}
+
 export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
   const [colleges, setColleges] = useState<CollegeSummary[]>([]);
+  const [summary, setSummary] = useState<PlatformSummary | null>(null);
+  const [cronHealth, setCronHealth] = useState<CronHealth | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "suspended">("all");
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -49,6 +77,8 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load colleges.");
       setColleges(data.colleges || []);
+      if (data.summary) setSummary(data.summary);
+      if (data.cronHealth) setCronHealth(data.cronHealth);
     } catch (err: any) {
       setToast({ text: err?.message || "Failed to load colleges.", variant: "danger" });
     } finally {
@@ -95,6 +125,10 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
     }
   }
 
+  const filteredColleges = colleges.filter((c) =>
+    statusFilter === "all" ? true : c.status === statusFilter
+  );
+
   return (
     <PlatformShell pageTitle="Colleges" adminEmail={adminEmail}>
       <PageHeader
@@ -108,7 +142,72 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
         }
       />
 
-      <div className="mb-4 flex gap-2">
+      {summary && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <Card className="p-4">
+            <div className="text-xs text-[#5F6670]">Total Colleges</div>
+            <div className="text-2xl font-bold mt-1">{summary.totalColleges}</div>
+          </Card>
+          <Card className="p-4">
+            <div className="text-xs text-[#5F6670]">Active / Suspended</div>
+            <div className="text-2xl font-bold mt-1">
+              <span className="text-emerald-700 dark:text-emerald-400">{summary.activeColleges}</span>
+              <span className="text-sm font-normal text-[#5F6670] mx-1">/</span>
+              <span className="text-red-600 dark:text-red-400">{summary.suspendedColleges}</span>
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="text-xs text-[#5F6670]">Total Teachers</div>
+            <div className="text-2xl font-bold mt-1">{summary.totalTeachers}</div>
+          </Card>
+          <Card className="p-4">
+            <div className="text-xs text-[#5F6670]">Total Students</div>
+            <div className="text-2xl font-bold mt-1">{summary.totalStudents}</div>
+          </Card>
+        </div>
+      )}
+
+      {cronHealth && (
+        <Card className="p-3.5 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 text-xs">
+            {!cronHealth.lastRunAt ? (
+              <>
+                <Clock className="w-4 h-4 text-[#5F6670] shrink-0" />
+                <span className="text-[#5F6670]">
+                  Daily Cron: No runs recorded yet.
+                </span>
+              </>
+            ) : cronHealth.failedColleges > 0 ? (
+              <>
+                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                <span className="text-red-700 dark:text-red-400 font-medium">
+                  Daily Cron: {cronHealth.failedColleges} of {cronHealth.processedColleges} colleges failed
+                </span>
+                <span className="text-[#5F6670]">
+                  ({cronHealth.failures.map((f) => f.collegeName).join(", ")})
+                </span>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span className="font-medium text-emerald-800 dark:text-emerald-400">
+                  Daily Cron Healthy
+                </span>
+                <span className="text-[#5F6670]">
+                  — {cronHealth.processedColleges} college{cronHealth.processedColleges === 1 ? "" : "s"} processed
+                </span>
+              </>
+            )}
+          </div>
+          {cronHealth.lastRunAt && (
+            <div className="text-[11px] text-[#5F6670] shrink-0">
+              Last run: {new Date(cronHealth.lastRunAt).toLocaleString()}
+            </div>
+          )}
+        </Card>
+      )}
+
+      <div className="mb-4 flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-[#5F6670] absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
@@ -122,6 +221,19 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
             className="pl-9"
           />
         </div>
+        <div className="flex items-center gap-1.5">
+          {(["all", "active", "suspended"] as const).map((status) => (
+            <Button
+              key={status}
+              type="button"
+              size="sm"
+              variant={statusFilter === status ? "primary" : "secondary"}
+              onClick={() => setStatusFilter(status)}
+            >
+              {status === "all" ? "All" : status === "active" ? "Active" : "Suspended"}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
@@ -129,13 +241,13 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
           <Skeleton className="h-24 w-full rounded-xl" />
           <Skeleton className="h-24 w-full rounded-xl" />
         </div>
-      ) : colleges.length === 0 ? (
+      ) : filteredColleges.length === 0 ? (
         <Card className="p-8 text-center text-sm text-[#5F6670]">
           No colleges found.
         </Card>
       ) : (
         <div className="grid gap-3">
-          {colleges.map((c) => (
+          {filteredColleges.map((c) => (
             <Link key={c.id} href={`/platform/colleges/${c.id}`}>
               <Card className="p-4 hover:border-[#1F5C4D] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3 min-w-0">
