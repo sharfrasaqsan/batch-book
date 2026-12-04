@@ -160,7 +160,7 @@ describe("Step G Platform Super Admin & Multi-College Provisioning", () => {
 
     assert.equal(store.colleges.length, 2);
     assert.equal(store.grades.length, 26);
-    assert.equal(store.academic_years.length, 2);
+    assert.equal(store.academic_years.length, 0);
     assert.equal(store.audit_log.length, 2);
 
     // Simulate Owner 1 session

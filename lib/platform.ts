@@ -15,17 +15,6 @@ export const CreateCollegeSchema = z.object({
 
 export type CreateCollegeInput = z.infer<typeof CreateCollegeSchema>;
 
-function currentYearLabelForTimezone(timezone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-US", {
-      timeZone: timezone,
-      year: "numeric",
-    }).format(new Date());
-  } catch {
-    return new Date().getFullYear().toString();
-  }
-}
-
 /**
  * Finds an existing Supabase Auth user by email or creates a new one,
  * ensures profiles row exists, and sends a password setup email when newly created.
@@ -120,19 +109,7 @@ export async function createCollegeWithOwner(
       throw new Error(`Failed to seed grades: ${gradesErr.message}`);
     }
 
-    // 2. Seed first academic year
-    const yearLabel = currentYearLabelForTimezone(parsed.timezone);
-    const { error: yearErr } = await adminClient.from("academic_years").insert({
-      college_id: college.id,
-      label: yearLabel,
-      is_active: true,
-      finished: false,
-    });
-    if (yearErr) {
-      throw new Error(`Failed to seed first academic year: ${yearErr.message}`);
-    }
-
-    // 3. Provision or reuse owner user
+    // 2. Provision or reuse owner user
     const { userId: ownerUserId, isNewUser } = await findOrCreateAuthUser(
       adminClient,
       parsed.ownerEmail,
