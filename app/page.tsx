@@ -6,10 +6,16 @@ import { ACTIVE_COLLEGE_COOKIE_NAME, getSessionUser } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 export default async function RootPage() {
-  const supabase = await createServerSupabaseClient();
-  const user = await getSessionUser(supabase);
+  let supabase;
+  let user = null;
+  try {
+    supabase = await createServerSupabaseClient();
+    user = await getSessionUser(supabase);
+  } catch {
+    redirect("/login");
+  }
 
-  if (!user) {
+  if (!user || !supabase) {
     redirect("/login");
   }
 
