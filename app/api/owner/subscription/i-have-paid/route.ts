@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AuthError, requireCollegeRole } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { notify } from "@/lib/db/notifications";
+import { buildPlatformNotificationEmail, sendTransactionalEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -166,6 +167,46 @@ export async function POST(request: NextRequest) {
         proof_name: proofFile?.name || null,
       },
     });
+
+    const { data: platformRow } = await admin
+      .from("platform_settings")
+      .select("email")
+      .eq("id", 1)
+      .maybeSingle();
+
+    const adminEmails = Array.from(
+      new Set(
+        [
+          process.env.SUPER_ADMIN_EMAIL,
+          platformRow?.email,
+          process.env.NEXT_PUBLIC_CONTACT_EMAIL,
+        ]
+          .map((e) => (e || "").trim())
+          .filter(Boolean)
+      )
+    );
+
+    if (adminEmails.length > 0) {
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin;
+      const emailContent = buildPlatformNotificationEmail({
+        heading: `Owner Payment Notice: ${ctx.collegeName}`,
+        subtitle: parsed.data.planName
+          ? `${parsed.data.planName}${parsed.data.billingCycle ? ` (${parsed.data.billingCycle})` : ""}`
+          : "Subscription Renewal",
+        bodyLines: [
+          msg,
+          ...(parsed.data.note ? [`<strong>Note:</strong> ${parsed.data.note}`] : []),
+        ],
+        ctaLabel: "Review & Approve in Platform Console",
+        ctaUrl: `${siteUrl.replace(/\/$/, "")}/platform/subscriptions`,
+      });
+      await sendTransactionalEmail({
+        to: adminEmails,
+        subject: `[Payment Notice] ${ctx.collegeName}${refText}`,
+        html: emailContent.html,
+        text: emailContent.text,
+      }).catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
+import { buildPlatformNotificationEmail, sendTransactionalEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,43 @@ export async function POST(request: NextRequest) {
         { error: "Unable to submit demo request right now." },
         { status: 500 }
       );
+    }
+
+    const { data: platformRow } = await admin
+      .from("platform_settings")
+      .select("email")
+      .eq("id", 1)
+      .maybeSingle();
+
+    const adminEmails = Array.from(
+      new Set(
+        [
+          process.env.SUPER_ADMIN_EMAIL,
+          platformRow?.email,
+          process.env.NEXT_PUBLIC_CONTACT_EMAIL,
+        ]
+          .map((e) => (e || "").trim())
+          .filter(Boolean)
+      )
+    );
+
+    if (adminEmails.length > 0) {
+      const emailContent = buildPlatformNotificationEmail({
+        heading: `New Demo Request: ${parsed.data.collegeName}`,
+        subtitle: parsed.data.studentCount ? `Students: ${parsed.data.studentCount}` : undefined,
+        bodyLines: [
+          `<strong>Name:</strong> ${parsed.data.name}`,
+          `<strong>College:</strong> ${parsed.data.collegeName}`,
+          `<strong>Contact:</strong> ${parsed.data.contact}`,
+          ...(parsed.data.note ? [`<strong>Note:</strong> ${parsed.data.note}`] : []),
+        ],
+      });
+      await sendTransactionalEmail({
+        to: adminEmails,
+        subject: `[Demo Request] ${parsed.data.collegeName}`,
+        html: emailContent.html,
+        text: emailContent.text,
+      }).catch(() => {});
     }
 
     return NextResponse.json(

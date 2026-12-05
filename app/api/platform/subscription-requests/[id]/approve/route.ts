@@ -8,6 +8,7 @@ import {
   type BillingCycle,
 } from "@/lib/subscriptions";
 import { notify } from "@/lib/db/notifications";
+import { buildPlatformNotificationEmail, sendTransactionalEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -247,6 +248,30 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         college_name: college.name,
       },
     });
+
+    const ownerEmail = String(after.owner_email || "").trim();
+    if (ownerEmail && ownerEmail.includes("@")) {
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin;
+      const approvalEmail = buildPlatformNotificationEmail({
+        heading: `Subscription Activated — ${college.name}`,
+        subtitle: `Receipt ${receiptNo}`,
+        bodyLines: [
+          `Your bank transfer${reference ? ` (Ref: <strong>${reference}</strong>)` : ""} of <strong>LKR ${amount.toLocaleString("en-LK")}</strong> has been verified.`,
+          `<strong>Plan:</strong> ${matchedPlan?.name || "Active"} (${activeCycle})`,
+          `<strong>Valid Through:</strong> ${period.paidThrough}`,
+          `<strong>Receipt No:</strong> ${receiptNo}`,
+          `You can sign in now to manage your college and download your PDF receipt.`,
+        ],
+        ctaLabel: "Open Owner Portal",
+        ctaUrl: `${siteUrl.replace(/\/$/, "")}/login`,
+      });
+      await sendTransactionalEmail({
+        to: ownerEmail,
+        subject: `Subscription Approved (${receiptNo}) — ${college.name}`,
+        html: approvalEmail.html,
+        text: approvalEmail.text,
+      }).catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,

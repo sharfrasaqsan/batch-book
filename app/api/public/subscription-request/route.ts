@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { MARKETING_PLANS } from "@/content/pricing";
+import { buildPlatformNotificationEmail, sendTransactionalEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -169,6 +170,68 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin;
+    const { data: platformRow } = await admin
+      .from("platform_settings")
+      .select("email, business_name")
+      .eq("id", 1)
+      .maybeSingle();
+
+    const adminEmails = Array.from(
+      new Set(
+        [
+          process.env.SUPER_ADMIN_EMAIL,
+          platformRow?.email,
+          process.env.NEXT_PUBLIC_CONTACT_EMAIL,
+        ]
+          .map((e) => (e || "").trim())
+          .filter(Boolean)
+      )
+    );
+
+    const adminEmailContent = buildPlatformNotificationEmail({
+      heading: `New Bank Transfer Subscription: ${parsed.data.collegeName}`,
+      subtitle: `${planName} (${parsed.data.billingCycle}) — LKR ${parsed.data.amount.toLocaleString("en-LK")}`,
+      bodyLines: [
+        `<strong>College:</strong> ${parsed.data.collegeName}`,
+        `<strong>Owner:</strong> ${parsed.data.ownerName} (${parsed.data.ownerEmail})`,
+        `<strong>Phone / WhatsApp:</strong> ${parsed.data.phone}`,
+        `<strong>Reference:</strong> ${parsed.data.reference} (Paid on ${parsed.data.paidOn})`,
+        `<strong>Proof:</strong> ${proofFile.name} uploaded`,
+        ...(parsed.data.note ? [`<strong>Note:</strong> ${parsed.data.note}`] : []),
+      ],
+      ctaLabel: "Review & Approve in Platform Console",
+      ctaUrl: `${siteUrl.replace(/\/$/, "")}/platform/subscriptions`,
+    });
+
+    const ownerEmailContent = buildPlatformNotificationEmail({
+      heading: `Bank Transfer Received — ${parsed.data.collegeName}`,
+      subtitle: platformRow?.business_name || "Tutorial College Manager",
+      bodyLines: [
+        `Hi ${parsed.data.ownerName},`,
+        `We received your bank transfer details (Ref: <strong>${parsed.data.reference}</strong>) and proof (<strong>${proofFile.name}</strong>) for the <strong>${planName} (${parsed.data.billingCycle})</strong> plan.`,
+        `Our team is verifying the transfer in our People's Bank account. As soon as it is approved, your college will be activated and we will email your login instructions to ${parsed.data.ownerEmail}.`,
+      ],
+    });
+
+    await Promise.allSettled([
+      adminEmails.length > 0
+        ? sendTransactionalEmail({
+            to: adminEmails,
+            subject: `[New Subscription] ${parsed.data.collegeName} — ${planName} (Ref: ${parsed.data.reference})`,
+            html: adminEmailContent.html,
+            text: adminEmailContent.text,
+          })
+        : Promise.resolve(),
+      sendTransactionalEmail({
+        to: parsed.data.ownerEmail,
+        subject: `We received your bank transfer — ${parsed.data.collegeName}`,
+        html: ownerEmailContent.html,
+        text: ownerEmailContent.text,
+        fromName: platformRow?.business_name || "Tutorial College Manager",
+      }),
+    ]);
 
     return NextResponse.json(
       {

@@ -184,25 +184,34 @@ ${collegeName} Administration
   return { subject, html, text };
 }
 
-/**
- * Sends a welcome email with credentials to a newly registered teacher.
- * Automatically checks:
- * 1. SMTP transport (SMTP_HOST, SMTP_USER, etc.)
- * 2. Resend API (RESEND_API_KEY)
- * 3. Fallback dev logger
- */
-export async function sendTeacherWelcomeEmail(
-  options: TeacherWelcomeEmailOptions
-): Promise<EmailDispatchResult> {
-  const { teacherEmail, collegeName = "Tutorial College" } = options;
-  const { subject, html, text } = buildTeacherWelcomeEmailContent(options);
+export interface TransactionalEmailOptions {
+  to: string | string[];
+  subject: string;
+  html: string;
+  text: string;
+  fromName?: string;
+}
 
-  // 2. Check for SMTP credentials in environment
+/**
+ * Shared transactional email sender:
+ * 1. SMTP transport (SMTP_HOST, SMTP_USER, SMTP_PASS)
+ * 2. Resend API (RESEND_API_KEY)
+ * 3. Dev console fallback
+ */
+export async function sendTransactionalEmail(
+  options: TransactionalEmailOptions
+): Promise<EmailDispatchResult> {
+  const { to, subject, html, text, fromName = "Tutorial College Manager" } = options;
+  const recipients = Array.isArray(to) ? to.filter(Boolean) : [to].filter(Boolean);
+  if (recipients.length === 0) {
+    return { success: false, delivered: false, message: "No recipient email provided." };
+  }
+
   const smtpHost = process.env.SMTP_HOST;
   const smtpPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587;
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
-  const smtpFrom = process.env.SMTP_FROM || `"${collegeName}" <no-reply@tutorial-college.lk>`;
+  const smtpFrom = process.env.SMTP_FROM || `"${fromName}" <${smtpUser || "no-reply@tutorial-college.lk"}>`;
 
   if (smtpHost && smtpUser && smtpPass) {
     try {
@@ -218,7 +227,7 @@ export async function sendTeacherWelcomeEmail(
 
       await transporter.sendMail({
         from: smtpFrom,
-        to: teacherEmail,
+        to: recipients.join(", "),
         subject,
         text,
         html,
@@ -227,7 +236,7 @@ export async function sendTeacherWelcomeEmail(
       return {
         success: true,
         delivered: true,
-        message: `Welcome email sent successfully to ${teacherEmail} via SMTP.`,
+        message: `Email sent successfully to ${recipients.join(", ")} via SMTP.`,
       };
     } catch (err: any) {
       console.error("SMTP email delivery failed:", err);
@@ -239,7 +248,6 @@ export async function sendTeacherWelcomeEmail(
     }
   }
 
-  // 3. Check for Resend API Key
   const resendApiKey = process.env.RESEND_API_KEY;
   if (resendApiKey) {
     try {
@@ -251,7 +259,7 @@ export async function sendTeacherWelcomeEmail(
         },
         body: JSON.stringify({
           from: smtpFrom,
-          to: [teacherEmail],
+          to: recipients,
           subject,
           html,
           text,
@@ -262,7 +270,7 @@ export async function sendTeacherWelcomeEmail(
         return {
           success: true,
           delivered: true,
-          message: `Welcome email sent successfully to ${teacherEmail} via Resend.`,
+          message: `Email sent successfully to ${recipients.join(", ")} via Resend.`,
         };
       } else {
         const errorText = await res.text();
@@ -273,14 +281,80 @@ export async function sendTeacherWelcomeEmail(
     }
   }
 
-  // 4. Default / Dev Mode: Log email to server console
   console.log(
-    `[Email Service] (Dev / Queued) Teacher welcome email for ${teacherEmail}:\nSubject: ${subject}\nTemporary Password: ${options.temporaryPassword}\nLogin URL: ${options.loginUrl}\nReset Link: ${options.resetLink}`
+    `[Email Service] (Dev / Unconfigured) To: ${recipients.join(", ")} | Subject: ${subject}\n${text}`
   );
 
   return {
     success: true,
     delivered: false,
-    message: `Account created and email logged. To send live emails, configure SMTP_HOST and SMTP_USER in your environment.`,
+    message: "Email logged. Configure SMTP_HOST/SMTP_USER/SMTP_PASS or RESEND_API_KEY to send live emails.",
   };
+}
+
+/**
+ * Sends a welcome email with credentials to a newly registered teacher.
+ */
+export async function sendTeacherWelcomeEmail(
+  options: TeacherWelcomeEmailOptions
+): Promise<EmailDispatchResult> {
+  const { teacherEmail, collegeName = "Tutorial College" } = options;
+  const { subject, html, text } = buildTeacherWelcomeEmailContent(options);
+  return sendTransactionalEmail({
+    to: teacherEmail,
+    subject,
+    html,
+    text,
+    fromName: collegeName,
+  });
+}
+
+export function buildPlatformNotificationEmail(opts: {
+  heading: string;
+  subtitle?: string;
+  bodyLines: string[];
+  ctaLabel?: string;
+  ctaUrl?: string;
+}): { html: string; text: string } {
+  const text = [
+    opts.heading,
+    "",
+    ...opts.bodyLines,
+    ...(opts.ctaUrl ? ["", `${opts.ctaLabel || "Open Console"}: ${opts.ctaUrl}`] : []),
+  ].join("\n");
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background-color:#FAF9F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1F23;">
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#FAF9F6;padding:28px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E4E1DA;border-radius:8px;overflow:hidden;">
+          <tr>
+            <td style="background-color:#1F5C4D;padding:20px 28px;">
+              <h1 style="margin:0;color:#FFFFFF;font-size:18px;font-weight:700;">${opts.heading}</h1>
+              ${opts.subtitle ? `<p style="margin:4px 0 0 0;color:#E6F0EC;font-size:12px;">${opts.subtitle}</p>` : ""}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 28px;font-size:14px;line-height:1.6;color:#1C1F23;">
+              ${opts.bodyLines.map((line) => `<p style="margin:0 0 10px 0;">${line}</p>`).join("")}
+              ${
+                opts.ctaUrl
+                  ? `<div style="margin-top:20px;"><a href="${opts.ctaUrl}" style="display:inline-block;background-color:#1F5C4D;color:#FFFFFF;font-size:13px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">${opts.ctaLabel || "Open Console"} &rarr;</a></div>`
+                  : ""
+              }
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+
+  return { html, text };
 }
