@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthError, requireCollegeRole } from "@/lib/auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSignedAssetUrl } from "@/lib/db";
 
 const CollegeUpdateSchema = z.object({
@@ -9,13 +9,13 @@ const CollegeUpdateSchema = z.object({
   address: z.string().trim().optional(),
   phone: z.string().trim().optional(),
   email: z.string().trim().email().or(z.literal("")).optional(),
-  logoPath: z.string().trim().nullable().optional(),
 });
 
 export async function GET() {
   try {
     const ctx = await requireCollegeRole(["owner", "teacher"]);
     const supabase = await createServerSupabaseClient();
+    const admin = createAdminSupabaseClient();
 
     const { data: col, error } = await supabase
       .from("colleges")
@@ -27,7 +27,7 @@ export async function GET() {
       return NextResponse.json({ error: "College not found." }, { status: 404 });
     }
 
-    const logoUrl = await getSignedAssetUrl(supabase, col.logo_path);
+    const logoUrl = await getSignedAssetUrl(admin, col.logo_path);
 
     return NextResponse.json({
       profile: {
@@ -66,20 +66,36 @@ export async function POST(request: NextRequest) {
     if (parsed.data.address !== undefined) updates.address = parsed.data.address;
     if (parsed.data.phone !== undefined) updates.phone = parsed.data.phone;
     if (parsed.data.email !== undefined) updates.email = parsed.data.email;
-    if (parsed.data.logoPath !== undefined) updates.logo_path = parsed.data.logoPath;
 
-    const { data: updated, error } = await supabase
+    const admin = createAdminSupabaseClient();
+    const { data: updated, error } = await admin
       .from("colleges")
       .update(updates)
       .eq("id", ctx.collegeId)
-      .select("id, name, address, phone, email, logo_path")
+      .select("id, name, slug, timezone, address, phone, email, logo_path, status")
       .single();
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error || !updated) {
+      return NextResponse.json({ error: error?.message || "Failed to update college." }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, profile: updated });
+    const logoUrl = await getSignedAssetUrl(admin, updated.logo_path);
+
+    return NextResponse.json({
+      success: true,
+      profile: {
+        id: updated.id,
+        name: updated.name,
+        slug: updated.slug,
+        timezone: updated.timezone,
+        address: updated.address,
+        phone: updated.phone,
+        email: updated.email,
+        logoPath: updated.logo_path,
+        logoUrl,
+        status: updated.status,
+      },
+    });
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

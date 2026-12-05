@@ -74,7 +74,7 @@ export default function PlatformActivityPage() {
             aria-label="Filter by college"
             value={collegeFilter}
             onChange={(e) => setCollegeFilter(e.target.value)}
-            className="h-9 rounded-lg border border-[#E5E2DC] dark:border-[#222830] bg-white dark:bg-[#16191E] px-3 text-sm"
+            className="h-9 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] px-3 text-sm"
           >
             <option value="all">All Colleges</option>
             {collegeOptions.map((c) => (
@@ -87,7 +87,7 @@ export default function PlatformActivityPage() {
             aria-label="Filter by action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="h-9 rounded-lg border border-[#E5E2DC] dark:border-[#222830] bg-white dark:bg-[#16191E] px-3 text-sm"
+            className="h-9 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] px-3 text-sm"
           >
             <option value="all">All Actions</option>
             {actionOptions.map((a) => (
@@ -101,15 +101,15 @@ export default function PlatformActivityPage() {
 
       {loading ? (
         <div className="grid gap-3">
-          <Skeleton className="h-16 w-full rounded-xl" />
-          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-[6px]" />
+          <Skeleton className="h-16 w-full rounded-[6px]" />
         </div>
       ) : filteredItems.length === 0 ? (
         <Card className="p-8 text-center text-sm text-[#5F6670]">
           No platform activity recorded yet.
         </Card>
       ) : (
-        <Card className="divide-y divide-[#E5E2DC] dark:divide-[#222830]">
+        <Card className="divide-y divide-[#E4E1DA]">
           {filteredItems.map((item) => {
             const entries = item.after
               ? Object.entries(item.after).filter(([, v]) => v !== null && v !== undefined && v !== "")
@@ -117,11 +117,11 @@ export default function PlatformActivityPage() {
             return (
               <div key={item.id} className="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0 mt-0.5">
-                    <Activity className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-[6px] bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] flex items-center justify-center shrink-0 mt-0.5">
+                    <Activity className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                   <div>
-                    <div className="text-sm font-medium">
+                    <div className="text-sm font-medium text-[#1C1F23]">
                       {formatActionLabel(item.action)}{" "}
                       <span className="text-[#5F6670] font-normal">
                         — {item.collegeName}
@@ -135,7 +135,7 @@ export default function PlatformActivityPage() {
                         {entries.map(([k, v]) => (
                           <span
                             key={k}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F5F4F0] dark:bg-[#1E232A] text-[11px] text-[#1C1F23] dark:text-[#D5D9E0]"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#F5F4F0] text-[11px] text-[#1C1F23]"
                           >
                             <span className="text-[#5F6670]">{k}:</span>
                             <span className="font-mono">{formatValue(v)}</span>

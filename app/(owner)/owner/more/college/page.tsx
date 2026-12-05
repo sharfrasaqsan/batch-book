@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { OwnerShell } from "@/components/layout/OwnerShell";
+import { OwnerShell, updateOwnerShellBranding } from "@/components/layout/OwnerShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -68,7 +68,12 @@ export default function CollegeProfilePage() {
       const res = await fetch("/api/owner/settings/college", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(profile),
+        body: JSON.stringify({
+          name: profile.name,
+          address: profile.address,
+          phone: profile.phone,
+          email: profile.email,
+        }),
       });
 
       const data = await res.json();
@@ -76,7 +81,15 @@ export default function CollegeProfilePage() {
         throw new Error(data.error || "Failed to update college profile.");
       }
 
-      setProfile(data.profile);
+      setProfile((prev) => ({
+        ...prev,
+        ...data.profile,
+        logoUrl: data.profile?.logoUrl ?? prev.logoUrl,
+      }));
+      updateOwnerShellBranding({
+        collegeName: data.profile?.name || profile.name,
+        ...(data.profile?.logoUrl ? { collegeLogo: data.profile.logoUrl } : {}),
+      });
       setSuccessMessage("College profile updated successfully.");
     } catch (err: any) {
       setErrorMessage(err.message || "Failed to save profile changes.");
@@ -94,7 +107,7 @@ export default function CollegeProfilePage() {
 
     try {
       const formData = new FormData();
-      formData.append("logo", file);
+      formData.append("file", file);
 
       const res = await fetch("/api/owner/settings/college/logo", {
         method: "POST",
@@ -106,12 +119,18 @@ export default function CollegeProfilePage() {
         throw new Error(data.error || "Failed to upload logo.");
       }
 
-      setProfile((prev) => ({ ...prev, logoUrl: data.logoUrl }));
+      setProfile((prev) => ({
+        ...prev,
+        logoUrl: data.logoUrl,
+        ...(data.logoPath ? { logoPath: data.logoPath } : {}),
+      }));
+      updateOwnerShellBranding({ collegeLogo: data.logoUrl });
       setSuccessMessage("Logo uploaded and updated successfully.");
     } catch (err: any) {
       setErrorMessage(err.message || "Failed to upload logo.");
     } finally {
       setUploadingLogo(false);
+      e.target.value = "";
     }
   }
 

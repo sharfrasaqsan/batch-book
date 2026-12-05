@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AuthError, requireCollegeRole } from "@/lib/auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSignedAssetUrl } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
     const ctx = await requireCollegeRole(["owner"]);
     const supabase = await createServerSupabaseClient();
     const formData = await request.formData();
-    const file = formData.get("file") as File | null;
+    const file = (formData.get("file") || formData.get("logo")) as File | null;
 
     if (!file) {
       return NextResponse.json({ error: "No logo file provided." }, { status: 400 });
@@ -32,12 +32,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: uploadErr.message }, { status: 400 });
     }
 
-    await supabase
+    const admin = createAdminSupabaseClient();
+    const { error: updateErr } = await admin
       .from("colleges")
       .update({ logo_path: objectPath })
       .eq("id", ctx.collegeId);
 
-    const logoUrl = await getSignedAssetUrl(supabase, objectPath);
+    if (updateErr) {
+      return NextResponse.json({ error: updateErr.message }, { status: 400 });
+    }
+
+    const logoUrl = await getSignedAssetUrl(admin, objectPath);
     return NextResponse.json({ logoPath: objectPath, logoUrl });
   } catch (err) {
     if (err instanceof AuthError) {

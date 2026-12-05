@@ -274,8 +274,8 @@ export default function PlatformCollegeDetailPage() {
 
       {loading ? (
         <div className="grid gap-4">
-          <Skeleton className="h-40 w-full rounded-xl" />
-          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-[6px]" />
+          <Skeleton className="h-40 w-full rounded-[6px]" />
         </div>
       ) : !college ? (
         <Card className="p-6 text-sm text-[#5F6670]">College not found.</Card>
@@ -344,7 +344,7 @@ export default function PlatformCollegeDetailPage() {
 
           <Card className="p-5">
             <h2 className="font-serif font-bold text-lg mb-4">Owners</h2>
-            <div className="divide-y divide-[#E5E2DC] dark:divide-[#222830] mb-5">
+            <div className="divide-y divide-[#E4E1DA] mb-5">
               {owners.map((o) => (
                 <div
                   key={o.membershipId}
@@ -352,12 +352,12 @@ export default function PlatformCollegeDetailPage() {
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-sm">{o.name}</span>
+                      <span className="font-medium text-sm text-[#1C1F23]">{o.name}</span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
                           o.active
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-red-100 text-red-700"
+                            ? "bg-[#E6F0EC] text-[#1F5C4D]"
+                            : "bg-[#FBE9E7] text-[#A32A2A]"
                         }`}
                       >
                         {o.active ? "Active" : "Inactive"}
@@ -421,7 +421,7 @@ export default function PlatformCollegeDetailPage() {
               )}
             </div>
 
-            <form onSubmit={handleAddOwner} className="grid sm:grid-cols-3 gap-3 items-end pt-3 border-t border-[#E5E2DC]">
+            <form onSubmit={handleAddOwner} className="grid sm:grid-cols-3 gap-3 items-end pt-3 border-t border-[#E4E1DA]">
               <Field id="new-owner-name" label="Owner Full Name" required>
                 <Input
                   id="new-owner-name"
@@ -455,16 +455,16 @@ export default function PlatformCollegeDetailPage() {
             <p className="text-xs text-[#5F6670] mb-3">
               Names and emails only. Student, fee, salary, and timetable data are isolated to the college.
             </p>
-            <div className="divide-y divide-[#E5E2DC] dark:divide-[#222830]">
+            <div className="divide-y divide-[#E4E1DA]">
               {teachers.map((t) => (
                 <div key={t.id} className="py-2.5 flex items-center justify-between text-sm">
                   <div>
-                    <span className="font-medium">{t.name}</span>
+                    <span className="font-medium text-[#1C1F23]">{t.name}</span>
                     <span className="text-xs text-[#5F6670] ml-2">{t.email}</span>
                   </div>
                   <span
                     className={`text-xs font-medium ${
-                      t.active ? "text-emerald-700" : "text-red-600"
+                      t.active ? "text-[#1F5C4D]" : "text-[#A32A2A]"
                     }`}
                   >
                     {t.active ? "Active" : "Inactive"}
@@ -477,10 +477,10 @@ export default function PlatformCollegeDetailPage() {
             </div>
           </Card>
 
-          <Card className="p-5 border-red-200 dark:border-red-900/50">
+          <Card className="p-5 border-[#F5C7C3]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="font-serif font-bold text-lg text-red-700 dark:text-red-400">
+                <h2 className="font-serif font-bold text-lg text-[#A32A2A]">
                   Danger Zone
                 </h2>
                 <p className="text-xs text-[#5F6670] mt-1">
@@ -521,7 +521,7 @@ export default function PlatformCollegeDetailPage() {
       >
         <form onSubmit={handleDeleteCollege} className="flex flex-col gap-4">
           <p className="text-sm text-[#5F6670]">
-            This will permanently delete <span className="font-semibold text-[#1C1F23] dark:text-[#F0F2F5]">{college?.name}</span> and all of its classes, students, fees, salaries, and stored assets.
+            This will permanently delete <span className="font-semibold text-[#1C1F23]">{college?.name}</span> and all of its classes, students, fees, salaries, and stored assets.
           </p>
           <Field
             id="confirm-delete-name"

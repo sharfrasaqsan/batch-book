@@ -146,23 +146,23 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
           <Card className="p-4">
             <div className="text-xs text-[#5F6670]">Total Colleges</div>
-            <div className="text-2xl font-bold mt-1">{summary.totalColleges}</div>
+            <div className="text-2xl font-bold text-[#1C1F23] tabular-nums mt-1">{summary.totalColleges}</div>
           </Card>
           <Card className="p-4">
             <div className="text-xs text-[#5F6670]">Active / Suspended</div>
-            <div className="text-2xl font-bold mt-1">
-              <span className="text-emerald-700 dark:text-emerald-400">{summary.activeColleges}</span>
+            <div className="text-2xl font-bold tabular-nums mt-1">
+              <span className="text-[#1F5C4D]">{summary.activeColleges}</span>
               <span className="text-sm font-normal text-[#5F6670] mx-1">/</span>
-              <span className="text-red-600 dark:text-red-400">{summary.suspendedColleges}</span>
+              <span className="text-[#A32A2A]">{summary.suspendedColleges}</span>
             </div>
           </Card>
           <Card className="p-4">
             <div className="text-xs text-[#5F6670]">Total Teachers</div>
-            <div className="text-2xl font-bold mt-1">{summary.totalTeachers}</div>
+            <div className="text-2xl font-bold text-[#1C1F23] tabular-nums mt-1">{summary.totalTeachers}</div>
           </Card>
           <Card className="p-4">
             <div className="text-xs text-[#5F6670]">Total Students</div>
-            <div className="text-2xl font-bold mt-1">{summary.totalStudents}</div>
+            <div className="text-2xl font-bold text-[#1C1F23] tabular-nums mt-1">{summary.totalStudents}</div>
           </Card>
         </div>
       )}
@@ -179,8 +179,8 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
               </>
             ) : cronHealth.failedColleges > 0 ? (
               <>
-                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-                <span className="text-red-700 dark:text-red-400 font-medium">
+                <AlertTriangle className="w-4 h-4 text-[#A32A2A] shrink-0" />
+                <span className="text-[#A32A2A] font-medium">
                   Daily Cron: {cronHealth.failedColleges} of {cronHealth.processedColleges} colleges failed
                 </span>
                 <span className="text-[#5F6670]">
@@ -189,8 +189,8 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                <span className="font-medium text-emerald-800 dark:text-emerald-400">
+                <CheckCircle2 className="w-4 h-4 text-[#1F5C4D] shrink-0" />
+                <span className="font-medium text-[#1F5C4D]">
                   Daily Cron Healthy
                 </span>
                 <span className="text-[#5F6670]">
@@ -238,8 +238,8 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
 
       {loading ? (
         <div className="grid gap-3">
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-[6px]" />
+          <Skeleton className="h-24 w-full rounded-[6px]" />
         </div>
       ) : filteredColleges.length === 0 ? (
         <Card className="p-8 text-center text-sm text-[#5F6670]">
@@ -251,12 +251,12 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
             <Link key={c.id} href={`/platform/colleges/${c.id}`}>
               <Card className="p-4 hover:border-[#1F5C4D] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0 mt-0.5">
-                    <Building2 className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-[6px] bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] flex items-center justify-center shrink-0 mt-0.5">
+                    <Building2 className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-[#1C1F23] dark:text-[#F0F2F5]">
+                      <span className="font-semibold text-[#1C1F23]">
                         {c.name}
                       </span>
                       <span className="text-xs font-mono text-[#5F6670]">
@@ -265,8 +265,8 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
                           c.status === "active"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-red-100 text-red-700"
+                            ? "bg-[#E6F0EC] text-[#1F5C4D]"
+                            : "bg-[#FBE9E7] text-[#A32A2A]"
                         }`}
                       >
                         {c.status}

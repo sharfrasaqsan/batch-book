@@ -85,6 +85,23 @@ export function invalidateOwnerShellAuthCache() {
   cachedOwnerIsTeacher = null;
 }
 
+export function updateOwnerShellBranding(patch: {
+  collegeName?: string;
+  collegeLogo?: string | null;
+}) {
+  if (cachedOwnerShellData) {
+    if (patch.collegeName !== undefined) {
+      cachedOwnerShellData.collegeName = patch.collegeName;
+    }
+    if (patch.collegeLogo !== undefined) {
+      cachedOwnerShellData.collegeLogo = patch.collegeLogo;
+    }
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("tcm:branding-updated", { detail: patch }));
+  }
+}
+
 export function OwnerShell({
   children,
   pageTitle = "Owner Portal",
@@ -139,6 +156,17 @@ export function OwnerShell({
     }
     loadNotifications();
   }, [pathname]);
+
+  useEffect(() => {
+    function handleBrandingUpdated(e: Event) {
+      const detail = (e as CustomEvent<{ collegeName?: string; collegeLogo?: string | null }>).detail;
+      if (!detail) return;
+      if (detail.collegeName !== undefined) setCollegeName(detail.collegeName);
+      if (detail.collegeLogo !== undefined) setCollegeLogo(detail.collegeLogo);
+    }
+    window.addEventListener("tcm:branding-updated", handleBrandingUpdated);
+    return () => window.removeEventListener("tcm:branding-updated", handleBrandingUpdated);
+  }, []);
 
   useEffect(() => {
     async function loadData() {
