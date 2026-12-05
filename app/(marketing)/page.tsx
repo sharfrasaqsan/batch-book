@@ -7,6 +7,7 @@ import { MARKETING_PLANS } from "@/content/pricing";
 import { ProductPreview } from "@/components/marketing/ProductPreview";
 import { PortalShowcase } from "@/components/marketing/PortalShowcase";
 import { PricingSection } from "@/components/marketing/PricingSection";
+import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
 import {
   ShieldCheck,
   Calendar,
@@ -145,7 +146,7 @@ export default function MarketingHomePage() {
 
       {/* 2. Problems we solve */}
       <section className="border-b border-[#E4E1DA] bg-[#FFFFFF]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="max-w-2xl">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
               Why colleges switch
@@ -175,12 +176,12 @@ export default function MarketingHomePage() {
               </div>
             ))}
           </div>
-        </div>
+        </RevealOnScroll>
       </section>
 
       {/* 2b. Interactive Portal Showcase */}
       <section className="border-b border-[#E4E1DA] bg-[#FAF9F6]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="mb-6">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
               Inside the system
@@ -193,12 +194,12 @@ export default function MarketingHomePage() {
             </p>
           </div>
           <PortalShowcase />
-        </div>
+        </RevealOnScroll>
       </section>
 
       {/* 3. What you get (editorial two-column rows) */}
       <section id="features" className="border-b border-[#E4E1DA] bg-[#FFFFFF]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="max-w-2xl">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
               Complete Feature Set
@@ -234,12 +235,12 @@ export default function MarketingHomePage() {
               );
             })}
           </div>
-        </div>
+        </RevealOnScroll>
       </section>
 
       {/* 4. How it works */}
       <section className="border-b border-[#E4E1DA] bg-[#FAF9F6]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
             Onboarding
           </div>
@@ -262,12 +263,12 @@ export default function MarketingHomePage() {
               </div>
             ))}
           </div>
-        </div>
+        </RevealOnScroll>
       </section>
 
       {/* 5. Privacy and security (Deep Emerald Brand Band matching /login) */}
       <section className="border-b border-[#164439] bg-[#1F5C4D] text-[#FFFFFF]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#D5E6DF]">
               <Lock className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -294,12 +295,12 @@ export default function MarketingHomePage() {
               </div>
             ))}
           </div>
-        </div>
+        </RevealOnScroll>
       </section>
 
       {/* 6. Pricing */}
       <section id="pricing" className="border-b border-[#E4E1DA] bg-[#FFFFFF]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
             Plans
           </div>
@@ -310,12 +311,12 @@ export default function MarketingHomePage() {
             Transparent LKR pricing. Pay manually by bank transfer or cash.
           </p>
           <PricingSection plans={MARKETING_PLANS} demoUrl={demoUrl} />
-        </div>
+        </RevealOnScroll>
       </section>
 
       {/* 7. FAQ */}
       <section id="faq" className="border-b border-[#E4E1DA] bg-[#FAF9F6]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="max-w-2xl mb-8">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
               Questions &amp; Answers
@@ -345,12 +346,12 @@ export default function MarketingHomePage() {
               </details>
             ))}
           </div>
-        </div>
+        </RevealOnScroll>
       </section>
 
       {/* 8. Closing Call to Action */}
       <section className="bg-[#FFFFFF]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
               {MARKETING_COPY.cta.heading}
@@ -377,7 +378,7 @@ export default function MarketingHomePage() {
               {MARKETING_COPY.cta.secondaryCta}
             </Link>
           </div>
-        </div>
+        </RevealOnScroll>
       </section>
     </>
   );

@@ -188,4 +188,13 @@ html.dark [role="dialog"] > div:last-child {
   scrollbar-width: none;
 }
 
+/* Honour prefers-reduced-motion for scroll reveals */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-section {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 
