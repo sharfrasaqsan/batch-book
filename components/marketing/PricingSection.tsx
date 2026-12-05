@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { Card } from "@/components/ui/Card";
-import { Check } from "lucide-react";
+import { Check, Landmark } from "lucide-react";
 import { formatLKR } from "@/lib/money";
 import type { PricingPlan } from "@/content/pricing";
+import { BankSubscribeModal } from "@/components/marketing/BankSubscribeModal";
 
 export interface PricingSectionProps {
   plans: PricingPlan[];
@@ -14,6 +15,7 @@ export interface PricingSectionProps {
 export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   const [studentCount, setStudentCount] = useState<number>(150);
+  const [subscribePlanId, setSubscribePlanId] = useState<string | null>(null);
 
   if (plans.length === 0) {
     return (
@@ -179,20 +181,38 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                 </ul>
               </div>
 
-              {demoUrl && (
-                <a
-                  href={demoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors"
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setSubscribePlanId(plan.id)}
+                  className="w-full min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium hover:bg-[#17473B] transition-colors cursor-pointer"
                 >
-                  Book a demo
-                </a>
-              )}
+                  <Landmark className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  Subscribe via Bank Transfer
+                </button>
+                {demoUrl && (
+                  <a
+                    href={demoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[40px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors"
+                  >
+                    Book a demo
+                  </a>
+                )}
+              </div>
             </Card>
           );
         })}
       </div>
+
+      <BankSubscribeModal
+        open={subscribePlanId !== null}
+        onClose={() => setSubscribePlanId(null)}
+        plans={plans}
+        initialPlanId={subscribePlanId || plans[0]?.id || ""}
+        initialCycle={cycle}
+      />
     </div>
   );
 }

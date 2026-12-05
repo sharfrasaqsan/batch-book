@@ -7,6 +7,11 @@ import { notify } from "@/lib/db/notifications";
 export const dynamic = "force-dynamic";
 
 const IHavePaidSchema = z.object({
+  planId: z.string().trim().max(80).optional().default(""),
+  planName: z.string().trim().max(80).optional().default(""),
+  billingCycle: z.enum(["monthly", "yearly"]).optional(),
+  amount: z.coerce.number().finite().positive().optional(),
+  paidOn: z.string().trim().max(20).optional().default(""),
   reference: z.string().trim().max(120).optional().default(""),
   note: z.string().trim().max(300).optional().default(""),
 });
@@ -29,7 +34,11 @@ export async function POST(request: NextRequest) {
       .select("user_id");
 
     const refText = parsed.data.reference ? ` (Ref: ${parsed.data.reference})` : "";
-    const msg = `${ctx.collegeName} owner (${ctx.email}) reported a subscription payment${refText}. Please verify and record it.`;
+    const planText = parsed.data.planName
+      ? ` for ${parsed.data.planName}${parsed.data.billingCycle ? ` (${parsed.data.billingCycle})` : ""}`
+      : "";
+    const amountText = parsed.data.amount ? ` of LKR ${parsed.data.amount.toLocaleString("en-LK")}` : "";
+    const msg = `${ctx.collegeName} owner (${ctx.email}) reported a bank transfer${amountText}${planText}${refText}. Please verify and record it.`;
 
     await Promise.all(
       (superAdmins || []).map((sa) =>
@@ -50,6 +59,11 @@ export async function POST(request: NextRequest) {
       action: "platform_owner_i_have_paid",
       after: {
         owner_email: ctx.email,
+        plan_id: parsed.data.planId || null,
+        plan_name: parsed.data.planName || null,
+        billing_cycle: parsed.data.billingCycle || null,
+        amount: parsed.data.amount ?? null,
+        paid_on: parsed.data.paidOn || null,
         reference: parsed.data.reference,
         note: parsed.data.note,
       },

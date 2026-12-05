@@ -12,10 +12,11 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { formatLKR } from "@/lib/money";
-import { ArrowLeft, Download, CreditCard, CheckCircle2, Building2 } from "lucide-react";
+import { ArrowLeft, Download, CreditCard, CheckCircle2, Building2, Landmark } from "lucide-react";
 
 interface OwnerSubscription {
   id: string;
+  planId?: string;
   planName: string;
   maxStudents: number | null;
   billingCycle: "monthly" | "yearly";
@@ -42,6 +43,14 @@ interface OwnerPayment {
   receiptNo: string;
   isReversal: boolean;
   note: string;
+}
+
+interface AvailablePlan {
+  id: string;
+  name: string;
+  monthlyPrice: number;
+  yearlyPrice: number;
+  maxStudents: number | null;
 }
 
 function statusChip(state: OwnerSubscription["accessState"]) {
@@ -76,9 +85,15 @@ export default function OwnerSubscriptionPage() {
     bankDetails: string;
   } | null>(null);
   const [payments, setPayments] = useState<OwnerPayment[]>([]);
+  const [plans, setPlans] = useState<AvailablePlan[]>([]);
+  const [planCycle, setPlanCycle] = useState<"monthly" | "yearly">("monthly");
   const [loading, setLoading] = useState(true);
 
   const [paidSheetOpen, setPaidSheetOpen] = useState(false);
+  const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [selectedCycle, setSelectedCycle] = useState<"monthly" | "yearly">("monthly");
+  const [transferAmount, setTransferAmount] = useState("");
+  const [paidOn, setPaidOn] = useState(() => new Date().toISOString().slice(0, 10));
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [sendingNotice, setSendingNotice] = useState(false);
@@ -93,7 +108,14 @@ export default function OwnerSubscriptionPage() {
       setSub(data.subscription);
       setCapacity(data.capacity || null);
       setPlatform(data.platform || null);
+      setPlans(data.plans || []);
       setPayments(data.payments || []);
+      if (data.subscription) {
+        setPlanCycle(data.subscription.billingCycle || "monthly");
+        setSelectedCycle(data.subscription.billingCycle || "monthly");
+        setSelectedPlanId(data.subscription.planId || "");
+        setTransferAmount(String(data.subscription.price || ""));
+      }
     } catch (err: any) {
       setToast({ text: err?.message || "Failed to load subscription.", variant: "danger" });
     } finally {
@@ -105,14 +127,36 @@ export default function OwnerSubscriptionPage() {
     load();
   }, [load]);
 
+  function openPaidSheetForPlan(plan?: AvailablePlan, cycleOverride?: "monthly" | "yearly") {
+    const nextCycle = cycleOverride || planCycle;
+    setSelectedCycle(nextCycle);
+    if (plan) {
+      setSelectedPlanId(plan.id);
+      setTransferAmount(String(nextCycle === "yearly" ? plan.yearlyPrice : plan.monthlyPrice));
+    } else if (sub) {
+      setSelectedPlanId(sub.planId || "");
+      setTransferAmount(String(sub.price || ""));
+    }
+    setPaidSheetOpen(true);
+  }
+
   async function handleIHavePaid(e: React.FormEvent) {
     e.preventDefault();
     setSendingNotice(true);
+    const chosenPlan = plans.find((p) => p.id === selectedPlanId);
     try {
       const res = await fetch("/api/owner/subscription/i-have-paid", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference, note }),
+        body: JSON.stringify({
+          planId: selectedPlanId || undefined,
+          planName: chosenPlan?.name || sub?.planName || undefined,
+          billingCycle: selectedCycle,
+          amount: transferAmount ? Number(transferAmount) : undefined,
+          paidOn: paidOn || undefined,
+          reference,
+          note,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to notify platform admin.");
@@ -145,7 +189,7 @@ export default function OwnerSubscriptionPage() {
         title="Subscription & Billing"
         subtitle="Your college plan, renewal schedule, bank transfer details, and receipts"
         action={
-          <Button type="button" onClick={() => setPaidSheetOpen(true)}>
+          <Button type="button" onClick={() => openPaidSheetForPlan()}>
             <CheckCircle2 className="w-4 h-4 mr-1.5" />
             I Have Paid
           </Button>
@@ -252,6 +296,95 @@ export default function OwnerSubscriptionPage() {
             )}
           </Card>
 
+          {/* Available Plans (Bank Transfer) */}
+          {plans.length > 0 && (
+            <Card className="p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 className="font-serif font-semibold text-base text-[#1C1F23]">
+                    Available Plans (Bank Transfer)
+                  </h3>
+                  <p className="text-xs text-[#5F6670] mt-0.5">
+                    Select a plan to renew or switch via bank transfer.
+                  </p>
+                </div>
+                <div className="inline-flex p-1 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6]">
+                  <button
+                    type="button"
+                    onClick={() => setPlanCycle("monthly")}
+                    className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer ${
+                      planCycle === "monthly"
+                        ? "bg-[#1F5C4D] text-[#FFFFFF]"
+                        : "text-[#5F6670] hover:text-[#1C1F23]"
+                    }`}
+                  >
+                    Monthly
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlanCycle("yearly")}
+                    className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer ${
+                      planCycle === "yearly"
+                        ? "bg-[#1F5C4D] text-[#FFFFFF]"
+                        : "text-[#5F6670] hover:text-[#1C1F23]"
+                    }`}
+                  >
+                    Yearly
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {plans.map((pl) => {
+                  const price = planCycle === "yearly" ? pl.yearlyPrice : pl.monthlyPrice;
+                  const isCurrent = sub?.planId === pl.id && sub?.billingCycle === planCycle;
+                  return (
+                    <div
+                      key={pl.id}
+                      className={`p-4 rounded-[6px] border flex flex-col justify-between gap-3 ${
+                        isCurrent
+                          ? "border-[#1F5C4D] bg-[#E6F0EC]/40"
+                          : "border-[#E4E1DA] bg-[#FAF9F6]"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="font-serif font-semibold text-base text-[#1C1F23]">
+                            {pl.name}
+                          </div>
+                          {isCurrent && (
+                            <span className="px-2 py-0.5 rounded-[4px] bg-[#E6F0EC] text-[#1F5C4D] text-[10px] font-semibold uppercase">
+                              Current
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-[#5F6670] mt-0.5 tabular-nums">
+                          {pl.maxStudents !== null
+                            ? `Up to ${pl.maxStudents} students`
+                            : "Unlimited students"}
+                        </div>
+                        <div className="text-lg font-semibold text-[#1C1F23] tabular-nums mt-2">
+                          {formatLKR(price)}{" "}
+                          <span className="text-xs font-normal text-[#5F6670]">
+                            / {planCycle === "yearly" ? "year" : "month"}
+                          </span>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant={isCurrent ? "secondary" : "primary"}
+                        onClick={() => openPaidSheetForPlan(pl, planCycle)}
+                        className="w-full"
+                      >
+                        <Landmark className="w-3.5 h-3.5 mr-1.5" />
+                        {isCurrent ? "Renew via Bank Transfer" : "Pay via Bank Transfer"}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+
           {/* Payment History */}
           <Card className="p-5">
             <div className="flex items-center gap-2 mb-3">
@@ -312,8 +445,80 @@ export default function OwnerSubscriptionPage() {
       >
         <form onSubmit={handleIHavePaid} className="flex flex-col gap-3.5">
           <p className="text-xs text-[#5F6670]">
-            This notifies the super admin to verify your transfer and extend your subscription. Your status will update once verified.
+            This notifies the super admin to verify your bank transfer and extend or update your subscription.
           </p>
+          {plans.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field id="paid-plan" label="Plan">
+                <select
+                  id="paid-plan"
+                  value={selectedPlanId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedPlanId(nextId);
+                    const matched = plans.find((p) => p.id === nextId);
+                    if (matched) {
+                      setTransferAmount(
+                        String(
+                          selectedCycle === "yearly" ? matched.yearlyPrice : matched.monthlyPrice
+                        )
+                      );
+                    }
+                  }}
+                  className="w-full min-h-[42px] px-3 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-sm text-[#1C1F23]"
+                >
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="paid-cycle" label="Billing Cycle">
+                <select
+                  id="paid-cycle"
+                  value={selectedCycle}
+                  onChange={(e) => {
+                    const nextCycle = e.target.value as "monthly" | "yearly";
+                    setSelectedCycle(nextCycle);
+                    const matched = plans.find((p) => p.id === selectedPlanId);
+                    if (matched) {
+                      setTransferAmount(
+                        String(
+                          nextCycle === "yearly" ? matched.yearlyPrice : matched.monthlyPrice
+                        )
+                      );
+                    }
+                  }}
+                  className="w-full min-h-[42px] px-3 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-sm text-[#1C1F23]"
+                >
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </Field>
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field id="paid-amount" label="Amount Transferred (LKR)">
+              <Input
+                id="paid-amount"
+                type="number"
+                min={1}
+                step="any"
+                value={transferAmount}
+                onChange={(e) => setTransferAmount(e.target.value)}
+                placeholder="e.g. 10000"
+              />
+            </Field>
+            <Field id="paid-date" label="Transfer Date">
+              <Input
+                id="paid-date"
+                type="date"
+                value={paidOn}
+                onChange={(e) => setPaidOn(e.target.value)}
+              />
+            </Field>
+          </div>
           <Field id="paid-ref" label="Bank Transfer Reference (optional)">
             <Input
               id="paid-ref"

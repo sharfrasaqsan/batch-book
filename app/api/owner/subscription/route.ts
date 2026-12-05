@@ -14,7 +14,7 @@ export async function GET() {
     const ctx = await requireCollegeRole(["owner"], { allowLockedOrSuspended: true });
     const supabase = await createServerSupabaseClient();
 
-    const [{ data: college }, { data: sub }, { data: payments }, { data: settings }, capacity] =
+    const [{ data: college }, { data: sub }, { data: payments }, { data: settings }, { data: plansRows }, capacity] =
       await Promise.all([
         supabase
           .from("colleges")
@@ -40,6 +40,11 @@ export async function GET() {
           .select("business_name, address, phone, email, bank_details, grace_days")
           .eq("id", 1)
           .maybeSingle(),
+        supabase
+          .from("plans")
+          .select("id, name, price_monthly, price_yearly, max_students")
+          .eq("active", true)
+          .order("sort", { ascending: true }),
         checkStudentCapacity(supabase, ctx.collegeId),
       ]);
 
@@ -59,6 +64,7 @@ export async function GET() {
       subscription: sub
         ? {
             id: sub.id,
+            planId: sub.plan_id,
             planName: planObj?.name || "Standard",
             maxStudents: planObj?.max_students ?? null,
             billingCycle: sub.billing_cycle as BillingCycle,
@@ -82,6 +88,13 @@ export async function GET() {
         email: settings?.email || "",
         bankDetails: settings?.bank_details || "",
       },
+      plans: (plansRows || []).map((p) => ({
+        id: p.id,
+        name: p.name,
+        monthlyPrice: Number(p.price_monthly),
+        yearlyPrice: Number(p.price_yearly),
+        maxStudents: p.max_students,
+      })),
       payments: (payments || []).map((pm) => ({
         id: pm.id,
         amount: Number(pm.amount),
