@@ -125,8 +125,10 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
           return (
             <Card
               key={plan.id}
-              className={`p-5 flex flex-col justify-between gap-5 ${
-                isRecommended ? "border-[#1F5C4D] ring-1 ring-[#1F5C4D]" : ""
+              className={`p-5 flex flex-col justify-between gap-5 transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 ${
+                isRecommended
+                  ? "border-[#1F5C4D] border-t-4 border-t-[#1F5C4D] shadow-[0_10px_28px_-12px_rgba(31,92,77,0.22)]"
+                  : "hover:border-[#1F5C4D]/50"
               }`}
             >
               <div>

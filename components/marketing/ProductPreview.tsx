@@ -14,7 +14,7 @@ import {
 export function ProductPreview() {
   return (
     <Card
-      className="p-0 overflow-hidden bg-[#FFFFFF] border-[#E4E1DA]"
+      className="p-0 overflow-hidden bg-[#FFFFFF] border-[#E4E1DA] shadow-[0_14px_36px_-14px_rgba(28,31,35,0.14)]"
       aria-label="Product preview"
     >
       {/* Browser / App Frame Bar */}
@@ -27,7 +27,8 @@ export function ProductPreview() {
         <div className="px-2.5 py-0.5 rounded-[4px] bg-[#FFFFFF] border border-[#E4E1DA] text-[10px] font-mono text-[#5F6670] truncate">
           /owner • Royal Tutorial College
         </div>
-        <span className="px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#1F5C4D] text-[10px] font-medium inline-flex items-center gap-1 shrink-0">
+        <span className="px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#1F5C4D] text-[10px] font-medium inline-flex items-center gap-1.5 shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#1F5C4D] motion-safe:animate-pulse" aria-hidden="true" />
           <ShieldCheck className="w-3 h-3" strokeWidth={1.5} aria-hidden="true" />
           Owner
         </span>

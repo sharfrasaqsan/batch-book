@@ -96,13 +96,14 @@ export default function MarketingHomePage() {
       />
 
       {/* 1. Hero */}
-      <section className="border-b border-[#E4E1DA] bg-[#FAF9F6]">
+      <section className="border-b border-[#E4E1DA] bg-[#FAF9F6] bg-editorial-grid">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[4px] bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] text-[11px] font-semibold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] text-[11px] font-semibold uppercase tracking-wider">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#1F5C4D] motion-safe:animate-pulse" aria-hidden="true" />
               Built for Tutorial Colleges
             </div>
-            <h1 className="mt-4 font-serif text-3xl sm:text-4xl lg:text-[46px] font-semibold text-[#1C1F23] tracking-tight leading-[1.1]">
+            <h1 className="mt-4 font-serif text-3xl sm:text-4xl lg:text-[48px] font-semibold text-[#1C1F23] tracking-tight leading-[1.08]">
               {MARKETING_COPY.hero.headline}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-[#5F6670] leading-relaxed max-w-xl">
@@ -114,14 +115,14 @@ export default function MarketingHomePage() {
                   href={demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-colors"
+                  className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 shadow-[0_6px_18px_-6px_rgba(31,92,77,0.45)]"
                 >
                   {MARKETING_COPY.hero.primaryCta}
                 </a>
               )}
               <Link
                 href="/login"
-                className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-sm font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors"
+                className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-sm font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors"
               >
                 {MARKETING_COPY.hero.secondaryCta}
               </Link>
@@ -149,53 +150,75 @@ export default function MarketingHomePage() {
         </div>
       </section>
 
+      {/* Credibility & Architecture Strip */}
+      <section className="border-b border-[#164439] bg-[#1F5C4D] text-[#FFFFFF]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          {[
+            { label: "Grades 1–13", sub: "Seeded automatically" },
+            { label: "3-Hall Clash Lock", sub: "Enforced in Postgres" },
+            { label: "3-Day Marking Window", sub: "Owner-approved edits" },
+            { label: "Zero Fee Leaks", sub: "Teachers never see fees" },
+          ].map((stat) => (
+            <div key={stat.label} className="border-l-2 border-[#6EE7B7]/60 pl-3">
+              <div className="font-semibold text-sm text-[#FFFFFF]">{stat.label}</div>
+              <div className="text-[#D5E6DF] mt-0.5">{stat.sub}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* 2. Problems we solve (Before vs After comparison) */}
       <section className="border-b border-[#E4E1DA] bg-[#FFFFFF]">
         <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
-                Why colleges switch
-              </div>
-              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
-                {MARKETING_COPY.problems.heading}
-              </h2>
+          <div className="max-w-2xl">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+              Why colleges switch
             </div>
-            <div className="flex flex-wrap gap-4 text-xs text-[#5F6670] tabular-nums">
-              <span className="px-2.5 py-1 rounded-[4px] bg-[#FAF9F6] border border-[#E4E1DA]">
-                Grades 1–13 built-in
-              </span>
-              <span className="px-2.5 py-1 rounded-[4px] bg-[#FAF9F6] border border-[#E4E1DA]">
-                3-day marking lock
-              </span>
-              <span className="px-2.5 py-1 rounded-[4px] bg-[#FAF9F6] border border-[#E4E1DA]">
-                LKR PDFs
-              </span>
-            </div>
+            <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
+              {MARKETING_COPY.problems.heading}
+            </h2>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
-            {MARKETING_COPY.problems.items.map((item, idx) => (
-              <div
-                key={item.title}
-                className="p-5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex flex-col justify-between gap-4"
-              >
-                <div>
-                  <span className="inline-block px-2 py-0.5 rounded-[4px] bg-[#E6F0EC] text-[11px] font-mono font-semibold text-[#1F5C4D] tabular-nums">
-                    0{idx + 1}
-                  </span>
-                  <h3 className="text-base font-semibold text-[#1C1F23] mt-3">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-[#5F6670] mt-2 leading-relaxed">
-                    {item.detail}
-                  </p>
-                </div>
-                <div className="pt-3 border-t border-[#E4E1DA] text-[11px] text-[#1F5C4D] font-medium">
-                  Enforced automatically in Postgres
-                </div>
+          <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Before */}
+            <div className="p-6 rounded-[6px] border border-[#F5C7C3] bg-[#FFF8F6] space-y-4">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#A32A2A]">
+                Without Tutorial College Manager
               </div>
-            ))}
+              <ul className="space-y-3 text-sm text-[#1C1F23]">
+                {[
+                  "Double-booked teachers discovered only when students arrive",
+                  "Hours spent counting WhatsApp messages to calculate teacher pay",
+                  "Lost paper receipts and disputed unpaid monthly fees",
+                  "One spreadsheet shared with everyone—no role privacy",
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-2.5">
+                    <X className="w-4 h-4 text-[#A32A2A] shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* After */}
+            <div className="p-6 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC] space-y-4">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#1F5C4D]">
+                With Tutorial College Manager
+              </div>
+              <ul className="space-y-3 text-sm text-[#1C1F23]">
+                {[
+                  "Overlapping teacher, class, or 4th-hall slots refused automatically",
+                  "Monthly teacher salaries computed from actual marked sessions",
+                  "Sequential LKR receipt & salary invoice PDFs ready in one click",
+                  "Strict database isolation between colleges, owners, and teachers",
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-2.5">
+                    <Check className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5" strokeWidth={2} aria-hidden="true" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </RevealOnScroll>
       </section>
@@ -267,25 +290,25 @@ export default function MarketingHomePage() {
             </p>
           </div>
 
-          <div className="mt-8 divide-y divide-[#E4E1DA] border-t border-b border-[#E4E1DA]">
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {MARKETING_COPY.features.items.map((feat, idx) => {
               const Icon = featureIcons[idx] || ShieldCheck;
               return (
                 <div
                   key={feat.title}
-                  className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-start"
+                  className="p-5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] hover:bg-[#FFFFFF] hover:border-[#1F5C4D]/50 transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 flex flex-col gap-3"
                 >
-                  <div className="md:col-span-5 flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0 mt-0.5">
-                      <Icon className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-                    </div>
-                    <h3 className="text-sm font-semibold text-[#1C1F23] pt-1">
+                  <div className="w-9 h-9 rounded-[6px] bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#1C1F23]">
                       {feat.title}
                     </h3>
+                    <p className="text-xs sm:text-sm text-[#5F6670] mt-1.5 leading-relaxed">
+                      {feat.example}
+                    </p>
                   </div>
-                  <p className="md:col-span-7 text-sm text-[#5F6670] leading-relaxed pl-11 md:pl-0">
-                    {feat.example}
-                  </p>
                 </div>
               );
             })}

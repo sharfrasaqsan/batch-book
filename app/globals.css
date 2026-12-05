@@ -188,10 +188,22 @@ html.dark [role="dialog"] > div:last-child {
   scrollbar-width: none;
 }
 
-/* Honour prefers-reduced-motion for scroll reveals */
+/* Subtle architectural dot/grid backdrop for marketing hero */
+.bg-editorial-grid {
+  background-image:
+    linear-gradient(to right, rgba(31, 92, 77, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(31, 92, 77, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Honour prefers-reduced-motion for scroll reveals & micro-animations */
 @media (prefers-reduced-motion: reduce) {
   .reveal-section {
     opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .motion-safe-hover {
     transform: none !important;
     transition: none !important;
   }
