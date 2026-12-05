@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { OwnerShell } from "@/components/layout/OwnerShell";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -98,6 +98,7 @@ export default function OwnerSubscriptionPage() {
   const [note, setNote] = useState("");
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [sendingNotice, setSendingNotice] = useState(false);
+  const proofInputRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState<{ text: string; variant: "success" | "danger" } | null>(null);
 
   const load = useCallback(async () => {
@@ -538,24 +539,31 @@ export default function OwnerSubscriptionPage() {
             />
           </Field>
           <Field id="paid-proof" label="Bank Transfer Proof (PDF or Image, optional, max 5 MB)">
-            <label
-              htmlFor="paid-proof"
-              className="flex items-center justify-between gap-2 min-h-[42px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] cursor-pointer text-xs"
-            >
-              <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
-                <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" />
-                <span className="truncate">
-                  {proofFile ? proofFile.name : "Attach slip or receipt (PDF, JPG, PNG)"}
+            <div className="flex items-center justify-between gap-2 min-h-[42px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] text-xs">
+              <button
+                type="button"
+                onClick={() => proofInputRef.current?.click()}
+                className="flex-1 flex items-center justify-between gap-2 text-left min-w-0 cursor-pointer"
+              >
+                <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
+                  <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" />
+                  <span className="truncate">
+                    {proofFile ? proofFile.name : "Attach slip or receipt (PDF, JPG, PNG)"}
+                  </span>
                 </span>
-              </span>
+                <span className="px-2 py-0.5 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] shrink-0">
+                  Browse
+                </span>
+              </button>
               <input
+                ref={proofInputRef}
                 id="paid-proof"
                 type="file"
-                accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
+                accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
                 onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                className="sr-only"
+                className="hidden"
               />
-            </label>
+            </div>
           </Field>
           <Field id="paid-note" label="Note (optional)">
             <Input

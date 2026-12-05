@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Building2, Check, CheckCircle2, Copy, FileUp, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -51,6 +51,7 @@ export function BankSubscribeModal({
   const [note, setNote] = useState("");
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [website, setWebsite] = useState(""); // Honeypot
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [errMsg, setErrMsg] = useState("");
@@ -450,29 +451,33 @@ export function BankSubscribeModal({
                   label="Bank Transaction Proof (PDF or Image, max 5 MB)"
                   required
                 >
-                  <label
-                    htmlFor="sub-proof"
-                    className="flex items-center justify-between gap-3 min-h-[44px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] transition-colors cursor-pointer text-xs"
-                  >
-                    <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
-                      <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.5} />
-                      <span className="truncate">
-                        {proofFile
-                          ? `${proofFile.name} (${(proofFile.size / 1024).toFixed(0)} KB)`
-                          : "Choose bank slip / receipt (PDF, JPG, PNG, WEBP)"}
+                  <div className="flex items-center justify-between gap-3 min-h-[44px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] transition-colors text-xs">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex-1 flex items-center justify-between gap-3 text-left min-w-0 cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
+                        <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.5} />
+                        <span className="truncate">
+                          {proofFile
+                            ? `${proofFile.name} (${(proofFile.size / 1024).toFixed(0)} KB)`
+                            : "Choose bank slip / receipt (PDF, JPG, PNG, WEBP)"}
+                        </span>
                       </span>
-                    </span>
-                    <span className="px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] shrink-0">
-                      Browse
-                    </span>
+                      <span className="px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] shrink-0">
+                        Browse
+                      </span>
+                    </button>
                     <input
+                      ref={fileInputRef}
                       id="sub-proof"
                       type="file"
-                      accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
+                      accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
                       onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                      className="sr-only"
+                      className="hidden"
                     />
-                  </label>
+                  </div>
                 </Field>
 
                 {errMsg && (

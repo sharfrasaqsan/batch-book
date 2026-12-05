@@ -24,12 +24,25 @@ const IHavePaidSchema = z.object({
   note: z.string().trim().max(300).optional().default(""),
 });
 
-function extFromFile(file: File): string {
+function resolveProofMime(file: File): string | null {
+  const t = (file.type || "").toLowerCase();
+  if (ALLOWED_PROOF_TYPES.has(t)) return t;
+  if (t === "image/jpg") return "image/jpeg";
+  if (t === "application/x-pdf") return "application/pdf";
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (ext === "pdf") return "application/pdf";
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  return null;
+}
+
+function extFromFile(file: File, mime: string): string {
   const fromName = (file.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   if (fromName) return fromName;
-  if (file.type === "application/pdf") return "pdf";
-  if (file.type === "image/png") return "png";
-  if (file.type === "image/webp") return "webp";
+  if (mime === "application/pdf") return "pdf";
+  if (mime === "image/png") return "png";
+  if (mime === "image/webp") return "webp";
   return "jpg";
 }
 
@@ -69,8 +82,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let resolvedProofMime: string | null = null;
     if (proofFile) {
-      if (!ALLOWED_PROOF_TYPES.has(proofFile.type)) {
+      resolvedProofMime = resolveProofMime(proofFile);
+      if (!resolvedProofMime) {
         return NextResponse.json(
           { error: "Proof must be a PDF, JPG, PNG, or WEBP file." },
           { status: 400 }
@@ -87,22 +102,22 @@ export async function POST(request: NextRequest) {
     const admin = createAdminSupabaseClient();
 
     let proofPath: string | null = null;
-    if (proofFile) {
+    if (proofFile && resolvedProofMime) {
       const safeSlug =
         (parsed.data.reference || ctx.collegeId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) ||
         "owner-proof";
-      const ext = extFromFile(proofFile);
+      const ext = extFromFile(proofFile, resolvedProofMime);
       const objectPath = `subscription-proofs/${ctx.collegeId}/${Date.now()}-${safeSlug}.${ext}`;
       const buffer = Buffer.from(await proofFile.arrayBuffer());
       const { error: uploadErr } = await admin.storage
         .from("platform-assets")
         .upload(objectPath, buffer, {
-          contentType: proofFile.type,
+          contentType: resolvedProofMime,
           upsert: false,
         });
       if (uploadErr) {
         return NextResponse.json(
-          { error: "Unable to upload bank transfer proof." },
+          { error: uploadErr.message || "Unable to upload bank transfer proof." },
           { status: 500 }
         );
       }

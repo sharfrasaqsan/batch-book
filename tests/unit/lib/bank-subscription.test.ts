@@ -42,7 +42,7 @@ describe("College subscription via bank transfer", () => {
       path.join(ROOT, "components/marketing/BankSubscribeModal.tsx"),
       "utf8"
     );
-    expect(src).toMatch(/accept="\.pdf,application\/pdf,image\/jpeg,image\/png,image\/webp"/);
+    expect(src).toMatch(/accept="\.pdf,\.jpg,\.jpeg,\.png,\.webp,application\/pdf,image\/jpeg,image\/png,image\/webp"/);
     expect(src).toMatch(/formData\.append\("proof"/);
   });
 
