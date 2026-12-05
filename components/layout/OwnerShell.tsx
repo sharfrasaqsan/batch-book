@@ -760,6 +760,22 @@ export function OwnerShell({
               </Link>
             </div>
           )}
+          {subBanner &&
+            subBanner.accessState === "active" &&
+            subBanner.daysLeft !== null &&
+            subBanner.daysLeft <= 7 &&
+            subBanner.paidThrough && (
+              <div className="mb-4 p-3 rounded-[6px] border border-[#F3DCB1] bg-[#FBF1DE] text-[#9A5B00] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span>
+                  <strong>Renewal Due Soon:</strong> Your subscription expires on{" "}
+                  <span className="font-semibold tabular-nums">{subBanner.paidThrough}</span>
+                  {` (${subBanner.daysLeft}d left)`}. Renew early via bank transfer to avoid interruption.
+                </span>
+                <Link href="/owner/more/subscription" className="font-semibold underline shrink-0">
+                  Renew Subscription →
+                </Link>
+              </div>
+            )}
           {subBanner && subBanner.accessState === "trial" && subBanner.trialEndsOn && (
             <div className="mb-4 px-3 py-2 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#5F6670] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span>

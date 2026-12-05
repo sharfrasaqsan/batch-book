@@ -231,40 +231,63 @@ export default function OwnerSubscriptionPage() {
                   )}
                 </div>
                 {sub && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 text-xs">
-                    <div>
-                      <div className="text-[#5F6670]">Billing Cycle</div>
-                      <div className="font-semibold text-[#1C1F23] capitalize mt-0.5">
-                        {sub.billingCycle}
+                  <>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 text-xs">
+                      <div>
+                        <div className="text-[#5F6670]">Billing Cycle</div>
+                        <div className="font-semibold text-[#1C1F23] capitalize mt-0.5">
+                          {sub.billingCycle}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[#5F6670]">Price</div>
+                        <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
+                          {sub.isComplimentary ? "Complimentary" : formatLKR(sub.price)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[#5F6670]">
+                          {sub.paidThrough ? "Expiry / Next Renewal" : "Trial Ends"}
+                        </div>
+                        <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
+                          {sub.isComplimentary
+                            ? "Never expires"
+                            : sub.paidThrough || sub.trialEndsOn || "—"}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[#5F6670]">Days Left</div>
+                        <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
+                          {sub.isComplimentary
+                            ? "Unlimited"
+                            : sub.daysLeft !== null
+                            ? `${sub.daysLeft} day${Math.abs(sub.daysLeft) === 1 ? "" : "s"}`
+                            : "—"}
+                        </div>
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[#5F6670]">Price</div>
-                      <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
-                        {sub.isComplimentary ? "Complimentary" : formatLKR(sub.price)}
+                    {!sub.isComplimentary && (
+                      <div className="mt-4 pt-3 border-t border-[#E4E1DA] text-xs text-[#5F6670] space-y-1">
+                        <div>
+                          <span className="font-semibold text-[#1C1F23]">How renewal works:</span>{" "}
+                          You receive automatic reminders 7, 3, and 1 day before{" "}
+                          <span className="font-medium text-[#1C1F23] tabular-nums">
+                            {sub.paidThrough || sub.trialEndsOn || "your expiry date"}
+                          </span>
+                          . Transfer your plan amount and click{" "}
+                          <span className="font-medium text-[#1C1F23]">I Have Paid</span> with your bank slip.
+                        </div>
+                        <div>
+                          <span className="font-semibold text-[#1C1F23]">
+                            Grace period ({sub.graceDays} days):
+                          </span>{" "}
+                          If your plan expires, you still get {sub.graceDays} extra days of full access
+                          {sub.effectiveEndDate ? ` (until ${sub.effectiveEndDate})` : ""}. After that,
+                          operational pages lock until payment is verified—your college data is never deleted.
+                        </div>
                       </div>
-                    </div>
-                    <div>
-                      <div className="text-[#5F6670]">
-                        {sub.paidThrough ? "Paid Through" : "Trial Ends"}
-                      </div>
-                      <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
-                        {sub.isComplimentary
-                          ? "Never expires"
-                          : sub.paidThrough || sub.trialEndsOn || "—"}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[#5F6670]">Days Left</div>
-                      <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
-                        {sub.isComplimentary
-                          ? "Unlimited"
-                          : sub.daysLeft !== null
-                          ? `${sub.daysLeft} day${Math.abs(sub.daysLeft) === 1 ? "" : "s"}`
-                          : "—"}
-                      </div>
-                    </div>
-                  </div>
+                    )}
+                  </>
                 )}
               </div>
               {capacity && (
