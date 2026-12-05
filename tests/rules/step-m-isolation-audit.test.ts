@@ -64,16 +64,24 @@ function createMockSupabase(opts: {
 }
 
 describe("Step M Complete API Isolation & Security Advisor Audit", () => {
-  it("audits all 78 API routes for auth guard and non-trusting college_id derivation", () => {
+  it("audits all 80 API routes for auth guard and non-trusting college_id derivation", () => {
     const apiRoot = path.join(process.cwd(), "app", "api");
     const routes = walkApiRoutes(apiRoot);
-    assert.equal(routes.length, 78, `Expected 78 API routes, found ${routes.length}`);
+    assert.equal(routes.length, 80, `Expected 80 API routes, found ${routes.length}`);
 
     for (const file of routes) {
       const rel = path.relative(process.cwd(), file).replace(/\\/g, "/");
       const content = fs.readFileSync(file, "utf8");
 
       if (rel === "app/api/health/route.ts") continue;
+      if (rel.startsWith("app/api/public/")) {
+        assert.doesNotMatch(
+          content,
+          /from\(["'](students|fee_records|salary_records|teachers|classes|sessions)["']\)/,
+          `${rel} must never query tenant tables`
+        );
+        continue;
+      }
       if (rel === "app/api/cron/daily/route.ts") {
         assert.match(content, /timingSafeEqual/);
         assert.match(content, /CRON_SECRET/);

@@ -22,6 +22,9 @@ function classifyRoute(rel: string, content: string): {
   if (rel === "app/api/health/route.ts") {
     return { guard: "public (healthcheck)", collegeIdSource: "N/A" };
   }
+  if (rel.startsWith("app/api/public/")) {
+    return { guard: "public (validated / static)", collegeIdSource: "N/A" };
+  }
   if (rel === "app/api/cron/daily/route.ts") {
     return { guard: "CRON_SECRET (timingSafeEqual)", collegeIdSource: "per-college loop (active)" };
   }
@@ -54,10 +57,10 @@ function classifyRoute(rel: string, content: string): {
 }
 
 describe("Step T Go-Live Full API, Crafted-Request & Anon Security Audit", () => {
-  it("lists and verifies required role + college_id derivation for all 78 API routes", () => {
+  it("lists and verifies required role + college_id derivation for all 80 API routes", () => {
     const apiRoot = path.join(process.cwd(), "app", "api");
     const routes = walkApiRoutes(apiRoot);
-    assert.equal(routes.length, 78, `Expected 78 API routes, found ${routes.length}`);
+    assert.equal(routes.length, 80, `Expected 80 API routes, found ${routes.length}`);
 
     const table: Array<{ route: string; guard: string; collegeIdSource: string }> = [];
     for (const file of routes) {
@@ -68,7 +71,7 @@ describe("Step T Go-Live Full API, Crafted-Request & Anon Security Audit", () =>
       table.push({ route: `/${rel.replace(/\/route\.tsx?$/, "")}`, ...info });
     }
 
-    assert.equal(table.length, 78);
+    assert.equal(table.length, 80);
     console.info(`[Step T Audit] Verified ${table.length} API routes:`);
     for (const r of table) {
       console.info(`  ${r.route} | ${r.guard} | ${r.collegeIdSource}`);

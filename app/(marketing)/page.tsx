@@ -6,7 +6,9 @@ import { MARKETING_COPY } from "@/content/marketing";
 import { MARKETING_PLANS } from "@/content/pricing";
 import { ProductPreview } from "@/components/marketing/ProductPreview";
 import { PortalShowcase } from "@/components/marketing/PortalShowcase";
+import { ClashSimulator } from "@/components/marketing/ClashSimulator";
 import { PricingSection } from "@/components/marketing/PricingSection";
+import { DemoRequestForm } from "@/components/marketing/DemoRequestForm";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
 import {
   ShieldCheck,
@@ -21,6 +23,7 @@ import {
   Lock,
   Check,
   X,
+  Download,
 } from "lucide-react";
 
 export const dynamic = "force-static";
@@ -212,6 +215,40 @@ export default function MarketingHomePage() {
             </p>
           </div>
           <PortalShowcase />
+
+          <div className="mt-6">
+            <ClashSimulator />
+          </div>
+
+          {/* Sample PDF Previews */}
+          <div className="mt-6 p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold text-[#1C1F23]">
+                Inspect Sample A4 PDFs
+              </div>
+              <div className="text-xs text-[#5F6670] mt-0.5">
+                Download real PDFs generated with demonstration data.
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { type: "receipt", label: "Sample Fee Receipt" },
+                { type: "invoice", label: "Sample Salary Invoice" },
+                { type: "report", label: "Sample Monthly Report" },
+              ].map((pdf) => (
+                <a
+                  key={pdf.type}
+                  href={`/api/public/sample-pdf?type=${pdf.type}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  {pdf.label}
+                </a>
+              ))}
+            </div>
+          </div>
         </RevealOnScroll>
       </section>
 
@@ -402,34 +439,37 @@ export default function MarketingHomePage() {
         </RevealOnScroll>
       </section>
 
-      {/* 8. Closing Call to Action */}
+      {/* 8. Closing Call to Action & Demo Callback Form */}
       <section className="bg-[#FFFFFF]">
-        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5">
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
               {MARKETING_COPY.cta.heading}
             </h2>
             <p className="text-sm text-[#5F6670] mt-1.5">
               {MARKETING_COPY.cta.subheading}
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            {demoUrl && (
-              <a
-                href={demoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-colors"
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              {demoUrl && (
+                <a
+                  href={demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-colors"
+                >
+                  {MARKETING_COPY.cta.primaryCta}
+                </a>
+              )}
+              <Link
+                href="/login"
+                className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-sm font-medium text-[#1C1F23] hover:border-[#1F5C4D] transition-colors"
               >
-                {MARKETING_COPY.cta.primaryCta}
-              </a>
-            )}
-            <Link
-              href="/login"
-              className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-sm font-medium text-[#1C1F23] hover:border-[#1F5C4D] transition-colors"
-            >
-              {MARKETING_COPY.cta.secondaryCta}
-            </Link>
+                {MARKETING_COPY.cta.secondaryCta}
+              </Link>
+            </div>
+          </div>
+          <div className="lg:col-span-7">
+            <DemoRequestForm />
           </div>
         </RevealOnScroll>
       </section>

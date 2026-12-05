@@ -13,6 +13,7 @@ export interface PricingSectionProps {
 
 export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
+  const [studentCount, setStudentCount] = useState<number>(150);
 
   if (plans.length === 0) {
     return (
@@ -39,8 +40,46 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
     );
   }
 
+  const recommendedPlan =
+    plans.find((p) => p.studentLimit === null || studentCount <= p.studentLimit) ||
+    plans[plans.length - 1];
+
   return (
     <div>
+      {/* Plan & Capacity Estimator */}
+      <div className="mb-6 p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label htmlFor="student-estimator" className="text-xs font-semibold text-[#1C1F23]">
+              How many students do you have?
+            </label>
+            <span className="text-xs font-semibold text-[#1F5C4D] tabular-nums">
+              {studentCount >= 500 ? "500+" : studentCount} students
+            </span>
+          </div>
+          <input
+            id="student-estimator"
+            type="range"
+            min={20}
+            max={500}
+            step={10}
+            value={studentCount}
+            onChange={(e) => setStudentCount(Number(e.target.value))}
+            className="w-full accent-[#1F5C4D] cursor-pointer"
+          />
+        </div>
+        <div className="text-xs sm:text-right shrink-0">
+          <div className="text-[#5F6670]">Recommended plan</div>
+          <div className="font-semibold text-[#1F5C4D] mt-0.5 tabular-nums">
+            {recommendedPlan.name} (
+            {formatLKR(
+              cycle === "yearly" ? recommendedPlan.yearlyPrice : recommendedPlan.monthlyPrice
+            )}
+            /{cycle === "yearly" ? "yr" : "mo"})
+          </div>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div
           role="group"
@@ -81,14 +120,27 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
         {plans.map((plan) => {
           const price = cycle === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
           const yearlySaving = plan.monthlyPrice * 12 - plan.yearlyPrice;
+          const isRecommended = recommendedPlan.id === plan.id;
 
           return (
-            <Card key={plan.id} className="p-5 flex flex-col justify-between gap-5">
+            <Card
+              key={plan.id}
+              className={`p-5 flex flex-col justify-between gap-5 ${
+                isRecommended ? "border-[#1F5C4D] ring-1 ring-[#1F5C4D]" : ""
+              }`}
+            >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-serif text-lg font-semibold text-[#1C1F23]">
-                    {plan.name}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-serif text-lg font-semibold text-[#1C1F23]">
+                      {plan.name}
+                    </h3>
+                    {isRecommended && (
+                      <span className="px-2 py-0.5 rounded-[4px] bg-[#E6F0EC] text-[#1F5C4D] text-[10px] font-semibold uppercase">
+                        Best fit
+                      </span>
+                    )}
+                  </div>
                   <span className="text-xs text-[#5F6670] tabular-nums">
                     {plan.studentLimit !== null
                       ? `Up to ${plan.studentLimit} students`
