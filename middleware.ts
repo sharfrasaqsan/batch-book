@@ -10,6 +10,7 @@ export async function middleware(request: NextRequest) {
   });
 
   const isProtected =
+    pathname.startsWith("/dashboard") ||
     pathname.startsWith("/owner") ||
     pathname.startsWith("/teacher") ||
     pathname.startsWith("/platform") ||
@@ -26,11 +27,16 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  if (pathname === "/login" && user) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
   return response;
 }
 
 export const config = {
   matcher: [
+    "/dashboard",
     "/owner/:path*",
     "/teacher/:path*",
     "/platform/:path*",

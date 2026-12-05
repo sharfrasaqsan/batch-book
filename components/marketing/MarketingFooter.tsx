@@ -1,0 +1,65 @@
+import React from "react";
+import Link from "next/link";
+import type { SiteConfig } from "@/content/site";
+
+export interface MarketingFooterProps {
+  config: SiteConfig;
+  demoUrl: string | null;
+}
+
+export function MarketingFooter({ config, demoUrl }: MarketingFooterProps) {
+  const year = new Date().getFullYear();
+
+  return (
+    <footer className="border-t border-[#E4E1DA] bg-[#FFFFFF] text-xs text-[#5F6670]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="font-serif font-semibold text-sm text-[#1C1F23]">
+            {config.productName}
+          </div>
+          <div className="mt-1">
+            &copy; {year} {config.productName}. Built for tutorial colleges.
+          </div>
+        </div>
+
+        <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+          <Link href="/terms" className="hover:text-[#1C1F23] transition-colors">
+            Terms
+          </Link>
+          <Link href="/privacy" className="hover:text-[#1C1F23] transition-colors">
+            Privacy
+          </Link>
+          <Link href="/login" className="hover:text-[#1C1F23] transition-colors">
+            Log in
+          </Link>
+          {demoUrl && (
+            <a
+              href={demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#1C1F23] transition-colors"
+            >
+              WhatsApp Demo
+            </a>
+          )}
+          {config.contactPhone && (
+            <a
+              href={`tel:${config.contactPhone.replace(/\s+/g, "")}`}
+              className="hover:text-[#1C1F23] transition-colors tabular-nums"
+            >
+              {config.contactPhone}
+            </a>
+          )}
+          {config.contactEmail && (
+            <a
+              href={`mailto:${config.contactEmail}`}
+              className="hover:text-[#1C1F23] transition-colors"
+            >
+              {config.contactEmail}
+            </a>
+          )}
+        </nav>
+      </div>
+    </footer>
+  );
+}

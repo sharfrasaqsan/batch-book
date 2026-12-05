@@ -1,0 +1,144 @@
+"use client";
+
+import React, { useState } from "react";
+import { Card } from "@/components/ui/Card";
+import { Check } from "lucide-react";
+import { formatLKR } from "@/lib/money";
+import type { PricingPlan } from "@/content/pricing";
+
+export interface PricingSectionProps {
+  plans: PricingPlan[];
+  demoUrl: string | null;
+}
+
+export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
+  const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
+
+  if (plans.length === 0) {
+    return (
+      <Card className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 className="font-serif text-xl font-semibold text-[#1C1F23]">
+            Pricing on request
+          </h3>
+          <p className="text-sm text-[#5F6670] mt-1">
+            Plans are tailored to your student count and billing cycle.
+          </p>
+        </div>
+        {demoUrl && (
+          <a
+            href={demoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-colors shrink-0"
+          >
+            Book a demo
+          </a>
+        )}
+      </Card>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div
+          role="group"
+          aria-label="Billing cycle"
+          className="inline-flex p-1 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF]"
+        >
+          <button
+            type="button"
+            onClick={() => setCycle("monthly")}
+            className={`px-3.5 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+              cycle === "monthly"
+                ? "bg-[#1F5C4D] text-[#FFFFFF]"
+                : "text-[#5F6670] hover:text-[#1C1F23]"
+            }`}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            onClick={() => setCycle("yearly")}
+            className={`px-3.5 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+              cycle === "yearly"
+                ? "bg-[#1F5C4D] text-[#FFFFFF]"
+                : "text-[#5F6670] hover:text-[#1C1F23]"
+            }`}
+          >
+            Yearly
+          </button>
+        </div>
+        {cycle === "yearly" && (
+          <span className="text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2.5 py-1 rounded-[6px]">
+            2 months free on yearly billing
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {plans.map((plan) => {
+          const price = cycle === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
+          const yearlySaving = plan.monthlyPrice * 12 - plan.yearlyPrice;
+
+          return (
+            <Card key={plan.id} className="p-5 flex flex-col justify-between gap-5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-serif text-lg font-semibold text-[#1C1F23]">
+                    {plan.name}
+                  </h3>
+                  <span className="text-xs text-[#5F6670] tabular-nums">
+                    {plan.studentLimit !== null
+                      ? `Up to ${plan.studentLimit} students`
+                      : "Unlimited students"}
+                  </span>
+                </div>
+
+                <div className="mt-4">
+                  <div className="text-2xl font-semibold text-[#1C1F23] tabular-nums">
+                    {formatLKR(price)}
+                    <span className="text-xs font-normal text-[#5F6670]">
+                      {" "}
+                      / {cycle === "yearly" ? "year" : "month"}
+                    </span>
+                  </div>
+                  {cycle === "yearly" && yearlySaving > 0 && (
+                    <div className="text-xs text-[#1F5C4D] mt-1 tabular-nums">
+                      Save {formatLKR(yearlySaving)} per year
+                    </div>
+                  )}
+                </div>
+
+                <ul className="mt-5 space-y-2.5 text-xs text-[#5F6670]">
+                  {plan.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <Check
+                        className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {demoUrl && (
+                <a
+                  href={demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors"
+                >
+                  Book a demo
+                </a>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

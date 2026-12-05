@@ -19,7 +19,12 @@ Copy `.env.example` to `.env.local` and fill in:
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL (`Project Settings -> API`) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public anon key (`Project Settings -> API`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-only; never expose to browser) |
-| `NEXT_PUBLIC_SITE_URL` | Base URL for auth reset/invite links (e.g. `http://localhost:3000`) |
+| `NEXT_PUBLIC_SITE_URL` | Base URL for auth reset/invite links and canonical SEO URLs (e.g. `http://localhost:3000`) |
+| `NEXT_PUBLIC_PRODUCT_NAME` | Public product name on the marketing site (default `Tutorial College Manager`) |
+| `NEXT_PUBLIC_CONTACT_WHATSAPP` | WhatsApp number (with country code) for the "Book a demo" `wa.me` button; hidden if unset |
+| `NEXT_PUBLIC_CONTACT_PHONE` | Optional support phone number shown in the marketing footer; hidden if unset |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Optional support email shown in the marketing footer and legal pages; hidden if unset |
+| `NEXT_PUBLIC_SUPABASE_REGION` | Supabase database region displayed on `/privacy` |
 | `NEXT_PUBLIC_DEFAULT_CURRENCY` | Default currency (`LKR`) |
 | `NEXT_PUBLIC_TIMEZONE` | Default college timezone (`Asia/Colombo`) |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Web Push public key (`npx web-push generate-vapid-keys`) |
