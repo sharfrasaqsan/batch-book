@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Menu, X } from "lucide-react";
 
 export interface MarketingHeaderProps {
@@ -9,7 +11,15 @@ export interface MarketingHeaderProps {
   demoUrl: string | null;
 }
 
+const navLinks = [
+  { label: "Features", href: "/features" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Security", href: "/security" },
+  { label: "Demo", href: "/demo" },
+];
+
 export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) {
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -39,34 +49,34 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
 
         {/* Desktop Nav */}
         <nav aria-label="Primary" className="hidden md:flex items-center gap-6 text-sm">
-          <Link
-            href="/#features"
-            className="text-[#5F6670] hover:text-[#1C1F23] transition-colors"
-          >
-            Features
-          </Link>
-          <Link
-            href="/#pricing"
-            className="text-[#5F6670] hover:text-[#1C1F23] transition-colors"
-          >
-            Pricing
-          </Link>
-          <Link
-            href="/#faq"
-            className="text-[#5F6670] hover:text-[#1C1F23] transition-colors"
-          >
-            FAQ
-          </Link>
+          {navLinks.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`transition-colors ${
+                  active
+                    ? "text-[#1F5C4D] font-semibold"
+                    : "text-[#5F6670] hover:text-[#1C1F23]"
+                }`}
+                aria-current={active ? "page" : undefined}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-2.5">
+          <ThemeToggle />
           <Link
             href="/login"
             className="min-h-[40px] px-3 py-2 inline-flex items-center text-sm font-medium text-[#1C1F23] hover:text-[#1F5C4D] transition-colors"
           >
             Log in
           </Link>
-          {demoUrl && (
+          {demoUrl ? (
             <a
               href={demoUrl}
               target="_blank"
@@ -75,24 +85,34 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
             >
               Book a demo
             </a>
+          ) : (
+            <Link
+              href="/demo"
+              className="min-h-[40px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-colors"
+            >
+              Book a demo
+            </Link>
           )}
         </div>
 
-        {/* Mobile Menu Button */}
-        <button
-          type="button"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-marketing-nav"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          className="md:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] text-[#1C1F23]"
-        >
-          {menuOpen ? (
-            <X className="w-5 h-5" strokeWidth={1.5} />
-          ) : (
-            <Menu className="w-5 h-5" strokeWidth={1.5} />
-          )}
-        </button>
+        {/* Mobile Controls */}
+        <div className="flex md:hidden items-center gap-1.5">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-marketing-nav"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] text-[#1C1F23]"
+          >
+            {menuOpen ? (
+              <X className="w-5 h-5" strokeWidth={1.5} />
+            ) : (
+              <Menu className="w-5 h-5" strokeWidth={1.5} />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Dropdown */}
@@ -102,27 +122,19 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
           aria-label="Mobile navigation"
           className="md:hidden border-t border-[#E4E1DA] bg-[#FFFFFF] px-4 py-4 flex flex-col gap-3 text-sm"
         >
-          <Link
-            href="/#features"
-            onClick={() => setMenuOpen(false)}
-            className="py-2 text-[#1C1F23] font-medium"
-          >
-            Features
-          </Link>
-          <Link
-            href="/#pricing"
-            onClick={() => setMenuOpen(false)}
-            className="py-2 text-[#1C1F23] font-medium"
-          >
-            Pricing
-          </Link>
-          <Link
-            href="/#faq"
-            onClick={() => setMenuOpen(false)}
-            className="py-2 text-[#1C1F23] font-medium"
-          >
-            FAQ
-          </Link>
+          {navLinks.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className={`py-2 font-medium ${active ? "text-[#1F5C4D]" : "text-[#1C1F23]"}`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
           <div className="pt-2 border-t border-[#E4E1DA] flex flex-col gap-2">
             <Link
               href="/login"

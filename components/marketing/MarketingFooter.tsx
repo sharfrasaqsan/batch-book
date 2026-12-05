@@ -23,6 +23,18 @@ export function MarketingFooter({ config, demoUrl }: MarketingFooterProps) {
         </div>
 
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+          <Link href="/features" className="hover:text-[#1C1F23] transition-colors">
+            Features
+          </Link>
+          <Link href="/pricing" className="hover:text-[#1C1F23] transition-colors">
+            Pricing
+          </Link>
+          <Link href="/security" className="hover:text-[#1C1F23] transition-colors">
+            Security
+          </Link>
+          <Link href="/demo" className="hover:text-[#1C1F23] transition-colors">
+            Book a demo
+          </Link>
           <Link href="/terms" className="hover:text-[#1C1F23] transition-colors">
             Terms
           </Link>
@@ -39,7 +51,7 @@ export function MarketingFooter({ config, demoUrl }: MarketingFooterProps) {
               rel="noopener noreferrer"
               className="hover:text-[#1C1F23] transition-colors"
             >
-              WhatsApp Demo
+              WhatsApp
             </a>
           )}
           {config.contactPhone && (
