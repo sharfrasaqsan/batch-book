@@ -60,17 +60,6 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
-          <div className="flex items-center gap-1 text-xs border border-[#E4E1DA] rounded-[6px] p-0.5 bg-[#FAF9F6]">
-            <Link href="/" className="px-2 py-1 rounded-[4px] hover:bg-[#FFFFFF] text-[#1C1F23]">
-              EN
-            </Link>
-            <Link href="/si" className="px-2 py-1 rounded-[4px] hover:bg-[#FFFFFF] text-[#5F6670] hover:text-[#1C1F23]">
-              සිංහල
-            </Link>
-            <Link href="/ta" className="px-2 py-1 rounded-[4px] hover:bg-[#FFFFFF] text-[#5F6670] hover:text-[#1C1F23]">
-              தமிழ்
-            </Link>
-          </div>
           <Link
             href="/login"
             className="min-h-[40px] px-3 py-2 inline-flex items-center text-sm font-medium text-[#1C1F23] hover:text-[#1F5C4D] transition-colors"
@@ -134,17 +123,6 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
           >
             FAQ
           </Link>
-          <div className="flex items-center gap-2 py-1 text-xs">
-            <Link href="/" onClick={() => setMenuOpen(false)} className="px-2.5 py-1 rounded-[4px] border border-[#E4E1DA]">
-              EN
-            </Link>
-            <Link href="/si" onClick={() => setMenuOpen(false)} className="px-2.5 py-1 rounded-[4px] border border-[#E4E1DA]">
-              සිංහල
-            </Link>
-            <Link href="/ta" onClick={() => setMenuOpen(false)} className="px-2.5 py-1 rounded-[4px] border border-[#E4E1DA]">
-              தமிழ்
-            </Link>
-          </div>
           <div className="pt-2 border-t border-[#E4E1DA] flex flex-col gap-2">
             <Link
               href="/login"
