@@ -524,7 +524,7 @@ export default function OwnerSubscriptionPage() {
               id="paid-ref"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              placeholder="e.g. BOC-20261205-4412"
+              placeholder="e.g. TMS-YourCollegeName"
             />
           </Field>
           <Field id="paid-note" label="Note (optional)">

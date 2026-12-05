@@ -1,3 +1,12 @@
+export const DEFAULT_BANK_DETAILS = [
+  "Account Name: A. Mohamed Sharfiras",
+  "Bank: People's Bank",
+  "Branch: Kinniya",
+  "Account No.: 094200120075509",
+  "SWIFT Code: PSBKLKLX",
+  "Reference Code: TMS-<Your college name>",
+].join("\n");
+
 export interface PricingPlan {
   id: string;
   name: string;

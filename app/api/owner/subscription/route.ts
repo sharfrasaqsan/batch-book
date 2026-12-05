@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AuthError, requireCollegeRole } from "@/lib/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { DEFAULT_BANK_DETAILS } from "@/content/pricing";
 import {
   checkStudentCapacity,
   computeCollegeAccessState,
@@ -86,7 +87,7 @@ export async function GET() {
         address: settings?.address || "",
         phone: settings?.phone || "",
         email: settings?.email || "",
-        bankDetails: settings?.bank_details || "",
+        bankDetails: settings?.bank_details?.trim() || DEFAULT_BANK_DETAILS,
       },
       plans: (plansRows || []).map((p) => ({
         id: p.id,

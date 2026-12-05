@@ -400,7 +400,7 @@ export function BankSubscribeModal({
                       id="sub-reference"
                       value={reference}
                       onChange={(e) => setReference(e.target.value)}
-                      placeholder="e.g. BOC-884219"
+                      placeholder="e.g. TMS-RoyalCollege"
                       required
                     />
                   </Field>

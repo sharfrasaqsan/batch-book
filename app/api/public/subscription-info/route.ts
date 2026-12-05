@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
+import { DEFAULT_BANK_DETAILS } from "@/content/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function GET() {
         businessName: settings?.business_name || "Tutorial College Manager",
         phone: settings?.phone || "",
         email: settings?.email || "",
-        bankDetails: settings?.bank_details || "",
+        bankDetails: settings?.bank_details?.trim() || DEFAULT_BANK_DETAILS,
       },
       {
         headers: {
@@ -31,7 +32,7 @@ export async function GET() {
         businessName: "Tutorial College Manager",
         phone: "",
         email: "",
-        bankDetails: "",
+        bankDetails: DEFAULT_BANK_DETAILS,
       },
       {
         headers: {
