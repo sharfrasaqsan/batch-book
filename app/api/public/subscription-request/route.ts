@@ -5,6 +5,14 @@ import { MARKETING_PLANS } from "@/content/pricing";
 
 export const dynamic = "force-dynamic";
 
+const MAX_PROOF_BYTES = 5 * 1024 * 1024;
+const ALLOWED_PROOF_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
 const SubscriptionRequestSchema = z.object({
   planId: z.string().trim().min(1, "Please select a plan.").max(60),
   billingCycle: z.enum(["monthly", "yearly"]),
@@ -22,10 +30,45 @@ const SubscriptionRequestSchema = z.object({
   website: z.string().optional().default(""), // Honeypot
 });
 
+function extFromFile(file: File): string {
+  const fromName = (file.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (fromName) return fromName;
+  if (file.type === "application/pdf") return "pdf";
+  if (file.type === "image/png") return "png";
+  if (file.type === "image/webp") return "webp";
+  return "jpg";
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json().catch(() => ({}));
-    const parsed = SubscriptionRequestSchema.safeParse(body);
+    const contentType = request.headers.get("content-type") || "";
+    let rawBody: Record<string, unknown> = {};
+    let proofFile: File | null = null;
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      rawBody = {
+        planId: String(formData.get("planId") ?? ""),
+        billingCycle: String(formData.get("billingCycle") ?? ""),
+        collegeName: String(formData.get("collegeName") ?? ""),
+        ownerName: String(formData.get("ownerName") ?? ""),
+        ownerEmail: String(formData.get("ownerEmail") ?? ""),
+        phone: String(formData.get("phone") ?? ""),
+        reference: String(formData.get("reference") ?? ""),
+        paidOn: String(formData.get("paidOn") ?? ""),
+        amount: formData.get("amount"),
+        note: String(formData.get("note") ?? ""),
+        website: String(formData.get("website") ?? ""),
+      };
+      const maybeFile = formData.get("proof");
+      if (maybeFile instanceof File && maybeFile.size > 0) {
+        proofFile = maybeFile;
+      }
+    } else {
+      rawBody = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    }
+
+    const parsed = SubscriptionRequestSchema.safeParse(rawBody);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Please check your transfer details." },
@@ -41,10 +84,48 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    if (!proofFile) {
+      return NextResponse.json(
+        { error: "Please attach your bank transfer proof (PDF or image)." },
+        { status: 400 }
+      );
+    }
+    if (!ALLOWED_PROOF_TYPES.has(proofFile.type)) {
+      return NextResponse.json(
+        { error: "Proof must be a PDF, JPG, PNG, or WEBP file." },
+        { status: 400 }
+      );
+    }
+    if (proofFile.size > MAX_PROOF_BYTES) {
+      return NextResponse.json(
+        { error: "Proof file must be 5 MB or smaller." },
+        { status: 400 }
+      );
+    }
+
     const matchedPlan = MARKETING_PLANS.find((p) => p.id === parsed.data.planId);
     const planName = matchedPlan ? matchedPlan.name : parsed.data.planId;
 
     const admin = createAdminSupabaseClient();
+    const safeSlug = parsed.data.reference.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "proof";
+    const ext = extFromFile(proofFile);
+    const objectPath = `subscription-proofs/${Date.now()}-${safeSlug}.${ext}`;
+    const buffer = Buffer.from(await proofFile.arrayBuffer());
+
+    const { error: uploadErr } = await admin.storage
+      .from("platform-assets")
+      .upload(objectPath, buffer, {
+        contentType: proofFile.type,
+        upsert: false,
+      });
+
+    if (uploadErr) {
+      return NextResponse.json(
+        { error: "Unable to upload bank transfer proof right now." },
+        { status: 500 }
+      );
+    }
+
     const { error } = await admin.from("audit_log").insert({
       college_id: null,
       who: parsed.data.ownerEmail,
@@ -62,6 +143,9 @@ export async function POST(request: NextRequest) {
         owner_email: parsed.data.ownerEmail,
         phone: parsed.data.phone,
         note: parsed.data.note,
+        proof_path: objectPath,
+        proof_name: proofFile.name,
+        proof_type: proofFile.type,
       },
     });
 
@@ -76,7 +160,7 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         reference: parsed.data.reference,
-        message: `Bank transfer reference ${parsed.data.reference} received for ${planName} (${parsed.data.billingCycle}). We will verify the payment and email your login details to ${parsed.data.ownerEmail}.`,
+        message: `Bank transfer reference ${parsed.data.reference} and proof (${proofFile.name}) received for ${planName} (${parsed.data.billingCycle}). We will verify the payment and email your login details to ${parsed.data.ownerEmail}.`,
       },
       { status: 201 }
     );
@@ -87,4 +171,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

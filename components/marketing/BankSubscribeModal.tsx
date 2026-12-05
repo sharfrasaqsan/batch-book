@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Building2, Check, CheckCircle2, Copy, X } from "lucide-react";
+import { Building2, Check, CheckCircle2, Copy, FileUp, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Field } from "@/components/ui/Field";
@@ -49,6 +49,7 @@ export function BankSubscribeModal({
   const [paidOn, setPaidOn] = useState(todayISO);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [website, setWebsite] = useState(""); // Honeypot
 
   const [submitting, setSubmitting] = useState(false);
@@ -72,6 +73,7 @@ export function BankSubscribeModal({
     }
     setErrMsg("");
     setSuccessMsg("");
+    setProofFile(null);
   }, [open, initialPlanId, initialCycle, plans]);
 
   useEffect(() => {
@@ -146,25 +148,34 @@ export function BankSubscribeModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrMsg("");
+    if (!proofFile) {
+      setErrMsg("Please attach your bank transfer proof (PDF or image).");
+      return;
+    }
+    if (proofFile.size > 5 * 1024 * 1024) {
+      setErrMsg("Proof file must be 5 MB or smaller.");
+      return;
+    }
     setSubmitting(true);
 
     try {
+      const formData = new FormData();
+      formData.append("planId", planId);
+      formData.append("billingCycle", cycle);
+      formData.append("collegeName", collegeName);
+      formData.append("ownerName", ownerName);
+      formData.append("ownerEmail", ownerEmail);
+      formData.append("phone", phone);
+      formData.append("reference", reference);
+      formData.append("paidOn", paidOn);
+      formData.append("amount", amount);
+      formData.append("note", note);
+      formData.append("website", website);
+      formData.append("proof", proofFile);
+
       const res = await fetch("/api/public/subscription-request", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planId,
-          billingCycle: cycle,
-          collegeName,
-          ownerName,
-          ownerEmail,
-          phone,
-          reference,
-          paidOn,
-          amount: Number(amount),
-          note,
-          website,
-        }),
+        body: formData,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -433,6 +444,36 @@ export function BankSubscribeModal({
                     />
                   </Field>
                 </div>
+
+                <Field
+                  id="sub-proof"
+                  label="Bank Transaction Proof (PDF or Image, max 5 MB)"
+                  required
+                >
+                  <label
+                    htmlFor="sub-proof"
+                    className="flex items-center justify-between gap-3 min-h-[44px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] transition-colors cursor-pointer text-xs"
+                  >
+                    <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
+                      <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.5} />
+                      <span className="truncate">
+                        {proofFile
+                          ? `${proofFile.name} (${(proofFile.size / 1024).toFixed(0)} KB)`
+                          : "Choose bank slip / receipt (PDF, JPG, PNG, WEBP)"}
+                      </span>
+                    </span>
+                    <span className="px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] shrink-0">
+                      Browse
+                    </span>
+                    <input
+                      id="sub-proof"
+                      type="file"
+                      accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
+                      onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                      className="sr-only"
+                    />
+                  </label>
+                </Field>
 
                 {errMsg && (
                   <div

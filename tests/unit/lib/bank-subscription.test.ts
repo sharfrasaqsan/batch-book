@@ -25,7 +25,7 @@ describe("College subscription via bank transfer", () => {
     expect(src).toMatch(/BankSubscribeModal/);
   });
 
-  it("public subscription-request API validates fields and logs platform_subscription_request", () => {
+  it("public subscription-request API validates fields, uploads PDF/image proof, and logs platform_subscription_request", () => {
     const src = fs.readFileSync(
       path.join(ROOT, "app/api/public/subscription-request/route.ts"),
       "utf8"
@@ -33,6 +33,17 @@ describe("College subscription via bank transfer", () => {
     expect(src).toMatch(/platform_subscription_request/);
     expect(src).toMatch(/payment_method:\s*"bank"/);
     expect(src).toMatch(/z\.enum\(\["monthly",\s*"yearly"\]\)/);
+    expect(src).toMatch(/ALLOWED_PROOF_TYPES/);
+    expect(src).toMatch(/proof_path/);
+  });
+
+  it("BankSubscribeModal includes PDF/image proof file upload", () => {
+    const src = fs.readFileSync(
+      path.join(ROOT, "components/marketing/BankSubscribeModal.tsx"),
+      "utf8"
+    );
+    expect(src).toMatch(/accept="\.pdf,application\/pdf,image\/jpeg,image\/png,image\/webp"/);
+    expect(src).toMatch(/formData\.append\("proof"/);
   });
 
   it("owner subscription APIs expose active plans and accept plan/amount in i-have-paid", () => {

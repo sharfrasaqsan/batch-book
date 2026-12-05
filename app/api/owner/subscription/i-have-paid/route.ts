@@ -6,6 +6,14 @@ import { notify } from "@/lib/db/notifications";
 
 export const dynamic = "force-dynamic";
 
+const MAX_PROOF_BYTES = 5 * 1024 * 1024;
+const ALLOWED_PROOF_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
 const IHavePaidSchema = z.object({
   planId: z.string().trim().max(80).optional().default(""),
   planName: z.string().trim().max(80).optional().default(""),
@@ -16,11 +24,44 @@ const IHavePaidSchema = z.object({
   note: z.string().trim().max(300).optional().default(""),
 });
 
+function extFromFile(file: File): string {
+  const fromName = (file.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (fromName) return fromName;
+  if (file.type === "application/pdf") return "pdf";
+  if (file.type === "image/png") return "png";
+  if (file.type === "image/webp") return "webp";
+  return "jpg";
+}
+
 export async function POST(request: NextRequest) {
   try {
     const ctx = await requireCollegeRole(["owner"], { allowLockedOrSuspended: true });
-    const body = await request.json().catch(() => ({}));
-    const parsed = IHavePaidSchema.safeParse(body);
+    const contentType = request.headers.get("content-type") || "";
+    let rawBody: Record<string, unknown> = {};
+    let proofFile: File | null = null;
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      const amountVal = formData.get("amount");
+      const cycleVal = formData.get("billingCycle");
+      rawBody = {
+        planId: String(formData.get("planId") ?? ""),
+        planName: String(formData.get("planName") ?? ""),
+        billingCycle: cycleVal === "monthly" || cycleVal === "yearly" ? cycleVal : undefined,
+        amount: amountVal ? Number(amountVal) : undefined,
+        paidOn: String(formData.get("paidOn") ?? ""),
+        reference: String(formData.get("reference") ?? ""),
+        note: String(formData.get("note") ?? ""),
+      };
+      const maybeFile = formData.get("proof");
+      if (maybeFile instanceof File && maybeFile.size > 0) {
+        proofFile = maybeFile;
+      }
+    } else {
+      rawBody = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    }
+
+    const parsed = IHavePaidSchema.safeParse(rawBody);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Invalid request." },
@@ -28,17 +69,57 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (proofFile) {
+      if (!ALLOWED_PROOF_TYPES.has(proofFile.type)) {
+        return NextResponse.json(
+          { error: "Proof must be a PDF, JPG, PNG, or WEBP file." },
+          { status: 400 }
+        );
+      }
+      if (proofFile.size > MAX_PROOF_BYTES) {
+        return NextResponse.json(
+          { error: "Proof file must be 5 MB or smaller." },
+          { status: 400 }
+        );
+      }
+    }
+
     const admin = createAdminSupabaseClient();
-    const { data: superAdmins } = await admin
-      .from("platform_admins")
-      .select("user_id");
+
+    let proofPath: string | null = null;
+    if (proofFile) {
+      const safeSlug =
+        (parsed.data.reference || ctx.collegeId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) ||
+        "owner-proof";
+      const ext = extFromFile(proofFile);
+      const objectPath = `subscription-proofs/${ctx.collegeId}/${Date.now()}-${safeSlug}.${ext}`;
+      const buffer = Buffer.from(await proofFile.arrayBuffer());
+      const { error: uploadErr } = await admin.storage
+        .from("platform-assets")
+        .upload(objectPath, buffer, {
+          contentType: proofFile.type,
+          upsert: false,
+        });
+      if (uploadErr) {
+        return NextResponse.json(
+          { error: "Unable to upload bank transfer proof." },
+          { status: 500 }
+        );
+      }
+      proofPath = objectPath;
+    }
+
+    const { data: superAdmins } = await admin.from("platform_admins").select("user_id");
 
     const refText = parsed.data.reference ? ` (Ref: ${parsed.data.reference})` : "";
     const planText = parsed.data.planName
       ? ` for ${parsed.data.planName}${parsed.data.billingCycle ? ` (${parsed.data.billingCycle})` : ""}`
       : "";
-    const amountText = parsed.data.amount ? ` of LKR ${parsed.data.amount.toLocaleString("en-LK")}` : "";
-    const msg = `${ctx.collegeName} owner (${ctx.email}) reported a bank transfer${amountText}${planText}${refText}. Please verify and record it.`;
+    const amountText = parsed.data.amount
+      ? ` of LKR ${parsed.data.amount.toLocaleString("en-LK")}`
+      : "";
+    const proofText = proofPath ? " [Proof attached]" : "";
+    const msg = `${ctx.collegeName} owner (${ctx.email}) reported a bank transfer${amountText}${planText}${refText}.${proofText} Please verify and record it.`;
 
     await Promise.all(
       (superAdmins || []).map((sa) =>
@@ -66,6 +147,8 @@ export async function POST(request: NextRequest) {
         paid_on: parsed.data.paidOn || null,
         reference: parsed.data.reference,
         note: parsed.data.note,
+        proof_path: proofPath,
+        proof_name: proofFile?.name || null,
       },
     });
 

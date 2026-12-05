@@ -12,7 +12,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { formatLKR } from "@/lib/money";
-import { ArrowLeft, Download, CreditCard, CheckCircle2, Building2, Landmark } from "lucide-react";
+import { ArrowLeft, Download, CreditCard, CheckCircle2, Building2, Landmark, FileUp } from "lucide-react";
 
 interface OwnerSubscription {
   id: string;
@@ -96,6 +96,7 @@ export default function OwnerSubscriptionPage() {
   const [paidOn, setPaidOn] = useState(() => new Date().toISOString().slice(0, 10));
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [sendingNotice, setSendingNotice] = useState(false);
   const [toast, setToast] = useState<{ text: string; variant: "success" | "danger" } | null>(null);
 
@@ -138,25 +139,33 @@ export default function OwnerSubscriptionPage() {
       setTransferAmount(String(sub.price || ""));
     }
     setPaidSheetOpen(true);
+    setProofFile(null);
   }
 
   async function handleIHavePaid(e: React.FormEvent) {
     e.preventDefault();
+    if (proofFile && proofFile.size > 5 * 1024 * 1024) {
+      setToast({ text: "Proof file must be 5 MB or smaller.", variant: "danger" });
+      return;
+    }
     setSendingNotice(true);
     const chosenPlan = plans.find((p) => p.id === selectedPlanId);
     try {
+      const formData = new FormData();
+      if (selectedPlanId) formData.append("planId", selectedPlanId);
+      if (chosenPlan?.name || sub?.planName) {
+        formData.append("planName", chosenPlan?.name || sub?.planName || "");
+      }
+      formData.append("billingCycle", selectedCycle);
+      if (transferAmount) formData.append("amount", transferAmount);
+      if (paidOn) formData.append("paidOn", paidOn);
+      formData.append("reference", reference);
+      formData.append("note", note);
+      if (proofFile) formData.append("proof", proofFile);
+
       const res = await fetch("/api/owner/subscription/i-have-paid", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planId: selectedPlanId || undefined,
-          planName: chosenPlan?.name || sub?.planName || undefined,
-          billingCycle: selectedCycle,
-          amount: transferAmount ? Number(transferAmount) : undefined,
-          paidOn: paidOn || undefined,
-          reference,
-          note,
-        }),
+        body: formData,
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to notify platform admin.");
@@ -164,6 +173,7 @@ export default function OwnerSubscriptionPage() {
       setPaidSheetOpen(false);
       setReference("");
       setNote("");
+      setProofFile(null);
     } catch (err: any) {
       setToast({ text: err?.message || "Failed to notify platform admin.", variant: "danger" });
     } finally {
@@ -526,6 +536,26 @@ export default function OwnerSubscriptionPage() {
               onChange={(e) => setReference(e.target.value)}
               placeholder="e.g. TMS-YourCollegeName"
             />
+          </Field>
+          <Field id="paid-proof" label="Bank Transfer Proof (PDF or Image, optional, max 5 MB)">
+            <label
+              htmlFor="paid-proof"
+              className="flex items-center justify-between gap-2 min-h-[42px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] cursor-pointer text-xs"
+            >
+              <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
+                <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" />
+                <span className="truncate">
+                  {proofFile ? proofFile.name : "Attach slip or receipt (PDF, JPG, PNG)"}
+                </span>
+              </span>
+              <input
+                id="paid-proof"
+                type="file"
+                accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
+                onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                className="sr-only"
+              />
+            </label>
           </Field>
           <Field id="paid-note" label="Note (optional)">
             <Input
