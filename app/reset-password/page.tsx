@@ -17,46 +17,29 @@ export default function ResetPasswordPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [sessionReady, setSessionReady] = useState(false);
 
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
 
     async function initFromUrl() {
-      if (typeof window === "undefined") return;
-      const hash = window.location.hash;
-      const search = new URLSearchParams(window.location.search);
+      try {
+        if (typeof window === "undefined") return;
+        const hash = window.location.hash;
+        const search = new URLSearchParams(window.location.search);
 
-      if (search.get("error") || hash.includes("error=")) {
-        setError(
-          "This password link is invalid or has expired. Please request a new reset or invite email."
-        );
-        return;
-      }
-
-      const code = search.get("code");
-      if (code) {
-        const { error: exchErr } = await supabase.auth.exchangeCodeForSession(code);
-        if (exchErr) {
+        if (search.get("error") || hash.includes("error=")) {
           setError(
-            "This password link is invalid or has expired. Please request a new reset email."
+            "This password link is invalid or has expired. Please request a new reset or invite email."
           );
           return;
         }
-        setSessionReady(true);
-        return;
-      }
 
-      if (hash.includes("access_token=")) {
-        const params = new URLSearchParams(hash.replace(/^#/, ""));
-        const accessToken = params.get("access_token");
-        const refreshToken = params.get("refresh_token");
-        if (accessToken && refreshToken) {
-          const { error: sessErr } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-          if (sessErr) {
+        const code = search.get("code");
+        if (code) {
+          const { error: exchErr } = await supabase.auth.exchangeCodeForSession(code);
+          if (exchErr) {
             setError(
               "This password link is invalid or has expired. Please request a new reset email."
             );
@@ -65,13 +48,40 @@ export default function ResetPasswordPage() {
           setSessionReady(true);
           return;
         }
-      }
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        setSessionReady(true);
+        if (hash.includes("access_token=")) {
+          const params = new URLSearchParams(hash.replace(/^#/, ""));
+          const accessToken = params.get("access_token");
+          const refreshToken = params.get("refresh_token");
+          if (accessToken && refreshToken) {
+            const { error: sessErr } = await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+            });
+            if (sessErr) {
+              setError(
+                "This password link is invalid or has expired. Please request a new reset email."
+              );
+              return;
+            }
+            setSessionReady(true);
+            return;
+          }
+        }
+
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          setSessionReady(true);
+          return;
+        }
+
+        setError(
+          "This page requires a valid password reset or invite link from your email."
+        );
+      } finally {
+        setChecking(false);
       }
     }
 
@@ -134,6 +144,25 @@ export default function ResetPasswordPage() {
             <CheckCircle2 className="w-5 h-5 shrink-0" />
             <span>Password updated. Redirecting to sign in...</span>
           </div>
+        ) : checking ? (
+          <div className="py-6 text-center text-xs text-[#5F6670]">
+            Verifying password reset link...
+          </div>
+        ) : !sessionReady ? (
+          <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm space-y-3">
+            <p>
+              {error ||
+                "This page requires a valid password reset or invite link from your email."}
+            </p>
+            <div>
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center px-4 py-2 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium hover:bg-[#17473B]"
+              >
+                Back to Sign In
+              </Link>
+            </div>
+          </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {error && (
@@ -166,7 +195,7 @@ export default function ResetPasswordPage() {
                 required
               />
             </Field>
-            <Button type="submit" disabled={saving || (!sessionReady && Boolean(error))}>
+            <Button type="submit" disabled={saving}>
               {saving ? "Updating..." : "Update Password"}
             </Button>
           </form>

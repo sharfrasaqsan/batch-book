@@ -10,7 +10,8 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const code = searchParams.get("code");
   const next = searchParams.get("next") || "/reset-password";
-  const safeNext = next.startsWith("/") ? next : "/reset-password";
+  const safeNext =
+    next.startsWith("/") && !next.startsWith("//") ? next : "/reset-password";
 
   const supabase = await createServerSupabaseClient();
 

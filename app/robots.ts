@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
           "/api",
           "/auth",
           "/choose-college",
+          "/design",
           "/reset-password",
           "/login",
         ],

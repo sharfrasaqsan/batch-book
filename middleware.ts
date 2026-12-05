@@ -14,7 +14,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/owner") ||
     pathname.startsWith("/teacher") ||
     pathname.startsWith("/platform") ||
-    pathname.startsWith("/choose-college");
+    pathname.startsWith("/choose-college") ||
+    pathname.startsWith("/design");
 
   const supabase = createMiddlewareSupabaseClient(request, response);
   const {
@@ -41,6 +42,7 @@ export const config = {
     "/teacher/:path*",
     "/platform/:path*",
     "/choose-college",
+    "/design",
     "/login",
   ],
 };
