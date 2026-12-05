@@ -19,6 +19,8 @@ import {
   GraduationCap,
   ChevronDown,
   Lock,
+  Check,
+  X,
 } from "lucide-react";
 
 export const dynamic = "force-static";
@@ -144,34 +146,50 @@ export default function MarketingHomePage() {
         </div>
       </section>
 
-      {/* 2. Problems we solve */}
+      {/* 2. Problems we solve (Before vs After comparison) */}
       <section className="border-b border-[#E4E1DA] bg-[#FFFFFF]">
         <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="max-w-2xl">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
-              Why colleges switch
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+                Why colleges switch
+              </div>
+              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
+                {MARKETING_COPY.problems.heading}
+              </h2>
             </div>
-            <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
-              {MARKETING_COPY.problems.heading}
-            </h2>
+            <div className="flex flex-wrap gap-4 text-xs text-[#5F6670] tabular-nums">
+              <span className="px-2.5 py-1 rounded-[4px] bg-[#FAF9F6] border border-[#E4E1DA]">
+                Grades 1–13 built-in
+              </span>
+              <span className="px-2.5 py-1 rounded-[4px] bg-[#FAF9F6] border border-[#E4E1DA]">
+                3-day marking lock
+              </span>
+              <span className="px-2.5 py-1 rounded-[4px] bg-[#FAF9F6] border border-[#E4E1DA]">
+                LKR PDFs
+              </span>
+            </div>
           </div>
 
           <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
             {MARKETING_COPY.problems.items.map((item, idx) => (
               <div
                 key={item.title}
-                className="p-5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex flex-col justify-between"
+                className="p-5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex flex-col justify-between gap-4"
               >
                 <div>
-                  <span className="text-xs font-mono font-semibold text-[#1F5C4D] tabular-nums">
+                  <span className="inline-block px-2 py-0.5 rounded-[4px] bg-[#E6F0EC] text-[11px] font-mono font-semibold text-[#1F5C4D] tabular-nums">
                     0{idx + 1}
                   </span>
-                  <h3 className="text-base font-semibold text-[#1C1F23] mt-2">
+                  <h3 className="text-base font-semibold text-[#1C1F23] mt-3">
                     {item.title}
                   </h3>
                   <p className="text-sm text-[#5F6670] mt-2 leading-relaxed">
                     {item.detail}
                   </p>
+                </div>
+                <div className="pt-3 border-t border-[#E4E1DA] text-[11px] text-[#1F5C4D] font-medium">
+                  Enforced automatically in Postgres
                 </div>
               </div>
             ))}
@@ -294,6 +312,41 @@ export default function MarketingHomePage() {
                 </p>
               </div>
             ))}
+          </div>
+
+          {/* Role Access Matrix */}
+          <div className="mt-8 rounded-[6px] border border-[#2D806D] bg-[#164439] overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="border-b border-[#2D806D] text-[#D5E6DF]">
+                <tr>
+                  <th className="py-3 px-4 font-semibold">Data Area</th>
+                  <th className="py-3 px-4 font-semibold text-center">College Owner</th>
+                  <th className="py-3 px-4 font-semibold text-center">Teacher</th>
+                  <th className="py-3 px-4 font-semibold text-center">Platform Operator</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#2D806D]/60 text-[#E6F0EC]">
+                {[
+                  { area: "Own Timetable & Session Marking", owner: true, teacher: true, operator: false },
+                  { area: "Own College Student & Fee Records", owner: true, teacher: false, operator: false },
+                  { area: "Own Salary Invoices", owner: true, teacher: true, operator: false },
+                  { area: "Other Colleges' Data", owner: false, teacher: false, operator: false },
+                ].map((row) => (
+                  <tr key={row.area}>
+                    <td className="py-2.5 px-4 font-medium text-[#FFFFFF]">{row.area}</td>
+                    {[row.owner, row.teacher, row.operator].map((allowed, i) => (
+                      <td key={i} className="py-2.5 px-4 text-center">
+                        {allowed ? (
+                          <Check className="w-4 h-4 text-[#6EE7B7] inline" strokeWidth={2} aria-label="Allowed" />
+                        ) : (
+                          <X className="w-4 h-4 text-[#9CA3AF] inline" strokeWidth={1.5} aria-label="Blocked" />
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </RevealOnScroll>
       </section>
