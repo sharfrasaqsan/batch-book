@@ -425,7 +425,7 @@ export default function OwnerHomePage() {
               </Card>
 
               {/* Quick Financial Summary Card */}
-              <Card className="p-4 bg-gradient-to-r from-[#FFFFFF] to-[#FAF9F6]">
+              <Card className="p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h3 className="text-sm font-semibold text-[#1C1F23] flex items-center gap-1.5">
