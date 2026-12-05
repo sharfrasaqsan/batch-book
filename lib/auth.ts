@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "./supabase/server.ts";
 import type { AuthUser, UserRole } from "../types/index.ts";
+import type { AccessState } from "./subscriptions.ts";
 
 export const ACTIVE_COLLEGE_COOKIE_NAME = "tcm_college";
 export const ACTIVE_COLLEGE_COOKIE_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
@@ -30,6 +31,7 @@ export interface CollegeAuthContext {
   teacherId: string | null;
   collegeName: string;
   collegeLogoPath: string | null;
+  accessState?: AccessState;
 }
 
 /**
@@ -97,6 +99,7 @@ export async function requireCollegeRole(
   options?: {
     collegeIdCookie?: string;
     supabase?: SupabaseClient;
+    allowLockedOrSuspended?: boolean;
   }
 ): Promise<CollegeAuthContext> {
   const supabase = options?.supabase ?? (await createServerSupabaseClient());
@@ -146,8 +149,26 @@ export async function requireCollegeRole(
     throw new AuthError(403, "College not found or inaccessible.");
   }
 
-  if (college.status !== "active") {
-    throw new AuthError(403, "This college is currently suspended.");
+  let accessState: AccessState | undefined;
+  if (typeof (supabase as any).rpc === "function") {
+    const { data: state } = await (supabase as any).rpc("college_access_state", {
+      p_college_id: activeCollegeId,
+    });
+    if (typeof state === "string") {
+      accessState = state as AccessState;
+    }
+  }
+
+  if (!options?.allowLockedOrSuspended) {
+    if (college.status !== "active" || accessState === "suspended") {
+      throw new AuthError(403, "This college is currently suspended.");
+    }
+    if (accessState === "locked") {
+      throw new AuthError(
+        403,
+        "Your college subscription has expired and is currently locked. Please renew from More → Subscription."
+      );
+    }
   }
 
   // Resolve teacherId if the user has a teacher record in this college
@@ -172,6 +193,7 @@ export async function requireCollegeRole(
     teacherId,
     collegeName: college.name,
     collegeLogoPath: college.logo_path ?? null,
+    accessState,
   };
 }
 

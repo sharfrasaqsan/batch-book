@@ -66,6 +66,10 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
   const [timezone, setTimezone] = useState("Asia/Colombo");
   const [ownerFullName, setOwnerFullName] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
+  const [plans, setPlans] = useState<Array<{ id: string; name: string; priceMonthly: number; priceYearly: number; active: boolean }>>([]);
+  const [planId, setPlanId] = useState("");
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
+  const [startMode, setStartMode] = useState<"trial" | "complimentary">("trial");
 
   const loadColleges = useCallback(async (q = "") => {
     setLoading(true);
@@ -88,6 +92,14 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
 
   useEffect(() => {
     loadColleges();
+    fetch("/api/platform/plans")
+      .then((r) => (r.ok ? r.json() : { plans: [] }))
+      .then((d) => {
+        const activePlans = (d.plans || []).filter((p: any) => p.active);
+        setPlans(activePlans);
+        if (activePlans.length > 0) setPlanId(activePlans[0].id);
+      })
+      .catch(() => {});
   }, [loadColleges]);
 
   function handleNameChange(val: string) {
@@ -107,7 +119,16 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
       const res = await fetch("/api/platform/colleges", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slug, timezone, ownerFullName, ownerEmail }),
+        body: JSON.stringify({
+          name,
+          slug,
+          timezone,
+          ownerFullName,
+          ownerEmail,
+          ...(planId ? { planId } : {}),
+          billingCycle,
+          startMode,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to create college.");
@@ -353,6 +374,46 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
               required
             />
           </Field>
+          {plans.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field id="college-plan" label="Plan">
+                <select
+                  id="college-plan"
+                  value={planId}
+                  onChange={(e) => setPlanId(e.target.value)}
+                  className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+                >
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="college-cycle" label="Billing Cycle">
+                <select
+                  id="college-cycle"
+                  value={billingCycle}
+                  onChange={(e) => setBillingCycle(e.target.value as "monthly" | "yearly")}
+                  className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+                >
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </Field>
+              <Field id="college-start" label="Initial Access">
+                <select
+                  id="college-start"
+                  value={startMode}
+                  onChange={(e) => setStartMode(e.target.value as "trial" | "complimentary")}
+                  className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+                >
+                  <option value="trial">Free Trial</option>
+                  <option value="complimentary">Complimentary</option>
+                </select>
+              </Field>
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="quiet" onClick={() => setCreateOpen(false)}>
               Cancel

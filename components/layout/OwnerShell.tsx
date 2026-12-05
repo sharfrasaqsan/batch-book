@@ -71,6 +71,13 @@ let cachedOwnerShellData: {
   selectedYear: string;
   collegeName: string;
   collegeLogo: string | null;
+  subBanner?: {
+    accessState: string;
+    trialEndsOn: string | null;
+    paidThrough: string | null;
+    effectiveEndDate: string | null;
+    daysLeft: number | null;
+  } | null;
   fetchedAt: number;
 } | null = null;
 
@@ -123,6 +130,7 @@ export function OwnerShell({
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(() => cachedOwnerMsgCount);
   const [collegeName, setCollegeName] = useState(() => cachedOwnerShellData?.collegeName || "");
   const [collegeLogo, setCollegeLogo] = useState<string | null>(() => cachedOwnerShellData?.collegeLogo || null);
+  const [subBanner, setSubBanner] = useState(() => cachedOwnerShellData?.subBanner ?? null);
   const [signingOut, setSigningOut] = useState(false);
   const [isTeacher, setIsTeacher] = useState<boolean>(() => cachedOwnerIsTeacher === true);
 
@@ -178,16 +186,32 @@ export function OwnerShell({
       }
 
       try {
-        const [yearsRes, collegeRes, meRes] = await Promise.all([
+        const [yearsRes, collegeRes, meRes, subRes] = await Promise.all([
           fetch("/api/owner/years"),
           fetch("/api/owner/settings/college"),
           fetch("/api/auth/me"),
+          fetch("/api/owner/subscription"),
         ]);
 
         let loadedYears: AcademicYear[] = cachedOwnerShellData?.years || [];
         let loadedSelectedYear: string = cachedOwnerShellData?.selectedYear || "";
         let loadedCollegeName = cachedOwnerShellData?.collegeName || "";
         let loadedCollegeLogo = cachedOwnerShellData?.collegeLogo || null;
+        let loadedSubBanner = cachedOwnerShellData?.subBanner ?? null;
+
+        if (subRes.ok) {
+          const subData = await subRes.json();
+          if (subData.subscription) {
+            loadedSubBanner = {
+              accessState: subData.subscription.accessState,
+              trialEndsOn: subData.subscription.trialEndsOn,
+              paidThrough: subData.subscription.paidThrough,
+              effectiveEndDate: subData.subscription.effectiveEndDate,
+              daysLeft: subData.subscription.daysLeft,
+            };
+            setSubBanner(loadedSubBanner);
+          }
+        }
 
         if (yearsRes.ok) {
           const data = await yearsRes.json();
@@ -232,6 +256,7 @@ export function OwnerShell({
           selectedYear: loadedSelectedYear,
           collegeName: loadedCollegeName,
           collegeLogo: loadedCollegeLogo,
+          subBanner: loadedSubBanner,
           fetchedAt: now,
         };
       } catch (err) {
@@ -723,6 +748,43 @@ export function OwnerShell({
 
         {/* Content Body: Responsive width container */}
         <main className={`flex-1 w-full mx-auto p-4 md:p-6 lg:p-8 pb-24 md:pb-10 ${maxWClass}`}>
+          {subBanner && subBanner.accessState === "grace" && (
+            <div className="mb-4 p-3 rounded-[6px] border border-[#F3DCB1] bg-[#FBF1DE] text-[#9A5B00] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>
+                <strong>Grace Period:</strong> Your subscription expired and access will lock after{" "}
+                <span className="font-semibold tabular-nums">{subBanner.effectiveEndDate}</span>
+                {subBanner.daysLeft !== null ? ` (${subBanner.daysLeft}d left)` : ""}.
+              </span>
+              <Link href="/owner/more/subscription" className="font-semibold underline shrink-0">
+                Renew Subscription →
+              </Link>
+            </div>
+          )}
+          {subBanner && subBanner.accessState === "trial" && subBanner.trialEndsOn && (
+            <div className="mb-4 px-3 py-2 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#5F6670] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>
+                Free Trial ends on{" "}
+                <strong className="text-[#1C1F23] tabular-nums">{subBanner.trialEndsOn}</strong>
+                {subBanner.daysLeft !== null ? ` (${subBanner.daysLeft}d left)` : ""}.
+              </span>
+              <Link href="/owner/more/subscription" className="font-medium text-[#1F5C4D] hover:underline shrink-0">
+                View Plan & Payment Details →
+              </Link>
+            </div>
+          )}
+          {subBanner && (subBanner.accessState === "locked" || subBanner.accessState === "suspended") && (
+            <div className="mb-4 p-3 rounded-[6px] border border-[#F5C7C3] bg-[#FBE9E7] text-[#A32A2A] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>
+                <strong>
+                  {subBanner.accessState === "suspended" ? "College Suspended:" : "Subscription Locked:"}
+                </strong>{" "}
+                Operational data is disabled until your subscription is renewed.
+              </span>
+              <Link href="/owner/more/subscription" className="font-semibold underline shrink-0">
+                Go to Subscription →
+              </Link>
+            </div>
+          )}
           {children}
         </main>
       </div>

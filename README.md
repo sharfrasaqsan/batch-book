@@ -80,3 +80,42 @@ npm run build
 ## Backups & Operations
 - **Database Backups**: Enable automated daily backups (and Point-in-Time Recovery for production) in **Supabase Dashboard → Database → Backups**, or run `npx supabase db dump -f backup.sql` before major releases.
 - **Daily Cron**: `vercel.json` invokes `/api/cron/daily` with `Authorization: Bearer $CRON_SECRET`. Each active college runs in its own timezone and error boundary.
+
+---
+
+## Production Runbook
+
+### 1. Deploy
+1. Verify all checks pass locally: `npm run lint`, `npx tsc --noEmit`, `npm run test:rules`, `npm test`, `npm run build`.
+2. Apply any new SQL files in `supabase/migrations/` to the **production** Supabase project (`npx supabase db push` or Supabase SQL Editor in filename order). Never run `supabase db reset` or destructive SQL on production.
+3. Push to `main` (`git push origin main`). Vercel automatically builds and deploys to production.
+4. Verify `GET https://<your-domain>/api/health` returns `200 OK` (`status: "ok"`).
+
+### 2. Roll Back
+- **Application code:** In **Vercel Dashboard → Deployments**, select the previous healthy production deployment, open `...` → **Promote to Production** (or **Redeploy**).
+- **Database:** Never run destructive `DROP` / `TRUNCATE` / `reset` commands on production. Forward-fix any schema issue with a new additive migration.
+
+### 3. When Daily Cron Fails
+1. Check `/platform` (Super Admin → **Colleges** → Daily Cron banner) and **Vercel Dashboard → Logs** filtered by `/api/cron/daily`.
+2. Verify `CRON_SECRET` is set in Vercel Production environment variables and matches the `Authorization: Bearer <secret>` header.
+3. Each college runs inside its own `try/catch`; a single college failure does not stop other colleges. Re-trigger manually if needed:
+   ```bash
+   curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/daily
+   ```
+
+### 4. Restoring a Backup
+1. In **Supabase Dashboard → Database → Backups**, select the target daily backup or Point-in-Time Recovery timestamp.
+2. Restore to a **new** staging project first to verify data integrity, or follow Supabase's guided restore flow during a scheduled maintenance window. Never run `db reset` on the live production database.
+
+### 5. Adding a Super Admin
+- **Via UI:** Sign in as an existing Super Admin, go to `/platform/admins`, enter the user's name and email, and click **Add Super Admin**.
+- **First-time CLI bootstrap:** Set `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, and `SUPER_ADMIN_NAME` in `.env.local` pointing to the target Supabase project, then run:
+  ```bash
+  node --experimental-strip-types scripts/create-super-admin.ts
+  ```
+  Sign in immediately and change the initial password via `/reset-password`.
+
+### 6. Locking and Unlocking a College
+- **Automatic subscription lock:** `college_access_state(college_id)` automatically returns `locked` when `today > paid_through + grace_days` (or `trial_ends_on + grace_days`). Both `requireCollegeRole` and RLS (`is_member`) block all tenant data routes while keeping **Owner → More → Subscription** accessible.
+- **Unlock after payment:** In `/platform/colleges/<id>`, click **Record Payment** (or **Adjust Dates** / **Mark Complimentary**) — access restores immediately.
+- **Emergency Suspend / Reactivate:** In `/platform/colleges/<id>`, click **Suspend College** (blocks all owners and teachers immediately) or **Reactivate College**.

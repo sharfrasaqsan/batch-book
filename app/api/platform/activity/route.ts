@@ -50,8 +50,8 @@ export async function GET() {
 
       return {
         id: l.id,
-        collegeId: l.college_id,
-        collegeName: collegeMap.get(l.college_id) || l.college_id,
+        collegeId: l.college_id || "",
+        collegeName: l.college_id ? collegeMap.get(l.college_id) || l.college_id : "Platform",
         who: l.who,
         whoLabel,
         action: l.action,

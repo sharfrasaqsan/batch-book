@@ -1,0 +1,142 @@
+import { NextResponse } from "next/server";
+import { AuthError, requireSuperAdmin } from "@/lib/auth";
+import { createAdminSupabaseClient } from "@/lib/supabase/server";
+import { computeCollegeAccessState, getTodayInTimezone } from "@/lib/subscriptions";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    await requireSuperAdmin();
+    const admin = createAdminSupabaseClient();
+    const now = new Date();
+    const todayPlatform = getTodayInTimezone("Asia/Colombo", now);
+    const monthStart = `${todayPlatform.slice(0, 7)}-01`;
+
+    const [
+      { data: colleges, error: colErr },
+      { data: subs, error: subErr },
+      { data: plans },
+      { data: settingsRow },
+      { data: monthPayments },
+    ] = await Promise.all([
+      admin
+        .from("colleges")
+        .select("id, name, slug, timezone, status, created_at")
+        .order("created_at", { ascending: false }),
+      admin
+        .from("subscriptions")
+        .select(
+          "id, college_id, plan_id, billing_cycle, price, status, is_complimentary, trial_ends_on, anchor_date, current_period_start, paid_through, cancelled_at"
+        ),
+      admin.from("plans").select("id, name, price_monthly, price_yearly, max_students"),
+      admin.from("platform_settings").select("grace_days").eq("id", 1).maybeSingle(),
+      admin
+        .from("subscription_payments")
+        .select("amount")
+        .gte("paid_on", monthStart),
+    ]);
+
+    if (colErr || subErr) {
+      return NextResponse.json(
+        { error: colErr?.message || subErr?.message || "Failed to load subscriptions." },
+        { status: 500 }
+      );
+    }
+
+    const graceDays = typeof settingsRow?.grace_days === "number" ? settingsRow.grace_days : 7;
+    const planMap = new Map<string, { id: string; name: string; maxStudents: number | null }>();
+    for (const p of plans || []) {
+      planMap.set(p.id, { id: p.id, name: p.name, maxStudents: p.max_students });
+    }
+
+    const subByCollege = new Map<string, any>();
+    for (const s of subs || []) {
+      subByCollege.set(s.college_id, s);
+    }
+
+    let mrr = 0;
+    let expiringIn7Days = 0;
+    let graceOrLockedCount = 0;
+
+    const rows = (colleges || []).map((c) => {
+      const sub = subByCollege.get(c.id);
+      const plan = sub ? planMap.get(sub.plan_id) : undefined;
+      const access = computeCollegeAccessState({
+        collegeStatus: c.status as "active" | "suspended",
+        timezone: c.timezone || "Asia/Colombo",
+        isComplimentary: Boolean(sub?.is_complimentary),
+        trialEndsOn: sub?.trial_ends_on ?? null,
+        paidThrough: sub?.paid_through ?? null,
+        graceDays,
+        now,
+      });
+
+      const price = sub ? Number(sub.price) : 0;
+      const cycle = (sub?.billing_cycle || "monthly") as "monthly" | "yearly";
+
+      if (
+        sub &&
+        !sub.is_complimentary &&
+        sub.status !== "cancelled" &&
+        (access.state === "active" || access.state === "grace")
+      ) {
+        mrr += cycle === "yearly" ? price / 12 : price;
+      }
+
+      if (
+        (access.state === "trial" || access.state === "active") &&
+        access.daysLeft !== null &&
+        access.daysLeft >= 0 &&
+        access.daysLeft <= 7
+      ) {
+        expiringIn7Days += 1;
+      }
+
+      if (access.state === "grace" || access.state === "locked") {
+        graceOrLockedCount += 1;
+      }
+
+      return {
+        collegeId: c.id,
+        collegeName: c.name,
+        slug: c.slug,
+        timezone: c.timezone,
+        collegeStatus: c.status,
+        subscriptionId: sub?.id ?? null,
+        planId: sub?.plan_id ?? null,
+        planName: plan?.name || "Unassigned",
+        maxStudents: plan?.maxStudents ?? null,
+        billingCycle: cycle,
+        price,
+        subscriptionStatus: sub?.status ?? "trial",
+        isComplimentary: Boolean(sub?.is_complimentary),
+        trialEndsOn: sub?.trial_ends_on ?? null,
+        paidThrough: sub?.paid_through ?? null,
+        accessState: access.state,
+        effectiveEndDate: access.effectiveEndDate,
+        daysLeft: access.daysLeft,
+      };
+    });
+
+    const collectedThisMonth = (monthPayments || []).reduce(
+      (sum, p) => sum + Number(p.amount || 0),
+      0
+    );
+
+    return NextResponse.json({
+      metrics: {
+        mrr: Math.round(mrr * 100) / 100,
+        collectedThisMonth: Math.round(collectedThisMonth * 100) / 100,
+        expiringIn7Days,
+        graceOrLockedCount,
+      },
+      subscriptions: rows,
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load subscriptions." }, { status: 500 });
+  }
+}

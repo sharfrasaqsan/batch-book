@@ -27,6 +27,7 @@ import {
   MessageSquare,
   CheckCircle2,
   Edit2,
+  CreditCard,
 } from "lucide-react";
 
 const adminSections = [
@@ -64,6 +65,13 @@ const adminSections = [
     href: "/owner/more/college",
     icon: Building2,
     category: "Institution",
+  },
+  {
+    title: "Subscription & Billing",
+    subtitle: "Plan, renewal dates, bank details & payment receipts",
+    href: "/owner/more/subscription",
+    icon: CreditCard,
+    category: "Billing",
   },
   {
     title: "Grades & Subjects",

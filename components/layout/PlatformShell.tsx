@@ -9,6 +9,9 @@ import {
   Building2,
   ShieldCheck,
   Activity,
+  CreditCard,
+  Layers,
+  Settings,
   LogOut,
   Loader2,
   KeyRound,
@@ -22,6 +25,9 @@ export interface PlatformShellProps {
 
 const navItems = [
   { label: "Colleges", href: "/platform", icon: Building2, exact: true },
+  { label: "Subscriptions", href: "/platform/subscriptions", icon: CreditCard },
+  { label: "Plans", href: "/platform/plans", icon: Layers },
+  { label: "Settings", href: "/platform/settings", icon: Settings },
   { label: "Admins", href: "/platform/admins", icon: ShieldCheck },
   { label: "Activity", href: "/platform/activity", icon: Activity },
 ];
@@ -152,7 +158,7 @@ export function PlatformShell({
       </div>
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFFFFF] border-t border-[#E4E1DA] flex justify-around py-1.5">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFFFFF] border-t border-[#E4E1DA] flex justify-around py-1.5 overflow-x-auto no-scrollbar">
         {navItems.map((item) => {
           const active = item.exact
             ? pathname === item.href || pathname.startsWith("/platform/colleges")
@@ -162,7 +168,7 @@ export function PlatformShell({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 px-3 py-1 text-[11px] font-medium ${
+              className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium shrink-0 ${
                 active ? "text-[#1F5C4D]" : "text-[#5F6670]"
               }`}
             >

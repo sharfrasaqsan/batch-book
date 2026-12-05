@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
+import { CollegeSubscriptionPanel } from "@/components/platform/CollegeSubscriptionPanel";
 import {
   ArrowLeft,
   Mail,
@@ -303,6 +304,11 @@ export default function PlatformCollegeDetailPage() {
                 )}
               </Button>
             }
+          />
+
+          <CollegeSubscriptionPanel
+            collegeId={collegeId}
+            onNotify={(text, variant) => setToast({ text, variant })}
           />
 
           <Card className="p-5">

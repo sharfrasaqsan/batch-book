@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { addDays, getTodayInTimezone } from "./subscriptions.ts";
 
 export const CreateCollegeSchema = z.object({
   name: z.string().trim().min(2, "College name is required."),
@@ -11,9 +12,13 @@ export const CreateCollegeSchema = z.object({
   timezone: z.string().trim().min(1).default("Asia/Colombo"),
   ownerFullName: z.string().trim().min(2, "Owner full name is required."),
   ownerEmail: z.string().trim().email("Valid owner email is required."),
+  planId: z.string().uuid().optional(),
+  billingCycle: z.enum(["monthly", "yearly"]).default("monthly"),
+  startMode: z.enum(["trial", "complimentary"]).default("trial"),
+  customPrice: z.number().nonnegative().optional(),
 });
 
-export type CreateCollegeInput = z.infer<typeof CreateCollegeSchema>;
+export type CreateCollegeInput = z.input<typeof CreateCollegeSchema>;
 
 /**
  * Finds an existing Supabase Auth user by email or creates a new one,
@@ -126,6 +131,49 @@ export async function createCollegeWithOwner(
     });
     if (memErr) {
       throw new Error(`Failed to create owner membership: ${memErr.message}`);
+    }
+
+    // 5. Provision subscription (if plans table exists in environment)
+    const { data: planRows } = await adminClient
+      .from("plans")
+      .select("id, price_monthly, price_yearly, active")
+      .eq("active", true);
+
+    const chosenPlan =
+      (parsed.planId
+        ? (planRows || []).find((p: any) => p.id === parsed.planId)
+        : undefined) || (planRows || [])[0];
+
+    if (chosenPlan) {
+      const { data: settingsRow } = await adminClient
+        .from("platform_settings")
+        .select("trial_days")
+        .eq("id", 1)
+        .maybeSingle();
+
+      const trialDays = typeof settingsRow?.trial_days === "number" ? settingsRow.trial_days : 14;
+      const isComp = parsed.startMode === "complimentary";
+      const today = getTodayInTimezone(parsed.timezone);
+      const trialEndsOn = isComp ? null : addDays(today, Math.max(0, trialDays));
+      const defaultPrice =
+        parsed.billingCycle === "yearly"
+          ? Number(chosenPlan.price_yearly)
+          : Number(chosenPlan.price_monthly);
+      const price = parsed.customPrice !== undefined ? parsed.customPrice : defaultPrice;
+
+      const { error: subErr } = await adminClient.from("subscriptions").insert({
+        college_id: college.id,
+        plan_id: chosenPlan.id,
+        billing_cycle: parsed.billingCycle,
+        price,
+        status: isComp ? "active" : "trial",
+        is_complimentary: isComp,
+        trial_ends_on: trialEndsOn,
+      });
+
+      if (subErr) {
+        throw new Error(`Failed to create college subscription: ${subErr.message}`);
+      }
     }
 
     // 5. Audit log

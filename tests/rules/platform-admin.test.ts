@@ -14,6 +14,9 @@ interface Store {
   platform_admins: any[];
   teachers: any[];
   audit_log: any[];
+  plans?: any[];
+  platform_settings?: any[];
+  subscriptions?: any[];
   authUsers: Array<{ id: string; email: string; user_metadata?: any }>;
   failRpc?: boolean;
 }
@@ -93,7 +96,7 @@ function createInMemoryAdmin(store: Store): any {
       };
 
       async function exec() {
-        const arr = (store as any)[table] as any[];
+        const arr = ((store as any)[table] || []) as any[];
         if (op === "insert") {
           const row = { id: `${table}-${arr.length + 1}`, created_at: new Date().toISOString(), ...payload };
           arr.push(row);

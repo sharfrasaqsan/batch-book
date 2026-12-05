@@ -5,6 +5,7 @@ import { CreateStudentSchema } from "@/lib/students";
 import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { logDbQuery } from "@/lib/db";
+import { checkStudentCapacity } from "@/lib/subscriptions";
 
 const PAGE_SIZE = 50;
 
@@ -180,6 +181,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const capacity = await checkStudentCapacity(supabase, ctx.collegeId);
+    if (capacity.atOrOverLimit) {
+      return NextResponse.json(
+        {
+          error: `Student limit reached (${capacity.currentCount}/${capacity.maxStudents}) for your current subscription plan. Please upgrade your plan in More → Subscription.`,
+        },
+        { status: 403 }
+      );
+    }
+
     const d = parsed.data;
     const admStatusRaw = d.admissionFee?.status ?? "unpaid";
     const admissionStatus =
@@ -242,9 +253,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: syErr.message }, { status: 400 });
     }
 
+    const newCount = capacity.currentCount + 1;
+    const capacityWarning =
+      capacity.maxStudents && newCount / capacity.maxStudents >= 0.9
+        ? `Approaching plan student limit: ${newCount}/${capacity.maxStudents} students (${Math.round(
+            (newCount / capacity.maxStudents) * 100
+          )}%).`
+        : null;
+
     return NextResponse.json(
       {
         success: true,
+        capacityWarning,
         student: {
           id: student.id,
           name: student.full_name,

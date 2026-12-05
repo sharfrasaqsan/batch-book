@@ -1,0 +1,105 @@
+import { NextResponse } from "next/server";
+import { AuthError, requireCollegeRole } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  checkStudentCapacity,
+  computeCollegeAccessState,
+  type BillingCycle,
+} from "@/lib/subscriptions";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    const ctx = await requireCollegeRole(["owner"], { allowLockedOrSuspended: true });
+    const supabase = await createServerSupabaseClient();
+
+    const [{ data: college }, { data: sub }, { data: payments }, { data: settings }, capacity] =
+      await Promise.all([
+        supabase
+          .from("colleges")
+          .select("id, name, timezone, status")
+          .eq("id", ctx.collegeId)
+          .maybeSingle(),
+        supabase
+          .from("subscriptions")
+          .select(
+            "id, plan_id, billing_cycle, price, status, is_complimentary, trial_ends_on, anchor_date, current_period_start, paid_through, cancelled_at, plans(name, max_students)"
+          )
+          .eq("college_id", ctx.collegeId)
+          .maybeSingle(),
+        supabase
+          .from("subscription_payments")
+          .select(
+            "id, amount, method, reference, paid_on, periods_covered, period_from, period_to, receipt_no, is_reversal, note, created_at"
+          )
+          .eq("college_id", ctx.collegeId)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("platform_settings")
+          .select("business_name, address, phone, email, bank_details, grace_days")
+          .eq("id", 1)
+          .maybeSingle(),
+        checkStudentCapacity(supabase, ctx.collegeId),
+      ]);
+
+    const graceDays = typeof settings?.grace_days === "number" ? settings.grace_days : 7;
+    const access = computeCollegeAccessState({
+      collegeStatus: (college?.status as "active" | "suspended") || "active",
+      timezone: college?.timezone || "Asia/Colombo",
+      isComplimentary: Boolean(sub?.is_complimentary),
+      trialEndsOn: sub?.trial_ends_on ?? null,
+      paidThrough: sub?.paid_through ?? null,
+      graceDays,
+    });
+
+    const planObj = (sub as any)?.plans;
+
+    return NextResponse.json({
+      subscription: sub
+        ? {
+            id: sub.id,
+            planName: planObj?.name || "Standard",
+            maxStudents: planObj?.max_students ?? null,
+            billingCycle: sub.billing_cycle as BillingCycle,
+            price: Number(sub.price),
+            status: sub.status,
+            isComplimentary: sub.is_complimentary,
+            trialEndsOn: sub.trial_ends_on,
+            paidThrough: sub.paid_through,
+            cancelledAt: sub.cancelled_at,
+            accessState: access.state,
+            effectiveEndDate: access.effectiveEndDate,
+            daysLeft: access.daysLeft,
+            graceDays,
+          }
+        : null,
+      capacity,
+      platform: {
+        businessName: settings?.business_name || "Tutorial College Manager",
+        address: settings?.address || "",
+        phone: settings?.phone || "",
+        email: settings?.email || "",
+        bankDetails: settings?.bank_details || "",
+      },
+      payments: (payments || []).map((pm) => ({
+        id: pm.id,
+        amount: Number(pm.amount),
+        method: pm.method,
+        reference: pm.reference,
+        paidOn: pm.paid_on,
+        periodsCovered: pm.periods_covered,
+        periodFrom: pm.period_from,
+        periodTo: pm.period_to,
+        receiptNo: pm.receipt_no,
+        isReversal: pm.is_reversal,
+        note: pm.note,
+      })),
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Failed to load subscription." }, { status: 500 });
+  }
+}

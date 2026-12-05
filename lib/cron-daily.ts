@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify, notifyCollegeOwners } from "./db/notifications.ts";
+import { computeCollegeAccessState, diffDays } from "./subscriptions.ts";
 
 export interface CollegeCronResult {
   collegeId: string;
@@ -68,7 +69,20 @@ export async function runDailyCron(deps: CronDeps): Promise<CollegeCronResult[]>
     throw new Error(`Failed to load active colleges: ${colErr.message}`);
   }
 
+  const { data: settingsRow } = await deps.adminClient
+    .from("platform_settings")
+    .select("grace_days, reminder_days")
+    .eq("id", 1)
+    .maybeSingle();
+
+  const graceDays = typeof settingsRow?.grace_days === "number" ? settingsRow.grace_days : 7;
+  const reminderDaysList = String(settingsRow?.reminder_days || "7,3,1")
+    .split(",")
+    .map((s) => parseInt(s.trim(), 10))
+    .filter((n) => Number.isFinite(n) && n > 0);
+
   const results: CollegeCronResult[] = [];
+  const expiringSoonList: Array<{ collegeId: string; name: string; daysLeft: number; endDate: string }> = [];
 
   for (const college of colleges || []) {
     const tz = college.timezone || "Asia/Colombo";
@@ -203,6 +217,83 @@ export async function runDailyCron(deps: CronDeps): Promise<CollegeCronResult[]>
         }
       }
 
+      // 5. Subscription reminders (idempotent via subscription_reminder_log)
+      const { data: sub } = await deps.adminClient
+        .from("subscriptions")
+        .select("id, is_complimentary, trial_ends_on, paid_through")
+        .eq("college_id", college.id)
+        .maybeSingle();
+
+      if (sub && !sub.is_complimentary) {
+        const endDate: string | null = sub.paid_through || sub.trial_ends_on || null;
+        if (endDate) {
+          const access = computeCollegeAccessState({
+            collegeStatus: college.status as "active" | "suspended",
+            timezone: tz,
+            isComplimentary: false,
+            trialEndsOn: sub.trial_ends_on,
+            paidThrough: sub.paid_through,
+            graceDays,
+            now,
+          });
+          const daysUntilEnd = diffDays(local.todayStr, endDate);
+
+          if (daysUntilEnd >= 0 && daysUntilEnd <= 7 && (access.state === "trial" || access.state === "active")) {
+            expiringSoonList.push({
+              collegeId: college.id,
+              name: college.name,
+              daysLeft: daysUntilEnd,
+              endDate,
+            });
+          }
+
+          let reminderKey: string | null = null;
+          let reminderTitle = "";
+          let reminderMsg = "";
+
+          if (daysUntilEnd > 0 && reminderDaysList.includes(daysUntilEnd)) {
+            reminderKey = `before_${daysUntilEnd}:${endDate}`;
+            reminderTitle = `Subscription Expiring in ${daysUntilEnd} Day${daysUntilEnd === 1 ? "" : "s"}`;
+            reminderMsg = `Your college subscription expires on ${endDate}. Please renew to avoid interruption.`;
+          } else if (daysUntilEnd === 0) {
+            reminderKey = `end_day:${endDate}`;
+            reminderTitle = "Subscription Expires Today";
+            reminderMsg = `Your college subscription expires today (${endDate}). Please renew from More → Subscription.`;
+          } else if (access.state === "grace" && daysUntilEnd === -1) {
+            reminderKey = `grace_start:${endDate}`;
+            reminderTitle = "Subscription Grace Period Started";
+            reminderMsg = `Your subscription expired on ${endDate}. You are in a ${graceDays}-day grace period before access locks.`;
+          } else if (access.state === "locked") {
+            reminderKey = `locked:${endDate}`;
+            reminderTitle = "College Subscription Locked";
+            reminderMsg = `Your subscription expired and grace period has ended. Renew in More → Subscription to restore access.`;
+          }
+
+          if (reminderKey) {
+            const { data: alreadySent } = await deps.adminClient
+              .from("subscription_reminder_log")
+              .select("id")
+              .eq("college_id", college.id)
+              .eq("reminder_key", reminderKey)
+              .maybeSingle();
+
+            if (!alreadySent) {
+              await sendNotifyOwners(
+                college.id,
+                reminderTitle,
+                reminderMsg,
+                "/owner/more/subscription"
+              );
+              await deps.adminClient.from("subscription_reminder_log").insert({
+                college_id: college.id,
+                reminder_key: reminderKey,
+              });
+              entry.remindersSent++;
+            }
+          }
+        }
+      }
+
       console.log(
         `[cron/daily] college=${college.slug} status=ok tz=${tz} locked=${entry.lockedSessions} fees=${entry.generatedFees} reminders=${entry.remindersSent} monday=${entry.mondaySummarySent}`
       );
@@ -215,6 +306,47 @@ export async function runDailyCron(deps: CronDeps): Promise<CollegeCronResult[]>
     }
 
     results.push(entry);
+  }
+
+  // Daily Super Admin digest of colleges expiring within 7 days
+  if (expiringSoonList.length > 0) {
+    try {
+      const todayKey = `super_expiring:${getLocalDateParts(now, "Asia/Colombo").todayStr}`;
+      const firstCollegeId = expiringSoonList[0].collegeId;
+      const { data: alreadySentDigest } = await deps.adminClient
+        .from("subscription_reminder_log")
+        .select("id")
+        .eq("college_id", firstCollegeId)
+        .eq("reminder_key", todayKey)
+        .maybeSingle();
+
+      if (!alreadySentDigest) {
+        const { data: superAdmins } = await deps.adminClient
+          .from("platform_admins")
+          .select("user_id");
+
+        const summaryText = expiringSoonList
+          .map((c) => `${c.name} (${c.daysLeft}d, ends ${c.endDate})`)
+          .join("; ");
+
+        for (const sa of superAdmins || []) {
+          await sendNotify(
+            sa.user_id,
+            firstCollegeId,
+            `Expiring Subscriptions (${expiringSoonList.length})`,
+            summaryText,
+            "/platform/subscriptions"
+          );
+        }
+
+        await deps.adminClient.from("subscription_reminder_log").insert({
+          college_id: firstCollegeId,
+          reminder_key: todayKey,
+        });
+      }
+    } catch {
+      // Do not fail cron run if digest fails
+    }
   }
 
   return results;
