@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { formatLKR } from "@/lib/money";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, CheckCircle2, ExternalLink, Landmark, XCircle } from "lucide-react";
 
 interface SubscriptionRow {
   collegeId: string;
@@ -23,6 +23,26 @@ interface SubscriptionRow {
   paidThrough: string | null;
   trialEndsOn: string | null;
   daysLeft: number | null;
+}
+
+interface PendingBankRequest {
+  id: string;
+  kind: "new_college" | "existing_owner";
+  collegeId: string | null;
+  collegeName: string;
+  ownerName: string;
+  ownerEmail: string;
+  phone: string;
+  planId: string | null;
+  planName: string;
+  billingCycle: "monthly" | "yearly";
+  amount: number | null;
+  paidOn: string;
+  reference: string;
+  note: string;
+  proofName: string | null;
+  proofUrl: string | null;
+  submittedAt: string;
 }
 
 interface Metrics {
@@ -56,9 +76,11 @@ function statusBadgeStyle(state: SubscriptionRow["accessState"]): {
 
 export default function PlatformSubscriptionsPage() {
   const [rows, setRows] = useState<SubscriptionRow[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<PendingBankRequest[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [filter, setFilter] = useState<FilterKey>("all");
   const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; variant: "success" | "danger" } | null>(null);
 
   const load = useCallback(async () => {
@@ -68,6 +90,7 @@ export default function PlatformSubscriptionsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load subscriptions.");
       setRows(data.subscriptions || []);
+      setPendingRequests(data.pendingRequests || []);
       setMetrics(data.metrics || null);
     } catch (err: any) {
       setToast({ text: err?.message || "Failed to load subscriptions.", variant: "danger" });
@@ -75,6 +98,43 @@ export default function PlatformSubscriptionsPage() {
       setLoading(false);
     }
   }, []);
+
+  async function handleApproveRequest(req: PendingBankRequest) {
+    setProcessingId(req.id);
+    try {
+      const res = await fetch(`/api/platform/subscription-requests/${req.id}/approve`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to approve request.");
+      setToast({
+        text: `Approved ${data.collegeName}! Receipt ${data.receiptNo} issued (valid through ${data.paidThrough}).`,
+        variant: "success",
+      });
+      await load();
+    } catch (err: any) {
+      setToast({ text: err?.message || "Failed to approve request.", variant: "danger" });
+    } finally {
+      setProcessingId(null);
+    }
+  }
+
+  async function handleDismissRequest(req: PendingBankRequest) {
+    setProcessingId(req.id);
+    try {
+      const res = await fetch(`/api/platform/subscription-requests/${req.id}/dismiss`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to dismiss request.");
+      setToast({ text: "Request dismissed.", variant: "success" });
+      await load();
+    } catch (err: any) {
+      setToast({ text: err?.message || "Failed to dismiss request.", variant: "danger" });
+    } finally {
+      setProcessingId(null);
+    }
+  }
 
   useEffect(() => {
     load();
@@ -127,6 +187,103 @@ export default function PlatformSubscriptionsPage() {
             </div>
           </Card>
         </div>
+      )}
+
+      {pendingRequests.length > 0 && (
+        <Card className="p-5 mb-5 border-[#F3DCB1] bg-[#FBF1DE]/40">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex items-center gap-2">
+              <Landmark className="w-4 h-4 text-[#9A5B00]" />
+              <h2 className="font-serif font-semibold text-base text-[#1C1F23]">
+                Pending Bank Transfer Requests ({pendingRequests.length})
+              </h2>
+            </div>
+            <span className="text-xs text-[#9A5B00] font-medium">
+              Verify bank slip &amp; click Approve to activate automatically
+            </span>
+          </div>
+          <div className="space-y-3">
+            {pendingRequests.map((req) => (
+              <div
+                key={req.id}
+                className="p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              >
+                <div className="space-y-1 text-xs min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={`px-2 py-0.5 rounded-[4px] text-[10px] font-semibold uppercase ${
+                        req.kind === "new_college"
+                          ? "bg-[#E6F0EC] text-[#1F5C4D]"
+                          : "bg-[#E0F2FE] text-[#0369A1]"
+                      }`}
+                    >
+                      {req.kind === "new_college" ? "New College (/pricing)" : "Existing Owner"}
+                    </span>
+                    <span className="font-semibold text-sm text-[#1C1F23]">
+                      {req.collegeName}
+                    </span>
+                    {req.planName && (
+                      <span className="text-[#5F6670] capitalize">
+                        &bull; {req.planName} ({req.billingCycle})
+                      </span>
+                    )}
+                    {req.amount !== null && (
+                      <span className="font-semibold text-[#1F5C4D] tabular-nums">
+                        &bull; {formatLKR(req.amount)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[#5F6670] flex flex-wrap gap-x-3 gap-y-0.5">
+                    {req.ownerName && <span>Owner: {req.ownerName}</span>}
+                    {req.ownerEmail && <span>Email: {req.ownerEmail}</span>}
+                    {req.phone && <span>Phone: {req.phone}</span>}
+                    {req.reference && (
+                      <span className="font-mono text-[#1C1F23]">Ref: {req.reference}</span>
+                    )}
+                    <span className="tabular-nums">Paid: {req.paidOn}</span>
+                  </div>
+                  {req.note && <div className="text-[#5F6670] italic">Note: {req.note}</div>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {req.proofUrl && (
+                    <a
+                      href={req.proofUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D]"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-[#1F5C4D]" />
+                      View Proof{req.proofName ? ` (${req.proofName.slice(0, 18)})` : ""}
+                    </a>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={processingId === req.id}
+                    onClick={() => handleApproveRequest(req)}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                    {processingId === req.id
+                      ? "Processing..."
+                      : req.kind === "new_college"
+                      ? "Approve & Activate College"
+                      : "Approve & Extend Plan"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="quiet"
+                    disabled={processingId === req.id}
+                    onClick={() => handleDismissRequest(req)}
+                  >
+                    <XCircle className="w-3.5 h-3.5 mr-1" />
+                    Dismiss
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
       )}
 
       <div className="flex flex-wrap gap-1.5 mb-4">

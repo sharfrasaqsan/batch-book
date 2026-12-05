@@ -1,0 +1,267 @@
+import { NextRequest, NextResponse } from "next/server";
+import { AuthError, requireSuperAdmin } from "@/lib/auth";
+import { createAdminSupabaseClient } from "@/lib/supabase/server";
+import { createCollegeWithOwner } from "@/lib/platform";
+import {
+  computePaymentPeriod,
+  getTodayInTimezone,
+  type BillingCycle,
+} from "@/lib/subscriptions";
+import { notify } from "@/lib/db/notifications";
+
+export const dynamic = "force-dynamic";
+
+interface RouteParams {
+  params: Promise<{ id: string }>;
+}
+
+function slugify(input: string): string {
+  const base = input
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return base || `college-${Date.now().toString(36)}`;
+}
+
+export async function POST(request: NextRequest, { params }: RouteParams) {
+  try {
+    const adminUser = await requireSuperAdmin();
+    const { id: requestId } = await params;
+    const admin = createAdminSupabaseClient();
+
+    const { data: logRow, error: logErr } = await admin
+      .from("audit_log")
+      .select("id, college_id, who, action, after, at")
+      .eq("id", requestId)
+      .maybeSingle();
+
+    if (logErr || !logRow) {
+      return NextResponse.json({ error: "Bank transfer request not found." }, { status: 404 });
+    }
+
+    if (
+      logRow.action !== "platform_subscription_request" &&
+      logRow.action !== "platform_owner_i_have_paid"
+    ) {
+      return NextResponse.json({ error: "Invalid request type." }, { status: 400 });
+    }
+
+    // Prevent duplicate approval
+    const { data: existingResolved } = await admin
+      .from("audit_log")
+      .select("id")
+      .in("action", [
+        "platform_subscription_request_approved",
+        "platform_subscription_request_dismissed",
+      ])
+      .contains("after", { request_id: requestId })
+      .limit(1);
+
+    if (existingResolved && existingResolved.length > 0) {
+      return NextResponse.json(
+        { error: "This bank transfer request has already been processed." },
+        { status: 409 }
+      );
+    }
+
+    const after = (logRow.after || {}) as Record<string, any>;
+    const { data: plans } = await admin
+      .from("plans")
+      .select("id, name, price_monthly, price_yearly, active")
+      .eq("active", true);
+
+    let collegeId: string = logRow.college_id || "";
+    let collegeName = String(after.college_name || "");
+    const billingCycle: BillingCycle = after.billing_cycle === "yearly" ? "yearly" : "monthly";
+
+    // Match plan by UUID or name (Starter/Growth/Unlimited)
+    const matchedPlan =
+      (plans || []).find(
+        (p) =>
+          (after.plan_id && p.id === after.plan_id) ||
+          (after.plan_name && p.name.toLowerCase() === String(after.plan_name).toLowerCase()) ||
+          (after.plan_id && p.name.toLowerCase() === String(after.plan_id).toLowerCase())
+      ) || (plans || [])[0];
+
+    if (logRow.action === "platform_subscription_request") {
+      // New college from /pricing: auto-provision college, owner, and subscription
+      const baseSlug = slugify(collegeName || "college");
+      const { data: slugClash } = await admin
+        .from("colleges")
+        .select("id")
+        .eq("slug", baseSlug)
+        .maybeSingle();
+      const finalSlug = slugClash
+        ? `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`
+        : baseSlug;
+
+      const created = await createCollegeWithOwner(
+        admin,
+        {
+          name: collegeName || "New Tutorial College",
+          slug: finalSlug,
+          timezone: "Asia/Colombo",
+          ownerFullName: String(after.owner_name || "College Owner"),
+          ownerEmail: String(after.owner_email || logRow.who),
+          planId: matchedPlan?.id,
+          billingCycle,
+          startMode: "trial",
+        },
+        adminUser.userId,
+        request.nextUrl.origin
+      );
+      collegeId = created.college.id;
+      collegeName = created.college.name;
+    }
+
+    if (!collegeId) {
+      return NextResponse.json({ error: "Target college could not be resolved." }, { status: 400 });
+    }
+
+    const [{ data: college }, { data: sub }] = await Promise.all([
+      admin.from("colleges").select("id, name, timezone").eq("id", collegeId).maybeSingle(),
+      admin.from("subscriptions").select("*").eq("college_id", collegeId).maybeSingle(),
+    ]);
+
+    if (!college || !sub) {
+      return NextResponse.json({ error: "College subscription not found." }, { status: 404 });
+    }
+
+    // If existing owner requested a plan/cycle switch, apply it before recording payment
+    let activeCycle = (sub.billing_cycle || "monthly") as BillingCycle;
+    let activePrice = Number(sub.price || 0);
+    if (logRow.action === "platform_owner_i_have_paid" && matchedPlan) {
+      const nextCycle = after.billing_cycle === "yearly" ? "yearly" : billingCycle;
+      const nextPrice =
+        nextCycle === "yearly"
+          ? Number(matchedPlan.price_yearly)
+          : Number(matchedPlan.price_monthly);
+      await admin
+        .from("subscriptions")
+        .update({
+          plan_id: matchedPlan.id,
+          billing_cycle: nextCycle,
+          price: nextPrice,
+        })
+        .eq("id", sub.id);
+      activeCycle = nextCycle;
+      activePrice = nextPrice;
+    }
+
+    const today = getTodayInTimezone(college.timezone || "Asia/Colombo");
+    const paidOn =
+      typeof after.paid_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(after.paid_on)
+        ? after.paid_on
+        : today;
+    const amount =
+      after.amount !== undefined && after.amount !== null && Number(after.amount) > 0
+        ? Number(after.amount)
+        : activePrice;
+    const reference = String(after.reference || "");
+    const note = String(after.note || "Approved from bank transfer request");
+
+    const yearInt = Number(today.slice(0, 4)) || new Date().getFullYear();
+    const { data: receiptNo, error: rcptErr } = await admin.rpc(
+      "next_platform_receipt_no",
+      { p_year: yearInt }
+    );
+    if (rcptErr || !receiptNo) {
+      return NextResponse.json(
+        { error: rcptErr?.message || "Failed to generate receipt number." },
+        { status: 500 }
+      );
+    }
+
+    const period = computePaymentPeriod({
+      currentAnchorDate: sub.anchor_date,
+      currentPaidThrough: sub.paid_through,
+      billingCycle: activeCycle,
+      paidOn,
+      today,
+      periodsCovered: 1,
+    });
+
+    const { error: payErr } = await admin.from("subscription_payments").insert({
+      college_id: collegeId,
+      subscription_id: sub.id,
+      amount,
+      method: "bank",
+      reference,
+      paid_on: paidOn,
+      periods_covered: 1,
+      period_from: period.periodFrom,
+      period_to: period.periodTo,
+      receipt_no: receiptNo,
+      recorded_by: adminUser.email || adminUser.userId,
+      is_reversal: false,
+      note,
+    });
+
+    if (payErr) {
+      return NextResponse.json({ error: payErr.message }, { status: 400 });
+    }
+
+    await admin
+      .from("subscriptions")
+      .update({
+        status: "active",
+        is_complimentary: false,
+        anchor_date: period.anchorDate,
+        current_period_start: period.currentPeriodStart,
+        paid_through: period.paidThrough,
+        cancelled_at: null,
+      })
+      .eq("id", sub.id);
+
+    // Notify college owners
+    const { data: owners } = await admin
+      .from("memberships")
+      .select("user_id")
+      .eq("college_id", collegeId)
+      .eq("role", "owner")
+      .eq("active", true);
+
+    await Promise.all(
+      (owners || []).map((o) =>
+        notify(
+          o.user_id,
+          collegeId,
+          "Subscription Payment Approved",
+          `Your bank transfer${reference ? ` (${reference})` : ""} has been verified. Receipt ${receiptNo} issued; valid through ${period.paidThrough}.`,
+          "/owner/more/subscription"
+        )
+      )
+    );
+
+    await admin.from("audit_log").insert({
+      college_id: collegeId,
+      who: adminUser.userId,
+      action: "platform_subscription_request_approved",
+      after: {
+        request_id: requestId,
+        receipt_no: receiptNo,
+        amount,
+        paid_through: period.paidThrough,
+        college_name: college.name,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      collegeId,
+      collegeName: college.name,
+      receiptNo,
+      paidThrough: period.paidThrough,
+    });
+  } catch (err: any) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json(
+      { error: err?.message || "Failed to approve bank transfer request." },
+      { status: 500 }
+    );
+  }
+}

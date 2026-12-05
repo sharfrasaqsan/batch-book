@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { performSignOut } from "@/lib/client-auth";
@@ -40,6 +40,21 @@ export function PlatformShell({
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [pendingBankCount, setPendingBankCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/platform/subscriptions")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setPendingBankCount(Array.isArray(data.pendingRequests) ? data.pendingRequests.length : 0);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   async function handleSignOut() {
     if (signingOut) return;
@@ -87,7 +102,12 @@ export function PlatformShell({
                 aria-current={active ? "page" : undefined}
               >
                 <Icon className="w-4 h-4 shrink-0" strokeWidth={active ? 2 : 1.75} />
-                <span>{item.label}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.href === "/platform/subscriptions" && pendingBankCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#9A5B00] text-[#FFFFFF] text-[10px] font-semibold tabular-nums">
+                    {pendingBankCount}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -153,6 +173,25 @@ export function PlatformShell({
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+          {pendingBankCount > 0 && pathname !== "/platform/subscriptions" && (
+            <div className="mb-4 p-3 rounded-[6px] border border-[#F3DCB1] bg-[#FBF1DE] text-[#9A5B00] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                  <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-[#9A5B00] opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#9A5B00]" />
+                </span>
+                <span>
+                  <strong>
+                    {pendingBankCount} Pending Bank Transfer{pendingBankCount === 1 ? "" : "s"}:
+                  </strong>{" "}
+                  Review uploaded payment proof and approve with 1 click.
+                </span>
+              </div>
+              <Link href="/platform/subscriptions" className="font-semibold underline shrink-0">
+                Review &amp; Approve &rarr;
+              </Link>
+            </div>
+          )}
           {children}
         </main>
       </div>

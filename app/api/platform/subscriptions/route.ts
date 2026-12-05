@@ -19,6 +19,8 @@ export async function GET() {
       { data: plans },
       { data: settingsRow },
       { data: monthPayments },
+      { data: reqLogs },
+      { data: resolvedLogs },
     ] = await Promise.all([
       admin
         .from("colleges")
@@ -35,6 +37,21 @@ export async function GET() {
         .from("subscription_payments")
         .select("amount")
         .gte("paid_on", monthStart),
+      admin
+        .from("audit_log")
+        .select("id, college_id, who, action, after, at")
+        .in("action", ["platform_subscription_request", "platform_owner_i_have_paid"])
+        .order("at", { ascending: false })
+        .limit(50),
+      admin
+        .from("audit_log")
+        .select("after")
+        .in("action", [
+          "platform_subscription_request_approved",
+          "platform_subscription_request_dismissed",
+        ])
+        .order("at", { ascending: false })
+        .limit(200),
     ]);
 
     if (colErr || subErr) {
@@ -124,6 +141,54 @@ export async function GET() {
       0
     );
 
+    const resolvedIds = new Set<string>();
+    for (const r of resolvedLogs || []) {
+      const rid = (r.after as any)?.request_id;
+      if (typeof rid === "string") resolvedIds.add(rid);
+    }
+
+    const collegeNameMap = new Map<string, string>();
+    for (const c of colleges || []) {
+      collegeNameMap.set(c.id, c.name);
+    }
+
+    const pendingRequests = await Promise.all(
+      (reqLogs || [])
+        .filter((l) => !resolvedIds.has(l.id))
+        .map(async (l) => {
+          const after = (l.after || {}) as Record<string, any>;
+          let proofUrl: string | null = null;
+          if (typeof after.proof_path === "string" && after.proof_path) {
+            const { data: signed } = await admin.storage
+              .from("platform-assets")
+              .createSignedUrl(after.proof_path, 3600);
+            proofUrl = signed?.signedUrl ?? null;
+          }
+          const isNewCollege = l.action === "platform_subscription_request";
+          return {
+            id: l.id,
+            kind: isNewCollege ? ("new_college" as const) : ("existing_owner" as const),
+            collegeId: l.college_id || null,
+            collegeName:
+              after.college_name ||
+              (l.college_id ? collegeNameMap.get(l.college_id) || "College" : "College"),
+            ownerName: after.owner_name || "",
+            ownerEmail: after.owner_email || l.who || "",
+            phone: after.phone || "",
+            planId: after.plan_id || null,
+            planName: after.plan_name || "",
+            billingCycle: (after.billing_cycle || "monthly") as "monthly" | "yearly",
+            amount: after.amount !== undefined && after.amount !== null ? Number(after.amount) : null,
+            paidOn: after.paid_on || l.at.slice(0, 10),
+            reference: after.reference || "",
+            note: after.note || "",
+            proofName: after.proof_name || null,
+            proofUrl,
+            submittedAt: l.at,
+          };
+        })
+    );
+
     return NextResponse.json({
       metrics: {
         mrr: Math.round(mrr * 100) / 100,
@@ -132,6 +197,7 @@ export async function GET() {
         graceOrLockedCount,
       },
       subscriptions: rows,
+      pendingRequests,
     });
   } catch (err) {
     if (err instanceof AuthError) {
