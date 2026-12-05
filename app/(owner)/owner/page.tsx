@@ -40,9 +40,21 @@ interface DashboardData {
   }>;
 }
 
+interface OverviewSubscription {
+  planName: string;
+  billingCycle: "monthly" | "yearly";
+  accessState: "trial" | "active" | "grace" | "locked" | "suspended" | "complimentary";
+  isComplimentary: boolean;
+  trialEndsOn: string | null;
+  paidThrough: string | null;
+  effectiveEndDate: string | null;
+  daysLeft: number | null;
+}
+
 export default function OwnerHomePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [subscription, setSubscription] = useState<OverviewSubscription | null>(null);
   const [data, setData] = useState<DashboardData>({
     selectedYear: "",
     studentCount: 0,
@@ -59,12 +71,19 @@ export default function OwnerHomePage() {
       const url = yearOverride
         ? `/api/owner/dashboard?year=${encodeURIComponent(yearOverride)}`
         : "/api/owner/dashboard";
-      const res = await fetch(url);
+      const [res, subRes] = await Promise.all([
+        fetch(url),
+        fetch("/api/owner/subscription").catch(() => null),
+      ]);
       const json = await res.json();
       if (!res.ok) {
         throw new Error(json.error || "Failed to load dashboard statistics.");
       }
       setData(json);
+      if (subRes && subRes.ok) {
+        const subJson = await subRes.json();
+        setSubscription(subJson.subscription || null);
+      }
     } catch (err: any) {
       console.warn("Failed to load dashboard statistics:", err);
       setLoadError(err.message || "Failed to load dashboard statistics.");
@@ -165,6 +184,92 @@ export default function OwnerHomePage() {
             }
           />
           <div className="space-y-6">
+          {/* Subscription Plan & Blinking Days Remaining Strip */}
+          {subscription && (
+            <Link href="/owner/more/subscription" className="block">
+              <Card
+                className={`px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-colors ${
+                  subscription.accessState === "locked" || subscription.accessState === "suspended"
+                    ? "border-[#F5C7C3] bg-[#FBE9E7]/70 hover:border-[#A32A2A]"
+                    : subscription.accessState === "grace" ||
+                      (subscription.daysLeft !== null && subscription.daysLeft <= 7)
+                    ? "border-[#F3DCB1] bg-[#FBF1DE]/70 hover:border-[#9A5B00]"
+                    : "border-[#C2DDD4] bg-[#E6F0EC]/60 hover:border-[#1F5C4D]"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                    <span
+                      className={`motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                        subscription.accessState === "locked" ||
+                        subscription.accessState === "suspended"
+                          ? "bg-[#A32A2A]"
+                          : subscription.accessState === "grace" ||
+                            (subscription.daysLeft !== null && subscription.daysLeft <= 7)
+                          ? "bg-[#9A5B00]"
+                          : "bg-[#1F5C4D]"
+                      }`}
+                    />
+                    <span
+                      className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                        subscription.accessState === "locked" ||
+                        subscription.accessState === "suspended"
+                          ? "bg-[#A32A2A]"
+                          : subscription.accessState === "grace" ||
+                            (subscription.daysLeft !== null && subscription.daysLeft <= 7)
+                          ? "bg-[#9A5B00]"
+                          : "bg-[#1F5C4D]"
+                      }`}
+                    />
+                  </span>
+                  <div className="text-xs sm:text-sm text-[#1C1F23] truncate">
+                    <span className="font-semibold">{subscription.planName} Plan</span>
+                    <span className="text-[#5F6670] mx-1.5">&bull;</span>
+                    <span className="capitalize text-[#5F6670]">
+                      {subscription.accessState === "trial"
+                        ? "Free Trial"
+                        : subscription.billingCycle}
+                    </span>
+                    {(subscription.paidThrough || subscription.trialEndsOn) &&
+                      !subscription.isComplimentary && (
+                        <>
+                          <span className="text-[#5F6670] mx-1.5">&bull;</span>
+                          <span className="text-[#5F6670] tabular-nums">
+                            {subscription.accessState === "grace" ? "Grace ends" : "Valid until"}{" "}
+                            {subscription.accessState === "grace"
+                              ? subscription.effectiveEndDate
+                              : subscription.paidThrough || subscription.trialEndsOn}
+                          </span>
+                        </>
+                      )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={`motion-safe:animate-pulse px-2.5 py-1 rounded-[4px] text-xs font-semibold tabular-nums ${
+                      subscription.accessState === "locked" ||
+                      subscription.accessState === "suspended"
+                        ? "bg-[#A32A2A] text-[#FFFFFF]"
+                        : subscription.accessState === "grace" ||
+                          (subscription.daysLeft !== null && subscription.daysLeft <= 7)
+                        ? "bg-[#9A5B00] text-[#FFFFFF]"
+                        : "bg-[#1F5C4D] text-[#FFFFFF]"
+                    }`}
+                  >
+                    {subscription.isComplimentary
+                      ? "Complimentary (Unlimited)"
+                      : subscription.daysLeft !== null
+                      ? subscription.daysLeft <= 0
+                        ? "Expired — Renew Now"
+                        : `${subscription.daysLeft} day${subscription.daysLeft === 1 ? "" : "s"} left`
+                      : "Active"}
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#5F6670]" />
+                </div>
+              </Card>
+            </Link>
+          )}
+
           {/* 1. 4 Summary Tiles in a row on Desktop (2x2 on Mobile/Tablet) */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {/* Tile 1: Students */}
