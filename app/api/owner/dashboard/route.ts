@@ -14,14 +14,16 @@ export async function GET(request: NextRequest) {
 
     const requestedYear =
       searchParams.get("yearId") || request.cookies.get(YEAR_COOKIE_NAME)?.value;
-    const yearRec = await resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear);
     const monthDate = monthKeyToDate(getCurrentMonthKey());
 
-    const { data: college } = await supabase
-      .from("colleges")
-      .select("timezone")
-      .eq("id", ctx.collegeId)
-      .maybeSingle();
+    const [yearRec, { data: college }] = await Promise.all([
+      resolveCollegeYearRecord(supabase, ctx.collegeId, requestedYear),
+      supabase
+        .from("colleges")
+        .select("timezone")
+        .eq("id", ctx.collegeId)
+        .maybeSingle(),
+    ]);
 
     const tz = college?.timezone || "Asia/Colombo";
     const todayStr = new Intl.DateTimeFormat("en-CA", {

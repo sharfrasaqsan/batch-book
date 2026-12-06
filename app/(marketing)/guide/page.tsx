@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { getSiteConfig } from "@/content/site";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
@@ -141,12 +142,14 @@ export default function GuidePage() {
 
             <div className={`lg:col-span-6 ${idx % 2 === 1 ? "lg:order-1" : ""}`}>
               <div className="rounded-[8px] border border-[#E4E1DA] bg-[#FAF9F6] overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={sec.image}
                   alt={sec.imageAlt}
+                  width={1280}
+                  height={800}
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  priority={idx === 0}
                   className="w-full h-auto object-cover aspect-[16/10]"
-                  loading={idx === 0 ? "eager" : "lazy"}
                 />
               </div>
             </div>

@@ -39,6 +39,14 @@ const navItems = [
   { label: "Activity", href: "/platform/activity", icon: Activity },
 ];
 
+const PLATFORM_COUNTS_TTL_MS = 30 * 1000;
+let cachedPlatformCounts: {
+  pendingBankCount: number;
+  openDemoCount: number;
+  openContactCount: number;
+  fetchedAt: number;
+} | null = null;
+
 export function PlatformShell({
   children,
   pageTitle = "Platform Admin",
@@ -47,11 +55,21 @@ export function PlatformShell({
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
-  const [pendingBankCount, setPendingBankCount] = useState(0);
-  const [openDemoCount, setOpenDemoCount] = useState(0);
-  const [openContactCount, setOpenContactCount] = useState(0);
+  const [pendingBankCount, setPendingBankCount] = useState(
+    () => cachedPlatformCounts?.pendingBankCount ?? 0
+  );
+  const [openDemoCount, setOpenDemoCount] = useState(
+    () => cachedPlatformCounts?.openDemoCount ?? 0
+  );
+  const [openContactCount, setOpenContactCount] = useState(
+    () => cachedPlatformCounts?.openContactCount ?? 0
+  );
 
   useEffect(() => {
+    const now = Date.now();
+    if (cachedPlatformCounts && now - cachedPlatformCounts.fetchedAt < PLATFORM_COUNTS_TTL_MS) {
+      return;
+    }
     let active = true;
     Promise.all([
       fetch("/api/platform/subscriptions").then((res) => (res.ok ? res.json() : null)),
@@ -59,17 +77,25 @@ export function PlatformShell({
     ])
       .then(([subData, msgData]) => {
         if (!active) return;
-        if (subData) {
-          setPendingBankCount(
-            Array.isArray(subData.pendingRequests) ? subData.pendingRequests.length : 0
-          );
-        }
-        if (msgData) {
-          setOpenDemoCount(typeof msgData.openDemoCount === "number" ? msgData.openDemoCount : 0);
-          setOpenContactCount(
-            typeof msgData.openContactCount === "number" ? msgData.openContactCount : 0
-          );
-        }
+        const nextBank = subData
+          ? Array.isArray(subData.pendingRequests)
+            ? subData.pendingRequests.length
+            : 0
+          : pendingBankCount;
+        const nextDemo = msgData && typeof msgData.openDemoCount === "number" ? msgData.openDemoCount : openDemoCount;
+        const nextContact =
+          msgData && typeof msgData.openContactCount === "number"
+            ? msgData.openContactCount
+            : openContactCount;
+        cachedPlatformCounts = {
+          pendingBankCount: nextBank,
+          openDemoCount: nextDemo,
+          openContactCount: nextContact,
+          fetchedAt: Date.now(),
+        };
+        setPendingBankCount(nextBank);
+        setOpenDemoCount(nextDemo);
+        setOpenContactCount(nextContact);
       })
       .catch(() => {});
     return () => {

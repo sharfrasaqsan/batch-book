@@ -1,11 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { Card } from "@/components/ui/Card";
 import { Check, Landmark, X } from "lucide-react";
 import { formatLKR } from "@/lib/money";
 import type { PricingPlan } from "@/content/pricing";
-import { BankSubscribeModal } from "@/components/marketing/BankSubscribeModal";
+
+const BankSubscribeModal = dynamic(
+  () => import("@/components/marketing/BankSubscribeModal").then((m) => m.BankSubscribeModal),
+  { ssr: false }
+);
 
 export interface PricingSectionProps {
   plans: PricingPlan[];
@@ -271,13 +276,15 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
         })}
       </div>
 
-      <BankSubscribeModal
-        open={subscribePlanId !== null}
-        onClose={() => setSubscribePlanId(null)}
-        plans={plans}
-        initialPlanId={subscribePlanId || plans[0]?.id || ""}
-        initialCycle={cycle}
-      />
+      {subscribePlanId !== null && (
+        <BankSubscribeModal
+          open={true}
+          onClose={() => setSubscribePlanId(null)}
+          plans={plans}
+          initialPlanId={subscribePlanId || plans[0]?.id || ""}
+          initialCycle={cycle}
+        />
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { AuthError, requireSuperAdmin } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { CreateCollegeSchema, createCollegeWithOwner } from "@/lib/platform";
+import { getPlatformUserMap } from "@/lib/platform-users-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
     const admin = createAdminSupabaseClient();
     const q = new URL(request.url).searchParams.get("q")?.trim().toLowerCase() || "";
 
-    const [{ data: colleges, error: colErr }, { data: counts }, { data: ownerRows }, { data: usersList }, { data: cronLogs }] =
+    const [{ data: colleges, error: colErr }, { data: counts }, { data: ownerRows }, userMap, { data: cronLogs }] =
       await Promise.all([
         admin
           .from("colleges")
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
           .select("college_id, user_id, active")
           .eq("role", "owner")
           .eq("active", true),
-        admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+        getPlatformUserMap(admin),
         admin
           .from("audit_log")
           .select("college_id, after, at")
@@ -36,14 +37,6 @@ export async function GET(request: NextRequest) {
 
     if (colErr) {
       return NextResponse.json({ error: colErr.message }, { status: 500 });
-    }
-
-    const userMap = new Map<string, { email: string; name: string }>();
-    for (const u of usersList?.users || []) {
-      userMap.set(u.id, {
-        email: u.email || "",
-        name: (u.user_metadata?.full_name as string) || u.email || "",
-      });
     }
 
     const countMap = new Map<string, { teacherCount: number; studentCount: number }>();

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AuthError, requireSuperAdmin } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { findOrCreateAuthUser, removeSuperAdmin } from "@/lib/platform";
+import { getPlatformUserMap, invalidatePlatformUserMap } from "@/lib/platform-users-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -16,21 +17,13 @@ export async function GET() {
     await requireSuperAdmin();
     const admin = createAdminSupabaseClient();
 
-    const [{ data: rows, error }, { data: usersList }] = await Promise.all([
+    const [{ data: rows, error }, userMap] = await Promise.all([
       admin.from("platform_admins").select("user_id, created_at").order("created_at", { ascending: true }),
-      admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+      getPlatformUserMap(admin),
     ]);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    const userMap = new Map<string, { email: string; fullName: string }>();
-    for (const u of usersList?.users || []) {
-      userMap.set(u.id, {
-        email: u.email || "",
-        fullName: (u.user_metadata?.full_name as string) || u.email || "",
-      });
     }
 
     const admins = (rows || []).map((r) => {
@@ -38,7 +31,7 @@ export async function GET() {
       return {
         userId: r.user_id,
         email: info?.email || "",
-        fullName: info?.fullName || "Super Admin",
+        fullName: info?.name || "Super Admin",
         createdAt: r.created_at,
       };
     });
@@ -77,6 +70,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
+    invalidatePlatformUserMap();
 
     return NextResponse.json({
       success: true,

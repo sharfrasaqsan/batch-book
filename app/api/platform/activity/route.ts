@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AuthError, requireSuperAdmin } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
+import { getPlatformUserMap } from "@/lib/platform-users-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ export async function GET() {
     await requireSuperAdmin();
     const admin = createAdminSupabaseClient();
 
-    const [{ data: logs, error }, { data: colleges }, { data: usersList }] = await Promise.all([
+    const [{ data: logs, error }, { data: colleges }, userMap] = await Promise.all([
       admin
         .from("audit_log")
         .select("id, college_id, who, action, before, after, at")
@@ -17,7 +18,7 @@ export async function GET() {
         .order("at", { ascending: false })
         .limit(100),
       admin.from("colleges").select("id, name, slug"),
-      admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+      getPlatformUserMap(admin),
     ]);
 
     if (error) {
@@ -27,14 +28,6 @@ export async function GET() {
     const collegeMap = new Map<string, string>();
     for (const c of colleges || []) {
       collegeMap.set(c.id, c.name);
-    }
-
-    const userMap = new Map<string, { name: string; email: string }>();
-    for (const u of usersList?.users || []) {
-      userMap.set(u.id, {
-        name: (u.user_metadata?.full_name as string) || u.email || "",
-        email: u.email || "",
-      });
     }
 
     const activity = (logs || []).map((l) => {
