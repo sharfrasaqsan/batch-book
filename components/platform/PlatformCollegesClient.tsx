@@ -11,6 +11,7 @@ import { Field } from "@/components/ui/Field";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
+import { Pagination } from "@/components/ui/Pagination";
 import {
   Building2,
   Plus,
@@ -70,6 +71,8 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
   const [planId, setPlanId] = useState("");
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
   const [startMode, setStartMode] = useState<"trial" | "complimentary">("trial");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   const loadColleges = useCallback(async (q = "") => {
     setLoading(true);
@@ -249,7 +252,10 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
               type="button"
               size="sm"
               variant={statusFilter === status ? "primary" : "secondary"}
-              onClick={() => setStatusFilter(status)}
+              onClick={() => {
+                setStatusFilter(status);
+                setCurrentPage(1);
+              }}
             >
               {status === "all" ? "All" : status === "active" ? "Active" : "Suspended"}
             </Button>
@@ -267,8 +273,11 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
           No colleges found.
         </Card>
       ) : (
-        <div className="grid gap-3">
-          {filteredColleges.map((c) => (
+        <>
+          <div className="grid gap-3">
+            {filteredColleges
+              .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+              .map((c) => (
             <Link key={c.id} href={`/platform/colleges/${c.id}`}>
               <Card className="p-4 hover:border-[#1F5C4D] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3 min-w-0">
@@ -319,7 +328,21 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
               </Card>
             </Link>
           ))}
-        </div>
+          </div>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredColleges.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            pageSizeOptions={[20, 40, 60]}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+            }}
+            itemLabel="colleges"
+            hideOnSinglePage
+          />
+        </>
       )}
 
       <BottomSheet

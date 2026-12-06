@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
+import { Pagination } from "@/components/ui/Pagination";
 import { formatLKR } from "@/lib/money";
 import { ChevronRight, CheckCircle2, ExternalLink, Landmark, XCircle } from "lucide-react";
 
@@ -83,6 +84,8 @@ export default function PlatformSubscriptionsPage() {
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [filter, setFilter] = useState<FilterKey>("all");
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; variant: "success" | "danger" } | null>(null);
 
@@ -351,7 +354,9 @@ export default function PlatformSubscriptionsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E1DA]">
-                {filtered.map((r) => {
+                {filtered
+                  .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                  .map((r) => {
                   const badge = statusBadgeStyle(r.accessState);
                   const dateVal = r.paidThrough || r.trialEndsOn || "-";
                   return (
@@ -405,7 +410,9 @@ export default function PlatformSubscriptionsPage() {
 
           {/* Mobile Cards (375px safe) */}
           <div className="grid gap-3 md:hidden">
-            {filtered.map((r) => {
+            {filtered
+              .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+              .map((r) => {
               const badge = statusBadgeStyle(r.accessState);
               const dateVal = r.paidThrough || r.trialEndsOn || "-";
               return (
@@ -449,6 +456,19 @@ export default function PlatformSubscriptionsPage() {
               );
             })}
           </div>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filtered.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            pageSizeOptions={[20, 40, 60]}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+            }}
+            itemLabel="subscriptions"
+            hideOnSinglePage
+          />
         </>
       )}
 

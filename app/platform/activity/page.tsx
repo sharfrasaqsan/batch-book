@@ -5,6 +5,7 @@ import { PlatformShell } from "@/components/layout/PlatformShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Pagination } from "@/components/ui/Pagination";
 import { Activity } from "lucide-react";
 
 interface ActivityEntry {
@@ -38,6 +39,8 @@ export default function PlatformActivityPage() {
   const [loading, setLoading] = useState(true);
   const [collegeFilter, setCollegeFilter] = useState("all");
   const [actionFilter, setActionFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   useEffect(() => {
     async function load() {
@@ -109,8 +112,11 @@ export default function PlatformActivityPage() {
           No platform activity recorded yet.
         </Card>
       ) : (
-        <Card className="divide-y divide-[#E4E1DA]">
-          {filteredItems.map((item) => {
+        <>
+          <Card className="divide-y divide-[#E4E1DA]">
+            {filteredItems
+              .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+              .map((item) => {
             const entries = item.after
               ? Object.entries(item.after).filter(([, v]) => v !== null && v !== undefined && v !== "")
               : [];
@@ -151,7 +157,21 @@ export default function PlatformActivityPage() {
               </div>
             );
           })}
-        </Card>
+          </Card>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredItems.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            pageSizeOptions={[25, 50, 100]}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+            }}
+            itemLabel="events"
+            hideOnSinglePage
+          />
+        </>
       )}
     </PlatformShell>
   );

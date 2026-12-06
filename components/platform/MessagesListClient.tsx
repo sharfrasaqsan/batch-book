@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
+import { Pagination } from "@/components/ui/Pagination";
 import {
   Building2,
   CheckCircle2,
@@ -75,6 +76,8 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState<"all" | MessageStage>("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; variant: "success" | "danger" } | null>(null);
 
@@ -174,7 +177,10 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setStageFilter("all")}
+              onClick={() => {
+                setStageFilter("all");
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-[6px] text-xs font-medium border transition-colors ${
                 stageFilter === "all"
                   ? "bg-[#1F5C4D] text-[#FFFFFF] border-[#1F5C4D]"
@@ -190,7 +196,10 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => setStageFilter(s.id)}
+                  onClick={() => {
+                    setStageFilter(s.id);
+                    setCurrentPage(1);
+                  }}
                   className={`px-3 py-1.5 rounded-[6px] text-xs font-medium border transition-colors ${
                     active
                       ? "bg-[#1F5C4D] text-[#FFFFFF] border-[#1F5C4D]"
@@ -207,7 +216,10 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
             <Search className="w-4 h-4 text-[#5F6670] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Search name, college, contact..."
               className="pl-9"
               aria-label="Search"
@@ -232,8 +244,11 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
               : "No contact messages match the current filter."}
           </Card>
         ) : (
-          <div className="space-y-3">
-            {filtered.map((item) => {
+          <>
+            <div className="space-y-3">
+              {filtered
+                .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                .map((item) => {
               const meta = stages.find((s) => s.id === item.stage) || stages[0];
               const isBusy = updatingId === item.id;
 
@@ -357,7 +372,21 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
                 </Card>
               );
             })}
-          </div>
+            </div>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filtered.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              pageSizeOptions={[20, 40, 60]}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
+              itemLabel={mode === "demo" ? "demos" : "messages"}
+              hideOnSinglePage
+            />
+          </>
         )}
       </div>
     </PlatformShell>
