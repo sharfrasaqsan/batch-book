@@ -17,6 +17,7 @@ import {
   GraduationCap,
   CalendarPlus,
   LogOut,
+  Download,
   ChevronRight,
   ShieldCheck,
   Users,
@@ -131,13 +132,16 @@ export default function OwnerMorePage() {
   const [draftCurrency, setDraftCurrency] = useState("LKR (Rupee)");
   const [draftTimezone, setDraftTimezone] = useState("Asia/Colombo");
   const [draftMaxRooms, setDraftMaxRooms] = useState("3");
+  const [exportYears, setExportYears] = useState<Array<{ id: string; label: string }>>([]);
+  const [exportYear, setExportYear] = useState("");
 
   useEffect(() => {
     async function loadSettings() {
       try {
-        const [tmRes, instRes] = await Promise.all([
+        const [tmRes, instRes, yrsRes] = await Promise.all([
           fetch("/api/owner/teaching-mode"),
           fetch("/api/owner/settings/institution"),
+          fetch("/api/owner/years"),
         ]);
         if (tmRes.ok) {
           const data = await tmRes.json();
@@ -146,7 +150,7 @@ export default function OwnerMorePage() {
         }
         if (instRes.ok) {
           const instData = await instRes.json();
-          const d = instData.defaults;
+          const d = instData.defaults || instData;
           if (d) {
             setCurrency(d.currency || "LKR (Rupee)");
             setTimezone(d.timezone || "Asia/Colombo");
@@ -154,6 +158,16 @@ export default function OwnerMorePage() {
             setDraftCurrency(d.currency || "LKR (Rupee)");
             setDraftTimezone(d.timezone || "Asia/Colombo");
             setDraftMaxRooms(String(typeof d.maxRooms === "number" ? d.maxRooms : 3));
+          }
+        }
+        if (yrsRes.ok) {
+          const yrsData = await yrsRes.json();
+          const list = Array.isArray(yrsData.years) ? yrsData.years : [];
+          setExportYears(list.map((y: any) => ({ id: y.id, label: y.label })));
+          if (yrsData.activeYear) {
+            setExportYear(yrsData.activeYear);
+          } else if (list[0]?.label) {
+            setExportYear(list[0].label);
           }
         }
       } catch {
@@ -521,6 +535,56 @@ export default function OwnerMorePage() {
             )}
           </Card>
         </div>
+
+        {/* Data Export (CSV) Card */}
+        <Card className="p-4 sm:p-5 border border-[#E4E1DA] bg-white space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="font-semibold text-sm text-[#1C1F23]">
+                Export College Data (CSV)
+              </h3>
+              <p className="text-xs text-[#5F6670] mt-0.5">
+                Download students, classes, enrolments, fee records, and salary records for any academic year.
+              </p>
+            </div>
+            {exportYears.length > 0 && (
+              <div className="w-full sm:w-40">
+                <Select
+                  value={exportYear}
+                  onChange={(e) => setExportYear(e.target.value)}
+                  aria-label="Export academic year"
+                  className="h-9 text-xs"
+                >
+                  {exportYears.map((y) => (
+                    <option key={y.id} value={y.label}>
+                      Year {y.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {(
+              [
+                ["students", "Students CSV"],
+                ["classes", "Classes CSV"],
+                ["enrolments", "Enrolments CSV"],
+                ["fees", "Fee Records CSV"],
+                ["salaries", "Salary Records CSV"],
+              ] as const
+            ).map(([type, label]) => (
+              <a
+                key={type}
+                href={`/api/owner/export?type=${type}${exportYear ? `&yearId=${encodeURIComponent(exportYear)}` : ""}`}
+                className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{label}</span>
+              </a>
+            ))}
+          </div>
+        </Card>
 
         {/* Sign Out Card */}
         <div className="flex justify-end pt-2">
