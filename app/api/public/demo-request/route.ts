@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { buildPlatformNotificationEmail, sendTransactionalEmail } from "@/lib/email";
+import {
+  checkAndRecordPublicRateLimit,
+  extractClientIp,
+  verifyTurnstileToken,
+} from "@/lib/public-abuse";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +17,7 @@ const DemoRequestSchema = z.object({
   studentCount: z.string().trim().max(40).optional().default(""),
   note: z.string().trim().max(400).optional().default(""),
   website: z.string().optional().default(""), // Honeypot
+  turnstileToken: z.string().optional().default(""),
 });
 
 export async function POST(request: NextRequest) {
@@ -33,7 +39,22 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const clientIp = extractClientIp(request);
+    const turnstile = await verifyTurnstileToken(parsed.data.turnstileToken, clientIp);
+    if (!turnstile.ok) {
+      return NextResponse.json({ error: turnstile.error }, { status: turnstile.status });
+    }
+
     const admin = createAdminSupabaseClient();
+    const rate = await checkAndRecordPublicRateLimit(admin, {
+      routeKey: "demo_request",
+      ip: clientIp,
+      identity: parsed.data.contact,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json({ error: rate.error }, { status: rate.status });
+    }
+
     const { error } = await admin.from("audit_log").insert({
       college_id: null,
       who: parsed.data.contact,

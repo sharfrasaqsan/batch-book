@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { Field } from "@/components/ui/Field";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
+import { TurnstileWidget } from "@/components/marketing/TurnstileWidget";
 import { CheckCircle2 } from "lucide-react";
 
 const TOPIC_PRESETS = [
@@ -24,6 +25,8 @@ export function ContactForm() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState(""); // Honeypot
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [doneMsg, setDoneMsg] = useState("");
   const [errMsg, setErrMsg] = useState("");
@@ -47,6 +50,7 @@ export function ContactForm() {
           subject: finalSubject,
           message,
           website,
+          turnstileToken,
         }),
       });
       const data = await res.json();
@@ -57,6 +61,7 @@ export function ContactForm() {
       setCollegeName("");
       setSubject("");
       setMessage("");
+      setTurnstileReset((n) => n + 1);
     } catch (err: any) {
       setErrMsg(err?.message || "Unable to send message.");
     } finally {
@@ -169,6 +174,9 @@ export function ContactForm() {
             <div className="text-[11px] text-[#5F6670] text-right mt-1 tabular-nums">
               {message.length} / 1500
             </div>
+          </div>
+          <div className="sm:col-span-2">
+            <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
           </div>
           {errMsg && (
             <div className="sm:col-span-2 text-xs text-[#A32A2A]" role="alert">

@@ -3,16 +3,18 @@ import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { MARKETING_PLANS, getPlanPriceForCycle } from "@/content/pricing";
 import { buildPlatformNotificationEmail, sendTransactionalEmail } from "@/lib/email";
+import {
+  buildServerProofObjectPath,
+  checkAndRecordPublicRateLimit,
+  countPendingSubscriptionRequestsForEmail,
+  detectMagicProofType,
+  extractClientIp,
+  MAX_PENDING_SUBSCRIPTION_REQUESTS_PER_EMAIL,
+  MAX_PROOF_BYTES,
+  verifyTurnstileToken,
+} from "@/lib/public-abuse";
 
 export const dynamic = "force-dynamic";
-
-const MAX_PROOF_BYTES = 5 * 1024 * 1024;
-const ALLOWED_PROOF_TYPES = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
 
 const SubscriptionRequestSchema = z.object({
   planId: z.string().trim().min(1, "Please select a plan.").max(60),
@@ -29,29 +31,8 @@ const SubscriptionRequestSchema = z.object({
   amount: z.coerce.number().finite().positive().optional(),
   note: z.string().trim().max(400).optional().default(""),
   website: z.string().optional().default(""), // Honeypot
+  turnstileToken: z.string().optional().default(""),
 });
-
-function resolveProofMime(file: File): string | null {
-  const t = (file.type || "").toLowerCase();
-  if (ALLOWED_PROOF_TYPES.has(t)) return t;
-  if (t === "image/jpg") return "image/jpeg";
-  if (t === "application/x-pdf") return "application/pdf";
-  const ext = (file.name.split(".").pop() || "").toLowerCase();
-  if (ext === "pdf") return "application/pdf";
-  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
-  if (ext === "png") return "image/png";
-  if (ext === "webp") return "image/webp";
-  return null;
-}
-
-function extFromFile(file: File, mime: string): string {
-  const fromName = (file.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (fromName) return fromName;
-  if (mime === "application/pdf") return "pdf";
-  if (mime === "image/png") return "png";
-  if (mime === "image/webp") return "webp";
-  return "jpg";
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -73,6 +54,7 @@ export async function POST(request: NextRequest) {
         amount: formData.get("amount") ? Number(formData.get("amount")) : undefined,
         note: String(formData.get("note") ?? ""),
         website: String(formData.get("website") ?? ""),
+        turnstileToken: String(formData.get("turnstileToken") ?? ""),
       };
       const maybeFile = formData.get("proof");
       if (maybeFile instanceof File && maybeFile.size > 0) {
@@ -98,16 +80,15 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const clientIp = extractClientIp(request);
+    const turnstile = await verifyTurnstileToken(parsed.data.turnstileToken, clientIp);
+    if (!turnstile.ok) {
+      return NextResponse.json({ error: turnstile.error }, { status: turnstile.status });
+    }
+
     if (!proofFile) {
       return NextResponse.json(
         { error: "Please attach your bank transfer proof (PDF or image)." },
-        { status: 400 }
-      );
-    }
-    const resolvedMime = resolveProofMime(proofFile);
-    if (!resolvedMime) {
-      return NextResponse.json(
-        { error: "Proof must be a PDF, JPG, PNG, or WEBP file." },
         { status: 400 }
       );
     }
@@ -118,7 +99,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const buffer = Buffer.from(await proofFile.arrayBuffer());
+    const detectedProof = detectMagicProofType(buffer);
+    if (!detectedProof) {
+      return NextResponse.json(
+        { error: "Proof must be a valid PDF, JPG, PNG, or WEBP file." },
+        { status: 400 }
+      );
+    }
+
     const admin = createAdminSupabaseClient();
+
+    const rate = await checkAndRecordPublicRateLimit(admin, {
+      routeKey: "subscription_request",
+      ip: clientIp,
+      identity: parsed.data.ownerEmail,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json({ error: rate.error }, { status: rate.status });
+    }
+
+    const pendingCount = await countPendingSubscriptionRequestsForEmail(
+      admin,
+      parsed.data.ownerEmail
+    );
+    if (pendingCount >= MAX_PENDING_SUBSCRIPTION_REQUESTS_PER_EMAIL) {
+      return NextResponse.json(
+        {
+          error:
+            "You already have 3 pending subscription requests under review. Please wait for verification.",
+        },
+        { status: 429 }
+      );
+    }
 
     // Always derive plan & authoritative price on the server (never trust client amount)
     const { data: dbPlans } = await admin
@@ -178,15 +191,12 @@ export async function POST(request: NextRequest) {
       parsed.data.reference ||
       `TMS-${parsed.data.collegeName.replace(/[^a-zA-Z0-9]/g, "").slice(0, 24) || "COLLEGE"}`;
 
-    const safeSlug = finalReference.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "proof";
-    const ext = extFromFile(proofFile, resolvedMime);
-    const objectPath = `subscription-proofs/${Date.now()}-${safeSlug}.${ext}`;
-    const buffer = Buffer.from(await proofFile.arrayBuffer());
+    const objectPath = buildServerProofObjectPath(detectedProof.ext);
 
     const { error: uploadErr } = await admin.storage
       .from("platform-assets")
       .upload(objectPath, buffer, {
-        contentType: resolvedMime,
+        contentType: detectedProof.mime,
         upsert: false,
       });
 
@@ -215,12 +225,12 @@ export async function POST(request: NextRequest) {
         phone: parsed.data.phone,
         note: parsed.data.note,
         proof_path: objectPath,
-        proof_name: proofFile.name,
-        proof_type: proofFile.type,
+        proof_type: detectedProof.mime,
       },
     });
 
     if (error) {
+      await admin.storage.from("platform-assets").remove([objectPath]).catch(() => {});
       return NextResponse.json(
         { error: "Unable to submit bank transfer details right now." },
         { status: 500 }

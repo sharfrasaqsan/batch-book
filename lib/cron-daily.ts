@@ -349,5 +349,65 @@ export async function runDailyCron(deps: CronDeps): Promise<CollegeCronResult[]>
     }
   }
 
+  await cleanupExpiredPublicRequests(deps.adminClient, now).catch(() => {});
+
   return results;
+}
+
+/**
+ * Daily cleanup: removes rejected or abandoned subscription requests (and their
+ * uploaded proof files) older than 30 days, plus stale public rate limit rows.
+ */
+export async function cleanupExpiredPublicRequests(
+  adminClient: any,
+  now: Date = new Date()
+): Promise<{ removedRequests: number; removedFiles: number }> {
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  // Prune old rate-limit rows
+  try {
+    await adminClient.from("public_rate_limits").delete().lt("created_at", sevenDaysAgo);
+  } catch {}
+
+  const { data: oldRequests } = await adminClient
+    .from("audit_log")
+    .select("id, after")
+    .in("action", ["platform_subscription_request", "platform_owner_payment_claim"])
+    .lt("at", thirtyDaysAgo);
+
+  if (!Array.isArray(oldRequests) || oldRequests.length === 0) {
+    return { removedRequests: 0, removedFiles: 0 };
+  }
+
+  const { data: approvedRows } = await adminClient
+    .from("audit_log")
+    .select("after")
+    .eq("action", "platform_subscription_request_approved");
+
+  const approvedIds = new Set<string>();
+  for (const row of approvedRows || []) {
+    const rid = (row.after as Record<string, unknown> | null)?.request_id;
+    if (typeof rid === "string") approvedIds.add(rid);
+  }
+
+  const expired = oldRequests.filter((r: any) => !approvedIds.has(r.id));
+  if (expired.length === 0) {
+    return { removedRequests: 0, removedFiles: 0 };
+  }
+
+  const proofPaths = expired
+    .map((r: any) => (r.after as Record<string, unknown> | null)?.proof_path)
+    .filter((p: unknown): p is string => typeof p === "string" && p.length > 0);
+
+  let removedFiles = 0;
+  if (proofPaths.length > 0 && adminClient.storage?.from) {
+    const { error: rmErr } = await adminClient.storage.from("platform-assets").remove(proofPaths);
+    if (!rmErr) removedFiles = proofPaths.length;
+  }
+
+  const expiredIds = expired.map((r: any) => r.id);
+  await adminClient.from("audit_log").delete().in("id", expiredIds);
+
+  return { removedRequests: expiredIds.length, removedFiles };
 }

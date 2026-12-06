@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { TurnstileWidget } from "@/components/marketing/TurnstileWidget";
 import { CheckCircle2 } from "lucide-react";
 
 export function DemoRequestForm() {
@@ -16,6 +17,8 @@ export function DemoRequestForm() {
   const [timeSlot, setTimeSlot] = useState("Evening (4 PM – 8 PM)");
   const [note, setNote] = useState("");
   const [website, setWebsite] = useState(""); // Honeypot
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [doneMsg, setDoneMsg] = useState("");
   const [errMsg, setErrMsg] = useState("");
@@ -53,6 +56,7 @@ export function DemoRequestForm() {
           studentCount,
           note: combinedNote,
           website,
+          turnstileToken,
         }),
       });
       const data = await res.json();
@@ -62,6 +66,7 @@ export function DemoRequestForm() {
       setCollegeName("");
       setContact("");
       setNote("");
+      setTurnstileReset((n) => n + 1);
     } catch (err: any) {
       setErrMsg(err?.message || "Unable to send request.");
     } finally {
@@ -176,6 +181,9 @@ export function DemoRequestForm() {
                 placeholder="e.g. Need help importing existing Grade 6–11 students"
               />
             </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
           </div>
           {errMsg && (
             <div className="sm:col-span-2 text-xs text-[#A32A2A]" role="alert">

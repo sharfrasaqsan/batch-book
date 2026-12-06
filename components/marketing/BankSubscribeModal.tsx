@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Field } from "@/components/ui/Field";
 import { formatLKR } from "@/lib/money";
 import type { PricingPlan } from "@/content/pricing";
+import { TurnstileWidget } from "@/components/marketing/TurnstileWidget";
 
 export interface BankSubscribeModalProps {
   open: boolean;
@@ -50,6 +51,8 @@ export function BankSubscribeModal({
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [website, setWebsite] = useState(""); // Honeypot
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [submitting, setSubmitting] = useState(false);
@@ -191,6 +194,7 @@ export function BankSubscribeModal({
       formData.append("phone", phone);
       formData.append("paidOn", paidOn);
       formData.append("website", website);
+      formData.append("turnstileToken", turnstileToken);
       formData.append("proof", proofFile);
 
       const res = await fetch("/api/public/subscription-request", {
@@ -205,6 +209,7 @@ export function BankSubscribeModal({
         data.message ||
           "Bank transfer details received. We will verify your payment and activate your college."
       );
+      setTurnstileReset((n) => n + 1);
     } catch (err: any) {
       setErrMsg(err?.message || "Unable to submit bank transfer details.");
     } finally {
@@ -571,6 +576,8 @@ export function BankSubscribeModal({
                     Total: {formatLKR(expectedPrice)}
                   </div>
                 </div>
+
+                <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
 
                 {errMsg && (
                   <div
