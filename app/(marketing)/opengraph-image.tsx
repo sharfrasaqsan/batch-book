@@ -25,14 +25,63 @@ export default function OpenGraphImage() {
       >
         <div
           style={{
-            fontSize: 24,
-            fontWeight: 600,
-            color: "#1F5C4D",
-            letterSpacing: "0.04em",
-            textTransform: "uppercase",
+            display: "flex",
+            alignItems: "center",
+            gap: "16px",
           }}
         >
-          {productName}
+          <svg
+            width="44"
+            height="44"
+            viewBox="0 0 64 64"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <rect
+              x="10"
+              y="10"
+              width="44"
+              height="44"
+              rx="9"
+              stroke="#1F5C4D"
+              strokeWidth="4.5"
+            />
+            <line
+              x1="20"
+              y1="22"
+              x2="44"
+              y2="22"
+              stroke="#1F5C4D"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+            />
+            <line
+              x1="20"
+              y1="31.5"
+              x2="44"
+              y2="31.5"
+              stroke="#1F5C4D"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M20 41.5L26 46.5L44 37.5"
+              stroke="#D97706"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <div
+            style={{
+              fontSize: 26,
+              fontWeight: 600,
+              color: "#1F5C4D",
+              letterSpacing: "0.02em",
+            }}
+          >
+            {productName}
+          </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div style={{ fontSize: 58, fontWeight: 700, lineHeight: 1.12 }}>
