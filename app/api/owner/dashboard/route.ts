@@ -41,6 +41,11 @@ export async function GET(request: NextRequest) {
       { count: pendingRequestsCount },
       { data: todaySessions },
       { data: unpaidFees },
+      { count: gradesCount },
+      { count: subjectsCount },
+      { count: classesCount },
+      { count: enrolmentsCount },
+      { count: slotsCount },
     ] = await Promise.all([
       supabase
         .from("students")
@@ -68,6 +73,28 @@ export async function GET(request: NextRequest) {
         .eq("college_id", ctx.collegeId)
         .eq("month", monthDate)
         .eq("status", "unpaid"),
+      supabase
+        .from("grades")
+        .select("id", { count: "exact", head: true })
+        .eq("college_id", ctx.collegeId)
+        .eq("hidden", false),
+      supabase
+        .from("subjects")
+        .select("id", { count: "exact", head: true })
+        .eq("college_id", ctx.collegeId)
+        .eq("hidden", false),
+      supabase
+        .from("classes")
+        .select("id", { count: "exact", head: true })
+        .eq("college_id", ctx.collegeId),
+      supabase
+        .from("enrolments")
+        .select("id", { count: "exact", head: true })
+        .eq("college_id", ctx.collegeId),
+      supabase
+        .from("slots")
+        .select("id", { count: "exact", head: true })
+        .eq("college_id", ctx.collegeId),
     ]);
 
     return NextResponse.json({
@@ -85,6 +112,14 @@ export async function GET(request: NextRequest) {
         endTime: String(s.end_time).slice(0, 5),
         status: s.status,
       })),
+      onboarding: {
+        hasYear: Boolean(yearRec?.id),
+        hasGradesAndSubjects: (gradesCount ?? 0) > 0 && (subjectsCount ?? 0) > 0,
+        hasTeachers: (teachersCount ?? 0) > 0,
+        hasClasses: (classesCount ?? 0) > 0,
+        hasEnrolments: (enrolmentsCount ?? 0) > 0,
+        hasTimetable: (slotsCount ?? 0) > 0,
+      },
     });
   } catch (err) {
     if (err instanceof AuthError) {

@@ -169,7 +169,7 @@
         }
       ],
       "expectedHasClash": true,
-      "expectedMessageIncludes": "Three classes already run at that time"
+      "expectedMessageIncludes": "3 classes already run at that time"
     }
   ],
   "salaryCases": [

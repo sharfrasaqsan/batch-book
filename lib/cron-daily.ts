@@ -293,10 +293,6 @@ export async function runDailyCron(deps: CronDeps): Promise<CollegeCronResult[]>
           }
         }
       }
-
-      console.log(
-        `[cron/daily] college=${college.slug} status=ok tz=${tz} locked=${entry.lockedSessions} fees=${entry.generatedFees} reminders=${entry.remindersSent} monday=${entry.mondaySummarySent}`
-      );
     } catch (err: any) {
       entry.status = "error";
       entry.error = err?.message || "Unknown cron error";

@@ -38,6 +38,14 @@ interface DashboardData {
     grade?: string;
     teacherName?: string;
   }>;
+  onboarding?: {
+    hasYear: boolean;
+    hasGradesAndSubjects: boolean;
+    hasTeachers: boolean;
+    hasClasses: boolean;
+    hasEnrolments: boolean;
+    hasTimetable: boolean;
+  };
 }
 
 interface OverviewSubscription {
@@ -286,6 +294,86 @@ export default function OwnerHomePage() {
               </Card>
             </Link>
           )}
+
+          {/* First-run Owner Onboarding Checklist (auto-hides once complete) */}
+          {data.onboarding &&
+            !(
+              data.onboarding.hasYear &&
+              data.onboarding.hasGradesAndSubjects &&
+              data.onboarding.hasTeachers &&
+              data.onboarding.hasClasses &&
+              data.onboarding.hasEnrolments &&
+              data.onboarding.hasTimetable
+            ) && (
+              <Card className="p-4 sm:p-5 border border-[#C2DDD4] bg-[#FAF9F6]">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h2 className="font-serif text-base font-semibold text-[#1C1F23]">
+                      College Setup Checklist
+                    </h2>
+                    <p className="text-xs text-[#5F6670]">
+                      Complete these 6 steps to launch your college workspace. This card disappears automatically when done.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {[
+                    {
+                      done: data.onboarding.hasYear,
+                      label: "Create academic year",
+                      href: "/owner/more/next-year",
+                    },
+                    {
+                      done: data.onboarding.hasGradesAndSubjects,
+                      label: "Add grades & subjects",
+                      href: "/owner/more/academic",
+                    },
+                    {
+                      done: data.onboarding.hasTeachers,
+                      label: "Add teachers",
+                      href: "/owner/teachers",
+                    },
+                    {
+                      done: data.onboarding.hasClasses,
+                      label: "Create classes",
+                      href: "/owner/classes",
+                    },
+                    {
+                      done: data.onboarding.hasEnrolments,
+                      label: "Enrol students",
+                      href: "/owner/students",
+                    },
+                    {
+                      done: data.onboarding.hasTimetable,
+                      label: "Build the timetable",
+                      href: "/owner/timetable",
+                    },
+                  ].map((step) => (
+                    <Link
+                      key={step.href}
+                      href={step.href}
+                      className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-[6px] border text-xs transition-colors ${
+                        step.done
+                          ? "border-[#C2DDD4] bg-[#E6F0EC]/60 text-[#1F5C4D]"
+                          : "border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] hover:border-[#1F5C4D]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 font-medium">
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 ${
+                            step.done ? "text-[#1F5C4D]" : "text-[#CBD5E1]"
+                          }`}
+                        />
+                        <span className={step.done ? "line-through opacity-80" : ""}>
+                          {step.label}
+                        </span>
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[#5F6670] shrink-0" />
+                    </Link>
+                  ))}
+                </div>
+              </Card>
+            )}
 
           {/* 1. 4 Summary Tiles in a row on Desktop (2x2 on Mobile/Tablet) */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

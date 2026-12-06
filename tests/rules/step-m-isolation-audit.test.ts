@@ -64,10 +64,10 @@ function createMockSupabase(opts: {
 }
 
 describe("Step M Complete API Isolation & Security Advisor Audit", () => {
-  it("audits all 88 API routes for auth guard and non-trusting college_id derivation", () => {
+  it("audits all 89 API routes for auth guard and non-trusting college_id derivation", () => {
     const apiRoot = path.join(process.cwd(), "app", "api");
     const routes = walkApiRoutes(apiRoot);
-    assert.equal(routes.length, 88, `Expected 88 API routes, found ${routes.length}`);
+    assert.equal(routes.length, 89, `Expected 89 API routes, found ${routes.length}`);
 
     for (const file of routes) {
       const rel = path.relative(process.cwd(), file).replace(/\\/g, "/");

@@ -57,10 +57,10 @@ function classifyRoute(rel: string, content: string): {
 }
 
 describe("Step T Go-Live Full API, Crafted-Request & Anon Security Audit", () => {
-  it("lists and verifies required role + college_id derivation for all 88 API routes", () => {
+  it("lists and verifies required role + college_id derivation for all 89 API routes", () => {
     const apiRoot = path.join(process.cwd(), "app", "api");
     const routes = walkApiRoutes(apiRoot);
-    assert.equal(routes.length, 88, `Expected 88 API routes, found ${routes.length}`);
+    assert.equal(routes.length, 89, `Expected 89 API routes, found ${routes.length}`);
 
     const table: Array<{ route: string; guard: string; collegeIdSource: string }> = [];
     for (const file of routes) {
@@ -71,7 +71,7 @@ describe("Step T Go-Live Full API, Crafted-Request & Anon Security Audit", () =>
       table.push({ route: `/${rel.replace(/\/route\.tsx?$/, "")}`, ...info });
     }
 
-    assert.equal(table.length, 88);
+    assert.equal(table.length, 89);
     console.info(`[Step T Audit] Verified ${table.length} API routes:`);
     for (const r of table) {
       console.info(`  ${r.route} | ${r.guard} | ${r.collegeIdSource}`);

@@ -139,9 +139,10 @@ export async function requireCollegeRole(
     memberships.find((m) => m.role === "owner") || memberships[0];
 
   // Check college status on EVERY request (suspended colleges are refused)
-  const collegeReader = options?.allowLockedOrSuspended
-    ? createAdminSupabaseClient()
-    : supabase;
+  const collegeReader =
+    options?.allowLockedOrSuspended && !options?.supabase
+      ? createAdminSupabaseClient()
+      : supabase;
   const { data: college, error: colError } = await collegeReader
     .from("colleges")
     .select("id, name, logo_path, status")

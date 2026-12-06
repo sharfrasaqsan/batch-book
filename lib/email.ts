@@ -296,14 +296,10 @@ export async function sendTransactionalEmail(
     }
   }
 
-  console.log(
-    `[Email Service] (Dev / Unconfigured) To: ${recipients.join(", ")} | Subject: ${subject}\n${text}`
-  );
-
   return {
     success: true,
     delivered: false,
-    message: "Email logged. Configure SMTP_HOST/SMTP_USER/SMTP_PASS or RESEND_API_KEY to send live emails.",
+    message: "Email not sent. Configure SMTP_HOST/SMTP_USER/SMTP_PASS or RESEND_API_KEY to send live emails.",
   };
 }
 
