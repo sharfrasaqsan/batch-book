@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { performSignOut } from "@/lib/client-auth";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { Logo } from "@/components/brand/Logo";
 import {
   Building2,
   ShieldCheck,
@@ -89,9 +90,7 @@ export function PlatformShell({
       {/* Desktop / Tablet Sidebar */}
       <aside className="hidden md:flex md:w-[240px] md:shrink-0 md:flex-col bg-[#FFFFFF] border-r border-[#E4E1DA] sticky top-0 h-screen z-30">
         <div className="px-4 py-4 border-b border-[#E4E1DA] flex items-center gap-3 min-h-[64px]">
-          <div className="w-9 h-9 rounded-[6px] bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
-          </div>
+          <Logo variant="mark" size={32} label="Platform Console" />
           <div className="min-w-0">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
               Super Admin
@@ -175,9 +174,7 @@ export function PlatformShell({
         {/* Responsive Top Bar (matches OwnerShell & TeacherShell) */}
         <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-[#E4E1DA] px-4 md:px-6 lg:px-8 py-2.5 flex items-center justify-between min-h-[56px]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="md:hidden w-7 h-7 rounded-[6px] bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-            </div>
+            <Logo variant="mark" size={24} className="md:hidden" label="Platform Console" />
             <span className="font-serif font-semibold text-base md:text-xl text-[#1C1F23] truncate">
               {pageTitle}
             </span>

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { Logo } from "@/components/brand/Logo";
 import { Menu, X } from "lucide-react";
 
 export interface MarketingHeaderProps {
@@ -44,9 +45,9 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <Link
           href="/"
-          className="font-serif font-semibold text-lg text-[#1C1F23] tracking-tight focus-visible:outline-2 focus-visible:outline-[#1F5C4D] focus-visible:outline-offset-2 rounded-[4px]"
+          className="inline-flex items-center focus-visible:outline-2 focus-visible:outline-[#1F5C4D] focus-visible:outline-offset-2 rounded-[4px]"
         >
-          {productName}
+          <Logo variant="lockup" size="sm" productName={productName} />
         </Link>
 
         {/* Desktop Nav */}

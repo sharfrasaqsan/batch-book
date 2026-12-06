@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { Logo } from "@/components/brand/Logo";
 import type { SiteConfig } from "@/content/site";
 
 export interface MarketingFooterProps {
@@ -14,10 +15,8 @@ export function MarketingFooter({ config, demoUrl }: MarketingFooterProps) {
     <footer className="border-t border-[#E4E1DA] bg-[#FFFFFF] text-xs text-[#5F6670]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="font-serif font-semibold text-sm text-[#1C1F23]">
-            {config.productName}
-          </div>
-          <div className="mt-1">
+          <Logo variant="lockup" size="xs" productName={config.productName} />
+          <div className="mt-1.5">
             &copy; {year} {config.productName}. Built for tutorial colleges.
           </div>
         </div>

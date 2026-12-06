@@ -10,6 +10,7 @@ import {
 } from "@react-pdf/renderer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatLKR } from "@/lib/money";
+import { LogoPdf } from "@/components/brand/LogoPdf";
 
 const styles = StyleSheet.create({
   page: {
@@ -188,7 +189,13 @@ export async function renderPlatformReceiptPdf(data: PlatformReceiptData): Promi
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          {data.platform.logoUrl && <Image src={data.platform.logoUrl} style={styles.logo} />}
+          {data.platform.logoUrl ? (
+            <Image src={data.platform.logoUrl} style={styles.logo} />
+          ) : (
+            <View style={{ marginBottom: 6 }}>
+              <LogoPdf size={36} />
+            </View>
+          )}
           <Text style={styles.title}>{data.platform.businessName}</Text>
           {data.platform.address && <Text style={styles.subtitle}>{data.platform.address}</Text>}
           {(data.platform.phone || data.platform.email) && (

@@ -12,6 +12,7 @@ import { Toast } from "@/components/ui/Toast";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { Logo } from "@/components/brand/Logo";
 import {
   GraduationCap,
   ArrowLeft,
@@ -178,12 +179,7 @@ function LoginForm() {
     <div className="w-full max-w-[420px] mx-auto flex flex-col gap-5 py-4">
       {/* Mobile Branding Header (visible only on small screens) */}
       <div className="lg:hidden flex flex-col items-center text-center pb-2">
-        <div className="w-12 h-12 rounded-xl bg-[#1F5C4D] text-white flex items-center justify-center shadow-xs mb-3">
-          <GraduationCap className="w-6 h-6" />
-        </div>
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
-          Tutorial College Manager
-        </span>
+        <Logo variant="lockup" size="md" className="mb-2" />
         <h1 className="text-2xl font-serif font-bold text-[#1C1F23] tracking-tight mt-1">
           Sign In
         </h1>
@@ -396,17 +392,7 @@ export default function LoginPage() {
             className="flex items-center gap-2.5 group"
             title="Return to public college website"
           >
-            <div className="w-10 h-10 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-emerald-300 group-hover:scale-105 transition-transform shadow-xs">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="font-serif font-bold text-base tracking-tight text-white block leading-tight">
-                Tutorial College
-              </span>
-              <span className="text-[10px] uppercase tracking-wider text-emerald-200/75 block">
-                Management System
-              </span>
-            </div>
+            <Logo variant="lockup" size="md" color="white" />
           </Link>
 
           <Link

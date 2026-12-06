@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { Logo } from "@/components/brand/Logo";
 import { Lock, CheckCircle2 } from "lucide-react";
 
 export default function ResetPasswordPage() {
@@ -125,6 +126,9 @@ export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-6">
+        <div className="mb-5 pb-4 border-b border-[#E4E1DA]">
+          <Logo variant="lockup" size="sm" />
+        </div>
         <div className="flex items-center gap-2.5 mb-4">
           <div className="w-10 h-10 rounded-xl bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center">
             <Lock className="w-5 h-5" />

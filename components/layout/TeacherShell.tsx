@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { performSignOut } from "@/lib/client-auth";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { Logo } from "@/components/brand/Logo";
 import { NotificationModal } from "@/components/notifications/NotificationModal";
 import {
   CalendarDays,
@@ -194,9 +195,7 @@ export function TeacherShell({
           {collegeLogo ? (
             <img src={collegeLogo} alt={collegeName} className="w-8 h-8 object-contain rounded" />
           ) : (
-            <div className="w-8 h-8 rounded bg-[#1F5C4D] text-[#FFFFFF] flex items-center justify-center font-serif font-bold text-sm">
-              {collegeName.charAt(0)}
-            </div>
+            <Logo variant="mark" size={24} label={collegeName || "Tutorial College"} />
           )}
         </Link>
 
@@ -264,9 +263,7 @@ export function TeacherShell({
               {collegeLogo ? (
                 <img src={collegeLogo} alt={collegeName || "College"} className="w-8 h-8 object-contain rounded-md" />
               ) : (
-                <div className="w-8 h-8 rounded-md bg-[#1F5C4D] text-[#FFFFFF] flex items-center justify-center font-serif font-bold text-base shrink-0">
-                  {(collegeName || "Tutorial College").charAt(0)}
-                </div>
+                <Logo variant="mark" size={24} label={collegeName || "Tutorial College"} />
               )}
               <div className="min-w-0 flex-1">
                 <h1 className="font-serif font-semibold text-sm text-[#1C1F23] truncate leading-tight">

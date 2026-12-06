@@ -1,5 +1,6 @@
 import * as crypto from "crypto";
 import nodemailer from "nodemailer";
+import { getSiteConfig } from "@/content/site";
 
 export interface TeacherWelcomeEmailOptions {
   teacherEmail: string;
@@ -52,6 +53,7 @@ export function buildTeacherWelcomeEmailContent({
   collegeName = "Tutorial College",
   loginUrl = "https://tutorial-college-manager.vercel.app/login",
 }: TeacherWelcomeEmailOptions): { subject: string; html: string; text: string } {
+  const emailLogoUrl = `${getSiteConfig().siteUrl}/brand/logo-mark-email.png`;
   const subject = `Your Teacher Account has been created - ${collegeName}`;
 
   const text = `
@@ -94,12 +96,21 @@ ${collegeName} Administration
           <!-- Header Banner -->
           <tr>
             <td style="background-color: #1F5C4D; padding: 24px 32px; text-align: left;">
-              <h1 style="margin: 0; color: #FFFFFF; font-size: 20px; font-weight: 700; letter-spacing: -0.01em;">
-                ${collegeName}
-              </h1>
-              <p style="margin: 4px 0 0 0; color: #E6F0EC; font-size: 13px;">
-                Teacher Portal Access
-              </p>
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding-right: 12px; vertical-align: middle;">
+                    <img src="${emailLogoUrl}" alt="" width="32" height="32" style="display: block; border: 0; background-color: #FAF9F6; border-radius: 6px; padding: 4px;" />
+                  </td>
+                  <td style="vertical-align: middle;">
+                    <h1 style="margin: 0; color: #FFFFFF; font-size: 20px; font-weight: 700; letter-spacing: -0.01em;">
+                      ${collegeName}
+                    </h1>
+                    <p style="margin: 4px 0 0 0; color: #E6F0EC; font-size: 13px;">
+                      Teacher Portal Access
+                    </p>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 
@@ -316,6 +327,7 @@ export function buildPlatformNotificationEmail(opts: {
   ctaLabel?: string;
   ctaUrl?: string;
 }): { html: string; text: string } {
+  const emailLogoUrl = `${getSiteConfig().siteUrl}/brand/logo-mark-email.png`;
   const text = [
     opts.heading,
     "",
@@ -334,8 +346,17 @@ export function buildPlatformNotificationEmail(opts: {
         <table role="presentation" width="100%" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E4E1DA;border-radius:8px;overflow:hidden;">
           <tr>
             <td style="background-color:#1F5C4D;padding:20px 28px;">
-              <h1 style="margin:0;color:#FFFFFF;font-size:18px;font-weight:700;">${opts.heading}</h1>
-              ${opts.subtitle ? `<p style="margin:4px 0 0 0;color:#E6F0EC;font-size:12px;">${opts.subtitle}</p>` : ""}
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding-right:12px;vertical-align:middle;">
+                    <img src="${emailLogoUrl}" alt="" width="28" height="28" style="display:block;border:0;background-color:#FAF9F6;border-radius:6px;padding:3px;" />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <h1 style="margin:0;color:#FFFFFF;font-size:18px;font-weight:700;">${opts.heading}</h1>
+                    ${opts.subtitle ? `<p style="margin:4px 0 0 0;color:#E6F0EC;font-size:12px;">${opts.subtitle}</p>` : ""}
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>

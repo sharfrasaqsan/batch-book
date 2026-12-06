@@ -6,6 +6,7 @@ import { Building2, ChevronRight, LogOut, ShieldCheck, GraduationCap } from "luc
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Logo } from "@/components/brand/Logo";
 import { performSignOut } from "@/lib/client-auth";
 
 interface MembershipItem {
@@ -64,7 +65,10 @@ export default function ChooseCollegePage() {
   return (
     <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center p-4">
       <div className="w-full max-w-lg flex flex-col gap-4">
-        <div className="text-center">
+        <div className="text-center space-y-2">
+          <div className="flex justify-center">
+            <Logo variant="lockup" size="sm" />
+          </div>
           <h1 className="text-2xl font-serif font-bold text-[#1C1F23]">
             Choose a College
           </h1>
