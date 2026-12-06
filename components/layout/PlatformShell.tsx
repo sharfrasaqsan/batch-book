@@ -15,6 +15,8 @@ import {
   LogOut,
   Loader2,
   KeyRound,
+  Mail,
+  MessageSquare,
 } from "lucide-react";
 
 export interface PlatformShellProps {
@@ -26,6 +28,8 @@ export interface PlatformShellProps {
 const navItems = [
   { label: "Colleges", href: "/platform", icon: Building2, exact: true },
   { label: "Subscriptions", href: "/platform/subscriptions", icon: CreditCard },
+  { label: "Demos", href: "/platform/demos", icon: MessageSquare },
+  { label: "Messages", href: "/platform/messages", icon: Mail },
   { label: "Plans", href: "/platform/plans", icon: Layers },
   { label: "Settings", href: "/platform/settings", icon: Settings },
   { label: "Admins", href: "/platform/admins", icon: ShieldCheck },
@@ -41,14 +45,28 @@ export function PlatformShell({
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [pendingBankCount, setPendingBankCount] = useState(0);
+  const [openDemoCount, setOpenDemoCount] = useState(0);
+  const [openContactCount, setOpenContactCount] = useState(0);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/platform/subscriptions")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data) return;
-        setPendingBankCount(Array.isArray(data.pendingRequests) ? data.pendingRequests.length : 0);
+    Promise.all([
+      fetch("/api/platform/subscriptions").then((res) => (res.ok ? res.json() : null)),
+      fetch("/api/platform/messages").then((res) => (res.ok ? res.json() : null)),
+    ])
+      .then(([subData, msgData]) => {
+        if (!active) return;
+        if (subData) {
+          setPendingBankCount(
+            Array.isArray(subData.pendingRequests) ? subData.pendingRequests.length : 0
+          );
+        }
+        if (msgData) {
+          setOpenDemoCount(typeof msgData.openDemoCount === "number" ? msgData.openDemoCount : 0);
+          setOpenContactCount(
+            typeof msgData.openContactCount === "number" ? msgData.openContactCount : 0
+          );
+        }
       })
       .catch(() => {});
     return () => {
@@ -106,6 +124,16 @@ export function PlatformShell({
                 {item.href === "/platform/subscriptions" && pendingBankCount > 0 && (
                   <span className="px-1.5 py-0.5 rounded-full bg-[#9A5B00] text-[#FFFFFF] text-[10px] font-semibold tabular-nums">
                     {pendingBankCount}
+                  </span>
+                )}
+                {item.href === "/platform/demos" && openDemoCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#1F5C4D] text-[#FFFFFF] text-[10px] font-semibold tabular-nums">
+                    {openDemoCount}
+                  </span>
+                )}
+                {item.href === "/platform/messages" && openContactCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#0369A1] text-[#FFFFFF] text-[10px] font-semibold tabular-nums">
+                    {openContactCount}
                   </span>
                 )}
               </Link>
@@ -173,25 +201,6 @@ export function PlatformShell({
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
-          {pendingBankCount > 0 && pathname !== "/platform/subscriptions" && (
-            <div className="mb-4 p-3 rounded-[6px] border border-[#F3DCB1] bg-[#FBF1DE] text-[#9A5B00] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
-                  <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-[#9A5B00] opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#9A5B00]" />
-                </span>
-                <span>
-                  <strong>
-                    {pendingBankCount} Pending Bank Transfer{pendingBankCount === 1 ? "" : "s"}:
-                  </strong>{" "}
-                  Review uploaded payment proof and approve with 1 click.
-                </span>
-              </div>
-              <Link href="/platform/subscriptions" className="font-semibold underline shrink-0">
-                Review &amp; Approve &rarr;
-              </Link>
-            </div>
-          )}
           {children}
         </main>
       </div>

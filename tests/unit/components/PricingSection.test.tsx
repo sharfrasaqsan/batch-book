@@ -17,10 +17,10 @@ describe("PricingSection (Step W)", () => {
     expect(screen.getByText("Starter")).toBeInTheDocument();
     expect(screen.getByText("Growth")).toBeInTheDocument();
     expect(screen.getByText("Unlimited")).toBeInTheDocument();
-    expect(screen.getByText(/LKR 5,000/)).toBeInTheDocument();
+    expect(screen.getByText(/LKR 1,000/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
-    expect(screen.getByText(/LKR 50,000/)).toBeInTheDocument();
-    expect(screen.getByText(/Save LKR 10,000 per year/)).toBeInTheDocument();
+    expect(screen.getByText(/LKR 10,800/)).toBeInTheDocument();
+    expect(screen.getByText(/Save LKR 1,200 per year/)).toBeInTheDocument();
   });
 });

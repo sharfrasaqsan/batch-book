@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { getCurrentMonthKey } from "@/lib/dates";
+import { checkCollegeFeature } from "@/lib/subscriptions";
 import {
   getSupabaseMonthSummaryReport,
   getSupabasePendingFeesReport,
@@ -15,6 +16,17 @@ export async function GET(request: NextRequest) {
   try {
     const ctx = await requireCollegeRole(["owner"]);
     const supabase = await createServerSupabaseClient();
+    const featureCheck = await checkCollegeFeature(supabase, ctx.collegeId, "monthlyReports");
+    if (!featureCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: `Monthly financial & salary reports require the ${featureCheck.requiredPlan} or Unlimited plan (your current plan: ${featureCheck.planName}).`,
+          requiredPlan: featureCheck.requiredPlan,
+          upgradeUrl: "/owner/more/subscription",
+        },
+        { status: 403 }
+      );
+    }
     const { searchParams } = new URL(request.url);
 
     const requestedYear =

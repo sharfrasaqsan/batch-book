@@ -6,7 +6,7 @@ import { MARKETING_COPY } from "@/content/marketing";
 import { ProductPreview } from "@/components/marketing/ProductPreview";
 import { CollegeSizeTabs } from "@/components/marketing/CollegeSizeTabs";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
-import { Check, X, ArrowRight, Calendar, CreditCard, ShieldCheck, MessageSquare } from "lucide-react";
+import { Check, X, ArrowRight, Calendar, CreditCard, ShieldCheck, MessageSquare, BookOpen, Mail, Landmark } from "lucide-react";
 
 export const dynamic = "force-static";
 
@@ -211,13 +211,140 @@ export default function MarketingHomePage() {
         </RevealOnScroll>
       </section>
 
-      {/* 5. Explore Pages Directory */}
-      <section className="bg-[#FFFFFF]">
+      {/* 5. How It Works (4 Steps) */}
+      <section className="border-b border-[#E4E1DA] bg-[#FFFFFF]">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-2xl mb-8">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+              How It Works
+            </div>
+            <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
+              From bank transfer to running classes in 4 steps
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              {
+                step: "01",
+                title: "Pick a Plan & Transfer",
+                desc: "Choose Starter, Growth, or Unlimited on /pricing and upload your People's Bank slip.",
+              },
+              {
+                step: "02",
+                title: "Workspace Activated",
+                desc: "We verify your transfer, provision your college, and email your owner login link.",
+              },
+              {
+                step: "03",
+                title: "Teachers Mark Sessions",
+                desc: "Add teachers, students, and clash-free slots. Teachers mark sessions in a 3-day window.",
+              },
+              {
+                step: "04",
+                title: "Fees & Salary PDFs",
+                desc: "Collect cash/bank student fees, pay calculated teacher salaries, and export PDFs.",
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="p-5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] space-y-2"
+              >
+                <div className="font-mono text-xs font-semibold text-[#1F5C4D] tabular-nums">
+                  {item.step}
+                </div>
+                <h3 className="font-serif text-base font-semibold text-[#1C1F23]">
+                  {item.title}
+                </h3>
+                <p className="text-xs text-[#5F6670] leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </RevealOnScroll>
+      </section>
+
+      {/* 6. Compact Pricing & Bank Transfer Teaser */}
+      <section className="border-b border-[#E4E1DA] bg-[#FAF9F6]">
+        <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+                Transparent LKR Pricing
+              </div>
+              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
+                Start from LKR 1,000/month &bull; 10% off yearly
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-[#5F6670]">
+                Pay easily via People&apos;s Bank transfer—no credit card or gateway fees.
+              </p>
+            </div>
+            <Link
+              href="/pricing"
+              className="min-h-[42px] px-4 py-2 inline-flex items-center gap-1.5 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium hover:bg-[#17473B] shrink-0"
+            >
+              <Landmark className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+              Compare Plans &amp; Subscribe
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              {
+                name: "Starter",
+                price: "LKR 1,000",
+                yearly: "LKR 10,800/yr",
+                limit: "Up to 100 active students",
+                note: "Core timetables, fee receipts & salary PDFs",
+              },
+              {
+                name: "Growth",
+                price: "LKR 1,500",
+                yearly: "LKR 16,200/yr",
+                limit: "Up to 300 active students",
+                note: "Adds monthly PDF reports, Web Push & college logo",
+              },
+              {
+                name: "Unlimited",
+                price: "LKR 2,000",
+                yearly: "LKR 21,600/yr",
+                limit: "Unlimited active students",
+                note: "Adds multi-college logins & priority onboarding",
+              },
+            ].map((tier) => (
+              <Link
+                key={tier.name}
+                href="/pricing"
+                className="p-5 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] hover:border-[#1F5C4D] transition-colors flex flex-col justify-between gap-3"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-serif text-lg font-semibold text-[#1C1F23]">{tier.name}</h3>
+                    <span className="text-[11px] text-[#5F6670]">{tier.limit}</span>
+                  </div>
+                  <div className="mt-2 flex items-baseline gap-2">
+                    <span className="text-2xl font-semibold text-[#1C1F23] tabular-nums">
+                      {tier.price}
+                    </span>
+                    <span className="text-xs text-[#5F6670]">/ month ({tier.yearly})</span>
+                  </div>
+                  <p className="text-xs text-[#5F6670] mt-2">{tier.note}</p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1F5C4D]">
+                  Subscribe via Bank Transfer <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </RevealOnScroll>
+      </section>
+
+      {/* 7. Explore Pages Directory */}
+      <section className="border-b border-[#E4E1DA] bg-[#FFFFFF]">
         <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23] mb-6">
             Explore the platform
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
               {
                 title: "Features & Live Tools",
@@ -227,9 +354,15 @@ export default function MarketingHomePage() {
               },
               {
                 title: "Pricing & FAQ",
-                desc: "Estimate your LKR plan by student count and view monthly/yearly savings.",
+                desc: "Plans from LKR 1,000/mo (10% off yearly) with instant bank transfer upload.",
                 href: "/pricing",
                 icon: CreditCard,
+              },
+              {
+                title: "Illustrated Setup Guide",
+                desc: "Step-by-step visual guide from Day 1 setup to monthly salary invoices.",
+                href: "/guide",
+                icon: BookOpen,
               },
               {
                 title: "Security & Isolation",
@@ -239,9 +372,15 @@ export default function MarketingHomePage() {
               },
               {
                 title: "Book a Demo",
-                desc: "Chat on WhatsApp or request a callback with our Day 1 checklist.",
+                desc: "Chat on WhatsApp or request a 15-minute walkthrough with our team.",
                 href: "/demo",
                 icon: MessageSquare,
+              },
+              {
+                title: "Contact Us",
+                desc: "Send a question directly to our team inbox for same-day support.",
+                href: "/contact",
+                icon: Mail,
               },
             ].map((card) => {
               const Icon = card.icon;
@@ -266,6 +405,35 @@ export default function MarketingHomePage() {
             })}
           </div>
         </RevealOnScroll>
+      </section>
+
+      {/* 8. Closing Call to Action */}
+      <section className="bg-[#1F5C4D] text-[#FFFFFF]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-serif text-2xl font-semibold">
+              Ready to replace your spreadsheets?
+            </h2>
+            <p className="text-xs sm:text-sm text-[#E6F0EC] mt-1">
+              Start on Starter (LKR 1,000/mo) via bank transfer or book a 15-minute walkthrough.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Link
+              href="/pricing"
+              className="min-h-[44px] px-5 py-2.5 inline-flex items-center gap-1.5 rounded-[6px] bg-[#FFFFFF] text-[#1F5C4D] text-xs sm:text-sm font-semibold hover:bg-[#FAF9F6]"
+            >
+              Subscribe Now
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+            <Link
+              href="/demo"
+              className="min-h-[44px] px-4 py-2.5 inline-flex items-center rounded-[6px] border border-[#FFFFFF]/40 text-[#FFFFFF] text-xs sm:text-sm font-medium hover:bg-[#17473B]"
+            >
+              Book a Demo
+            </Link>
+          </div>
+        </div>
       </section>
     </>
   );

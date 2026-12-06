@@ -2,11 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { AuthError, requireCollegeRole } from "@/lib/auth";
 import { createAdminSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { getSignedAssetUrl } from "@/lib/db";
+import { checkCollegeFeature } from "@/lib/subscriptions";
 
 export async function POST(request: NextRequest) {
   try {
     const ctx = await requireCollegeRole(["owner"]);
     const supabase = await createServerSupabaseClient();
+    const featureCheck = await checkCollegeFeature(supabase, ctx.collegeId, "customBranding");
+    if (!featureCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: `Custom college logo & letterhead require the ${featureCheck.requiredPlan} or Unlimited plan.`,
+          requiredPlan: featureCheck.requiredPlan,
+          upgradeUrl: "/owner/more/subscription",
+        },
+        { status: 403 }
+      );
+    }
     const formData = await request.formData();
     const file = (formData.get("file") || formData.get("logo")) as File | null;
 

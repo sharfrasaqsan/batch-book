@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Card } from "@/components/ui/Card";
-import { Check, Landmark } from "lucide-react";
+import { Check, Landmark, X } from "lucide-react";
 import { formatLKR } from "@/lib/money";
 import type { PricingPlan } from "@/content/pricing";
 import { BankSubscribeModal } from "@/components/marketing/BankSubscribeModal";
@@ -113,7 +113,7 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
         </div>
         {cycle === "yearly" && (
           <span className="text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2.5 py-1 rounded-[6px]">
-            2 months free on yearly billing
+            Save 10% on yearly billing
           </span>
         )}
       </div>
@@ -172,6 +172,16 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                     <li key={feat} className="flex items-start gap-2">
                       <Check
                         className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                  {(plan.excludedFeatures || []).map((feat) => (
+                    <li key={feat} className="flex items-start gap-2 opacity-60">
+                      <X
+                        className="w-4 h-4 text-[#A32A2A] shrink-0 mt-0.5"
                         strokeWidth={1.5}
                         aria-hidden="true"
                       />

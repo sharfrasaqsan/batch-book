@@ -263,3 +263,78 @@ export async function checkStudentCapacity(
     percent,
   };
 }
+
+export type PlanFeatureKey =
+  | "monthlyReports"
+  | "webPushNotifications"
+  | "customBranding"
+  | "multiCollege";
+
+export interface PlanEntitlements {
+  planName: string;
+  monthlyReports: boolean;
+  webPushNotifications: boolean;
+  customBranding: boolean;
+  multiCollege: boolean;
+}
+
+export function getPlanEntitlements(
+  planName: string | null | undefined,
+  isComplimentary = false
+): PlanEntitlements {
+  const normalized = (planName || "").trim().toLowerCase();
+  if (isComplimentary || normalized === "unlimited") {
+    return {
+      planName: planName || "Unlimited",
+      monthlyReports: true,
+      webPushNotifications: true,
+      customBranding: true,
+      multiCollege: true,
+    };
+  }
+  if (normalized === "growth") {
+    return {
+      planName: planName || "Growth",
+      monthlyReports: true,
+      webPushNotifications: true,
+      customBranding: true,
+      multiCollege: false,
+    };
+  }
+  return {
+    planName: planName || "Starter",
+    monthlyReports: false,
+    webPushNotifications: false,
+    customBranding: false,
+    multiCollege: false,
+  };
+}
+
+export async function checkCollegeFeature(
+  supabaseClient: SupabaseClient,
+  collegeId: string,
+  feature: PlanFeatureKey
+): Promise<{ allowed: boolean; planName: string; requiredPlan: "Growth" | "Unlimited" }> {
+  const { data: sub } = await supabaseClient
+    .from("subscriptions")
+    .select("is_complimentary, plans(name)")
+    .eq("college_id", collegeId)
+    .maybeSingle();
+
+  // If no subscription row exists (e.g. legacy or isolated unit test), allow by default
+  if (!sub) {
+    return {
+      allowed: true,
+      planName: "Standard",
+      requiredPlan: feature === "multiCollege" ? "Unlimited" : "Growth",
+    };
+  }
+
+  const planName = (sub as any)?.plans?.name || "Starter";
+  const entitlements = getPlanEntitlements(planName, Boolean(sub.is_complimentary));
+  return {
+    allowed: entitlements[feature],
+    planName: entitlements.planName,
+    requiredPlan: feature === "multiCollege" ? "Unlimited" : "Growth",
+  };
+}

@@ -12,11 +12,20 @@ export function DemoRequestForm() {
   const [collegeName, setCollegeName] = useState("");
   const [contact, setContact] = useState("");
   const [studentCount, setStudentCount] = useState("100-300");
+  const [channel, setChannel] = useState("WhatsApp Screen Share");
+  const [timeSlot, setTimeSlot] = useState("Evening (4 PM – 8 PM)");
   const [note, setNote] = useState("");
   const [website, setWebsite] = useState(""); // Honeypot
   const [submitting, setSubmitting] = useState(false);
   const [doneMsg, setDoneMsg] = useState("");
   const [errMsg, setErrMsg] = useState("");
+
+  const recommendedPlanLabel =
+    studentCount === "Under 100"
+      ? "Starter — LKR 1,000/mo"
+      : studentCount === "100-300"
+      ? "Growth — LKR 1,500/mo"
+      : "Unlimited — LKR 2,000/mo";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -24,11 +33,27 @@ export function DemoRequestForm() {
     setDoneMsg("");
     setSubmitting(true);
 
+    const combinedNote = [
+      `Channel: ${channel}`,
+      `Time: ${timeSlot}`,
+      note.trim(),
+    ]
+      .filter(Boolean)
+      .join(" | ")
+      .slice(0, 400);
+
     try {
       const res = await fetch("/api/public/demo-request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, collegeName, contact, studentCount, note, website }),
+        body: JSON.stringify({
+          name,
+          collegeName,
+          contact,
+          studentCount,
+          note: combinedNote,
+          website,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Unable to send request.");
@@ -114,13 +139,41 @@ export function DemoRequestForm() {
               <option value="300+">300+</option>
             </select>
           </Field>
+          <Field id="demo-channel" label="Walkthrough Format">
+            <select
+              id="demo-channel"
+              value={channel}
+              onChange={(e) => setChannel(e.target.value)}
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+            >
+              <option value="WhatsApp Screen Share">WhatsApp Call + Screen Share</option>
+              <option value="Phone Call">Phone Call</option>
+              <option value="Google Meet">Google Meet</option>
+            </select>
+          </Field>
+          <Field id="demo-time" label="Preferred Time (Sri Lanka)">
+            <select
+              id="demo-time"
+              value={timeSlot}
+              onChange={(e) => setTimeSlot(e.target.value)}
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+            >
+              <option value="Morning (9 AM – 12 PM)">Morning (9 AM – 12 PM)</option>
+              <option value="Afternoon (12 PM – 4 PM)">Afternoon (12 PM – 4 PM)</option>
+              <option value="Evening (4 PM – 8 PM)">Evening (4 PM – 8 PM)</option>
+            </select>
+          </Field>
+          <div className="sm:col-span-2 px-3 py-2 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC]/50 text-xs flex items-center justify-between gap-2">
+            <span className="text-[#5F6670]">Suggested plan for your college size:</span>
+            <span className="font-semibold text-[#1F5C4D] tabular-nums">{recommendedPlanLabel}</span>
+          </div>
           <div className="sm:col-span-2">
-            <Field id="demo-note" label="Note (optional)">
+            <Field id="demo-note" label="Questions or Specific Requirements (optional)">
               <Input
                 id="demo-note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Preferred time for a call"
+                placeholder="e.g. Need help importing existing Grade 6–11 students"
               />
             </Field>
           </div>

@@ -5,6 +5,7 @@ import { DEFAULT_BANK_DETAILS } from "@/content/pricing";
 import {
   checkStudentCapacity,
   computeCollegeAccessState,
+  getPlanEntitlements,
   type BillingCycle,
 } from "@/lib/subscriptions";
 
@@ -79,6 +80,7 @@ export async function GET() {
             effectiveEndDate: access.effectiveEndDate,
             daysLeft: access.daysLeft,
             graceDays,
+            features: getPlanEntitlements(planObj?.name, Boolean(sub.is_complimentary)),
           }
         : null,
       capacity,

@@ -12,7 +12,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { formatLKR } from "@/lib/money";
-import { ArrowLeft, Download, CreditCard, CheckCircle2, Building2, Landmark, FileUp } from "lucide-react";
+import { ArrowLeft, Download, CreditCard, CheckCircle2, Building2, Landmark, FileUp, Check, Copy, Lock } from "lucide-react";
 
 interface OwnerSubscription {
   id: string;
@@ -29,6 +29,12 @@ interface OwnerSubscription {
   effectiveEndDate: string | null;
   daysLeft: number | null;
   graceDays: number;
+  features?: {
+    monthlyReports: boolean;
+    webPushNotifications: boolean;
+    customBranding: boolean;
+    multiCollege: boolean;
+  };
 }
 
 interface OwnerPayment {
@@ -97,6 +103,7 @@ export default function OwnerSubscriptionPage() {
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [proofFile, setProofFile] = useState<File | null>(null);
+  const [copiedBank, setCopiedBank] = useState(false);
   const [sendingNotice, setSendingNotice] = useState(false);
   const proofInputRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState<{ text: string; variant: "success" | "danger" } | null>(null);
@@ -304,11 +311,36 @@ export default function OwnerSubscriptionPage() {
 
           {/* Renewal Instructions */}
           <Card className="p-5">
-            <div className="flex items-center gap-2 mb-2">
-              <Building2 className="w-4 h-4 text-[#1F5C4D]" />
-              <h3 className="font-serif font-semibold text-base text-[#1C1F23]">
-                Renewal & Bank Transfer Instructions
-              </h3>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#1F5C4D]" />
+                <h3 className="font-serif font-semibold text-base text-[#1C1F23]">
+                  Renewal &amp; Bank Transfer Instructions
+                </h3>
+              </div>
+              {platform?.bankDetails && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(platform.bankDetails);
+                    setCopiedBank(true);
+                    setTimeout(() => setCopiedBank(false), 2000);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FAF9F6] text-[11px] font-medium text-[#1C1F23] hover:border-[#1F5C4D] cursor-pointer"
+                >
+                  {copiedBank ? (
+                    <>
+                      <Check className="w-3 h-3 text-[#1F5C4D]" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      Copy Bank Details
+                    </>
+                  )}
+                </button>
+              )}
             </div>
             <p className="text-xs text-[#5F6670] mb-3">
               Pay by bank transfer or cash to {platform?.businessName || "Platform Admin"}, then click{" "}
@@ -330,6 +362,70 @@ export default function OwnerSubscriptionPage() {
             )}
           </Card>
 
+          {/* Plan Features & Entitlements */}
+          {sub?.features && (
+            <Card className="p-5">
+              <h3 className="font-serif font-semibold text-base text-[#1C1F23] mb-3">
+                What&apos;s Included in {sub.planName}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                {[
+                  {
+                    label:
+                      sub.maxStudents !== null
+                        ? `Up to ${sub.maxStudents} active students`
+                        : "Unlimited active students",
+                    enabled: true,
+                    tier: "Core",
+                  },
+                  {
+                    label: "Monthly financial & salary PDF reports",
+                    enabled: sub.features.monthlyReports,
+                    tier: "Growth+",
+                  },
+                  {
+                    label: "Web Push notifications",
+                    enabled: sub.features.webPushNotifications,
+                    tier: "Growth+",
+                  },
+                  {
+                    label: "Custom college logo & letterhead on PDFs",
+                    enabled: sub.features.customBranding,
+                    tier: "Growth+",
+                  },
+                  {
+                    label: "Multi-college owner & teacher logins",
+                    enabled: sub.features.multiCollege,
+                    tier: "Unlimited",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className={`flex items-center justify-between gap-2 p-2.5 rounded-[6px] border ${
+                      item.enabled
+                        ? "border-[#C2DDD4] bg-[#E6F0EC]/40 text-[#1C1F23]"
+                        : "border-[#E4E1DA] bg-[#FAF9F6] text-[#5F6670]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      {item.enabled ? (
+                        <Check className="w-3.5 h-3.5 text-[#1F5C4D] shrink-0" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 text-[#9A5B00] shrink-0" />
+                      )}
+                      <span>{item.label}</span>
+                    </span>
+                    {!item.enabled && (
+                      <span className="px-1.5 py-0.5 rounded bg-[#FBF1DE] text-[#9A5B00] text-[10px] font-semibold shrink-0">
+                        {item.tier}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
           {/* Available Plans (Bank Transfer) */}
           {plans.length > 0 && (
             <Card className="p-5">
@@ -339,7 +435,7 @@ export default function OwnerSubscriptionPage() {
                     Available Plans (Bank Transfer)
                   </h3>
                   <p className="text-xs text-[#5F6670] mt-0.5">
-                    Select a plan to renew or switch via bank transfer.
+                    Select a plan to renew or upgrade via bank transfer (save 10% on yearly).
                   </p>
                 </div>
                 <div className="inline-flex p-1 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6]">

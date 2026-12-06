@@ -14,8 +14,10 @@ export interface MarketingHeaderProps {
 const navLinks = [
   { label: "Features", href: "/features" },
   { label: "Pricing", href: "/pricing" },
+  { label: "Guide", href: "/guide" },
   { label: "Security", href: "/security" },
   { label: "Demo", href: "/demo" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) {

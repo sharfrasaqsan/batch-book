@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (error) {
+      console.error("[demo-request] audit_log insert failed:", error.message);
       return NextResponse.json(
         { error: "Unable to submit demo request right now." },
         { status: 500 }
@@ -98,7 +99,8 @@ export async function POST(request: NextRequest) {
       },
       { status: 201 }
     );
-  } catch {
+  } catch (err) {
+    console.error("[demo-request] unexpected error:", err);
     return NextResponse.json(
       { error: "Unable to submit demo request right now." },
       { status: 500 }

@@ -2,18 +2,41 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { MARKETING_PLANS } from "@/content/pricing";
+import { getPlanEntitlements } from "@/lib/subscriptions";
 
 const ROOT = process.cwd();
 
 describe("College subscription via bank transfer", () => {
-  it("MARKETING_PLANS defines Starter, Growth, and Unlimited with yearly savings", () => {
+  it("MARKETING_PLANS defines Starter (1000), Growth (1500), Unlimited (2000) with 10% yearly discount", () => {
     expect(MARKETING_PLANS).toHaveLength(3);
+    expect(MARKETING_PLANS.map((p) => [p.id, p.monthlyPrice, p.yearlyPrice])).toEqual([
+      ["starter", 1000, 10800],
+      ["growth", 1500, 16200],
+      ["unlimited", 2000, 21600],
+    ]);
     for (const plan of MARKETING_PLANS) {
-      expect(plan.id.length).toBeGreaterThan(0);
-      expect(plan.monthlyPrice).toBeGreaterThan(0);
-      expect(plan.yearlyPrice).toBeGreaterThan(0);
-      expect(plan.yearlyPrice).toBeLessThan(plan.monthlyPrice * 12);
+      expect(plan.yearlyPrice).toBe(Math.round(plan.monthlyPrice * 12 * 0.9));
     }
+  });
+
+  it("getPlanEntitlements enforces Starter, Growth, and Unlimited feature gating", () => {
+    const starter = getPlanEntitlements("Starter");
+    expect(starter.monthlyReports).toBe(false);
+    expect(starter.webPushNotifications).toBe(false);
+    expect(starter.customBranding).toBe(false);
+    expect(starter.multiCollege).toBe(false);
+
+    const growth = getPlanEntitlements("Growth");
+    expect(growth.monthlyReports).toBe(true);
+    expect(growth.webPushNotifications).toBe(true);
+    expect(growth.customBranding).toBe(true);
+    expect(growth.multiCollege).toBe(false);
+
+    const unlimited = getPlanEntitlements("Unlimited");
+    expect(unlimited.monthlyReports).toBe(true);
+    expect(unlimited.webPushNotifications).toBe(true);
+    expect(unlimited.customBranding).toBe(true);
+    expect(unlimited.multiCollege).toBe(true);
   });
 
   it("PricingSection includes Subscribe via Bank Transfer CTA and BankSubscribeModal", () => {

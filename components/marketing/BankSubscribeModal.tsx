@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Building2, Check, CheckCircle2, Copy, FileUp, X } from "lucide-react";
+import { Building2, Check, CheckCircle2, Copy, FileText, FileUp, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Field } from "@/components/ui/Field";
@@ -40,16 +40,15 @@ export function BankSubscribeModal({
   const [bankInfo, setBankInfo] = useState<PlatformBankInfo | null>(null);
   const [loadingBank, setLoadingBank] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedRef, setCopiedRef] = useState(false);
 
   const [collegeName, setCollegeName] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState(todayISO);
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
   const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [website, setWebsite] = useState(""); // Honeypot
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -68,10 +67,6 @@ export function BankSubscribeModal({
     if (!open) return;
     setPlanId(initialPlanId);
     setCycle(initialCycle);
-    const matched = plans.find((p) => p.id === initialPlanId) || plans[0];
-    if (matched) {
-      setAmount(String(initialCycle === "yearly" ? matched.yearlyPrice : matched.monthlyPrice));
-    }
     setErrMsg("");
     setSuccessMsg("");
     setProofFile(null);
@@ -118,21 +113,39 @@ export function BankSubscribeModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!proofFile || !proofFile.type.startsWith("image/")) {
+      setProofPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(proofFile);
+    setProofPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [proofFile]);
+
   if (!open || !selectedPlan) return null;
+
+  const generatedRef = `TMS-${
+    collegeName.trim().replace(/[^a-zA-Z0-9]/g, "").slice(0, 24) || "YourCollege"
+  }`;
+  const yearlySaving = selectedPlan.monthlyPrice * 12 - selectedPlan.yearlyPrice;
+
+  async function handleCopyReference() {
+    try {
+      await navigator.clipboard.writeText(generatedRef);
+      setCopiedRef(true);
+      setTimeout(() => setCopiedRef(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
+  }
 
   function handlePlanChange(nextPlanId: string) {
     setPlanId(nextPlanId);
-    const nextPlan = plans.find((p) => p.id === nextPlanId);
-    if (nextPlan) {
-      setAmount(String(cycle === "yearly" ? nextPlan.yearlyPrice : nextPlan.monthlyPrice));
-    }
   }
 
   function handleCycleChange(nextCycle: "monthly" | "yearly") {
     setCycle(nextCycle);
-    if (selectedPlan) {
-      setAmount(String(nextCycle === "yearly" ? selectedPlan.yearlyPrice : selectedPlan.monthlyPrice));
-    }
   }
 
   async function handleCopyBankDetails() {
@@ -167,10 +180,7 @@ export function BankSubscribeModal({
       formData.append("ownerName", ownerName);
       formData.append("ownerEmail", ownerEmail);
       formData.append("phone", phone);
-      formData.append("reference", reference);
       formData.append("paidOn", paidOn);
-      formData.append("amount", amount);
-      formData.append("note", note);
       formData.append("website", website);
       formData.append("proof", proofFile);
 
@@ -307,31 +317,33 @@ export function BankSubscribeModal({
               </div>
 
               {/* Step 2: Bank Account Details */}
-              <div className="p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
+              <div className="p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#1C1F23]">
                     <Building2 className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.5} />
                     <span>1. Transfer {formatLKR(expectedPrice)} to our bank account</span>
                   </div>
-                  {bankInfo?.bankDetails && (
-                    <button
-                      type="button"
-                      onClick={handleCopyBankDetails}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] hover:border-[#1F5C4D] cursor-pointer"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="w-3 h-3 text-[#1F5C4D]" strokeWidth={1.75} />
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" strokeWidth={1.5} />
-                          Copy
-                        </>
-                      )}
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {bankInfo?.bankDetails && (
+                      <button
+                        type="button"
+                        onClick={handleCopyBankDetails}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] hover:border-[#1F5C4D] cursor-pointer"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="w-3 h-3 text-[#1F5C4D]" strokeWidth={1.75} />
+                            Copied Bank
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" strokeWidth={1.5} />
+                            Copy Bank Details
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {loadingBank ? (
@@ -346,9 +358,33 @@ export function BankSubscribeModal({
                     {bankInfo?.phone || bankInfo?.email
                       ? ` (${[bankInfo.phone, bankInfo.email].filter(Boolean).join(" • ")})`
                       : ""}{" "}
-                    for bank account details, or submit your transfer reference below once paid.
+                    for bank account details, or upload your transfer proof below once paid.
                   </div>
                 )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC]/70 text-xs">
+                  <div>
+                    <span className="text-[#5F6670]">Use transfer remark: </span>
+                    <span className="font-mono font-semibold text-[#1F5C4D]">{generatedRef}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyReference}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-[#C2DDD4] bg-[#FFFFFF] text-[11px] font-medium text-[#1F5C4D] cursor-pointer"
+                  >
+                    {copiedRef ? (
+                      <>
+                        <Check className="w-3 h-3" strokeWidth={1.75} />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" strokeWidth={1.5} />
+                        Copy Ref
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Step 3: Submit Bank Transaction Details */}
@@ -407,15 +443,6 @@ export function BankSubscribeModal({
                       required
                     />
                   </Field>
-                  <Field id="sub-reference" label="Bank Transfer Reference / Slip No" required>
-                    <Input
-                      id="sub-reference"
-                      value={reference}
-                      onChange={(e) => setReference(e.target.value)}
-                      placeholder="e.g. TMS-RoyalCollege"
-                      required
-                    />
-                  </Field>
                   <Field id="sub-paid-on" label="Transfer Date" required>
                     <Input
                       id="sub-paid-on"
@@ -425,25 +452,6 @@ export function BankSubscribeModal({
                       required
                     />
                   </Field>
-                  <Field id="sub-amount" label="Amount Transferred (LKR)" required>
-                    <Input
-                      id="sub-amount"
-                      type="number"
-                      min={1}
-                      step="any"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      required
-                    />
-                  </Field>
-                  <Field id="sub-note" label="Bank / Branch Note (optional)">
-                    <Input
-                      id="sub-note"
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder="e.g. Commercial Bank online transfer"
-                    />
-                  </Field>
                 </div>
 
                 <Field
@@ -451,34 +459,86 @@ export function BankSubscribeModal({
                   label="Bank Transaction Proof (PDF or Image, max 5 MB)"
                   required
                 >
-                  <div className="flex items-center justify-between gap-3 min-h-[44px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] transition-colors text-xs">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex-1 flex items-center justify-between gap-3 text-left min-w-0 cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
-                        <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.5} />
-                        <span className="truncate">
-                          {proofFile
-                            ? `${proofFile.name} (${(proofFile.size / 1024).toFixed(0)} KB)`
-                            : "Choose bank slip / receipt (PDF, JPG, PNG, WEBP)"}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-3 min-h-[44px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] transition-colors text-xs">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex-1 flex items-center justify-between gap-3 text-left min-w-0 cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
+                          <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.5} />
+                          <span className="truncate">
+                            {proofFile
+                              ? `${proofFile.name} (${(proofFile.size / 1024).toFixed(0)} KB)`
+                              : "Choose bank slip / receipt (PDF, JPG, PNG, WEBP)"}
+                          </span>
                         </span>
-                      </span>
-                      <span className="px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] shrink-0">
-                        Browse
-                      </span>
-                    </button>
-                    <input
-                      ref={fileInputRef}
-                      id="sub-proof"
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-                      onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                      className="hidden"
-                    />
+                        <span className="px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] shrink-0">
+                          {proofFile ? "Change" : "Browse"}
+                        </span>
+                      </button>
+                      {proofFile && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProofFile(null);
+                            if (fileInputRef.current) fileInputRef.current.value = "";
+                          }}
+                          aria-label="Remove proof file"
+                          className="p-1.5 rounded-[4px] text-[#A32A2A] hover:bg-[#FBE9E7] cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        </button>
+                      )}
+                      <input
+                        ref={fileInputRef}
+                        id="sub-proof"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                        onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                        className="hidden"
+                      />
+                    </div>
+                    {proofFile && (
+                      <div className="flex items-center gap-3 p-2.5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6]">
+                        {proofPreviewUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={proofPreviewUrl}
+                            alt="Bank slip preview"
+                            className="w-12 h-12 rounded-[4px] object-cover border border-[#E4E1DA] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-[4px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0">
+                            <FileText className="w-5 h-5" strokeWidth={1.5} />
+                          </div>
+                        )}
+                        <div className="min-w-0 text-xs">
+                          <div className="font-medium text-[#1C1F23] truncate">{proofFile.name}</div>
+                          <div className="text-[#5F6670] tabular-nums">
+                            {(proofFile.size / 1024).toFixed(0)} KB &bull; Ready to upload
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </Field>
+
+                <div className="p-3 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span className="font-semibold text-[#1C1F23]">{selectedPlan.name}</span>
+                    <span className="text-[#5F6670] capitalize"> &bull; {cycle} billing</span>
+                    {cycle === "yearly" && yearlySaving > 0 && (
+                      <span className="ml-2 px-1.5 py-0.5 rounded bg-[#E6F0EC] text-[#1F5C4D] text-[10px] font-semibold">
+                        10% off (Save {formatLKR(yearlySaving)})
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-semibold text-[#1F5C4D] tabular-nums">
+                    Total: {formatLKR(expectedPrice)}
+                  </div>
+                </div>
 
                 {errMsg && (
                   <div

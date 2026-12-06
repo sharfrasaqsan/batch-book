@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import {
   FileText,
   Calendar,
@@ -15,6 +16,7 @@ import {
   Phone,
   UserCheck,
   CheckCircle2,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -50,6 +52,7 @@ export function ReportsClientView({ initialYearId }: ReportsClientViewProps) {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [upgradeRequired, setUpgradeRequired] = useState<string | null>(null);
 
   // Individual reports data
   const [monthSummary, setMonthSummary] = useState<MonthSummaryReportData | null>(null);
@@ -98,8 +101,14 @@ export function ReportsClientView({ initialYearId }: ReportsClientViewProps) {
         const json = await res.json();
 
         if (!res.ok) {
+          if (res.status === 403 && json.requiredPlan) {
+            setUpgradeRequired(json.requiredPlan);
+            setErrorMsg(json.error || `Requires ${json.requiredPlan} plan.`);
+            return;
+          }
           throw new Error(json.error || "Failed to load report data.");
         }
+        setUpgradeRequired(null);
 
         const data = json.data;
         setMonthSummary(data.monthSummary);
@@ -122,6 +131,31 @@ export function ReportsClientView({ initialYearId }: ReportsClientViewProps) {
   }, [fetchData]);
 
   const pdfDownloadUrl = `/api/owner/reports/pdf?type=${activeTab}&month=${selectedMonth}&yearId=${initialYearId}`;
+
+  if (upgradeRequired) {
+    return (
+      <Card className="p-6 sm:p-8 text-center max-w-lg mx-auto my-6 space-y-3">
+        <div className="w-10 h-10 rounded-[6px] bg-[#FBF1DE] text-[#9A5B00] flex items-center justify-center mx-auto">
+          <Lock className="w-5 h-5" />
+        </div>
+        <h3 className="font-serif text-lg font-semibold text-[#1C1F23]">
+          Monthly Financial &amp; Salary Reports ({upgradeRequired}+ Plan)
+        </h3>
+        <p className="text-xs sm:text-sm text-[#5F6670]">
+          {errorMsg ||
+            `Upgrade to the ${upgradeRequired} or Unlimited plan to view and download monthly financial statements and salary reports.`}
+        </p>
+        <div className="pt-2">
+          <Link
+            href="/owner/more/subscription"
+            className="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium hover:bg-[#17473B]"
+          >
+            Upgrade Plan via Bank Transfer &rarr;
+          </Link>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6 pb-12">

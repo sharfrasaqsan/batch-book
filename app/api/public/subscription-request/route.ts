@@ -21,12 +21,12 @@ const SubscriptionRequestSchema = z.object({
   ownerName: z.string().trim().min(2, "Please enter your full name.").max(100),
   ownerEmail: z.string().trim().email("Please enter a valid email address.").max(120),
   phone: z.string().trim().min(5, "Please enter a phone or WhatsApp number.").max(40),
-  reference: z.string().trim().min(2, "Please enter the bank transfer reference.").max(120),
+  reference: z.string().trim().max(120).optional().default(""),
   paidOn: z
     .string()
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid transfer date (YYYY-MM-DD)."),
-  amount: z.coerce.number().finite().positive("Transfer amount must be greater than 0."),
+  amount: z.coerce.number().finite().positive().optional(),
   note: z.string().trim().max(400).optional().default(""),
   website: z.string().optional().default(""), // Honeypot
 });
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
         phone: String(formData.get("phone") ?? ""),
         reference: String(formData.get("reference") ?? ""),
         paidOn: String(formData.get("paidOn") ?? ""),
-        amount: formData.get("amount"),
+        amount: formData.get("amount") ? Number(formData.get("amount")) : undefined,
         note: String(formData.get("note") ?? ""),
         website: String(formData.get("website") ?? ""),
       };
@@ -120,9 +120,19 @@ export async function POST(request: NextRequest) {
 
     const matchedPlan = MARKETING_PLANS.find((p) => p.id === parsed.data.planId);
     const planName = matchedPlan ? matchedPlan.name : parsed.data.planId;
+    const finalAmount =
+      parsed.data.amount ??
+      (matchedPlan
+        ? parsed.data.billingCycle === "yearly"
+          ? matchedPlan.yearlyPrice
+          : matchedPlan.monthlyPrice
+        : 0);
+    const finalReference =
+      parsed.data.reference ||
+      `TMS-${parsed.data.collegeName.replace(/[^a-zA-Z0-9]/g, "").slice(0, 24) || "COLLEGE"}`;
 
     const admin = createAdminSupabaseClient();
-    const safeSlug = parsed.data.reference.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "proof";
+    const safeSlug = finalReference.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "proof";
     const ext = extFromFile(proofFile, resolvedMime);
     const objectPath = `subscription-proofs/${Date.now()}-${safeSlug}.${ext}`;
     const buffer = Buffer.from(await proofFile.arrayBuffer());
@@ -150,9 +160,9 @@ export async function POST(request: NextRequest) {
         plan_name: planName,
         billing_cycle: parsed.data.billingCycle,
         payment_method: "bank",
-        amount: parsed.data.amount,
+        amount: finalAmount,
         paid_on: parsed.data.paidOn,
-        reference: parsed.data.reference,
+        reference: finalReference,
         college_name: parsed.data.collegeName,
         owner_name: parsed.data.ownerName,
         owner_email: parsed.data.ownerEmail,
@@ -192,12 +202,12 @@ export async function POST(request: NextRequest) {
 
     const adminEmailContent = buildPlatformNotificationEmail({
       heading: `New Bank Transfer Subscription: ${parsed.data.collegeName}`,
-      subtitle: `${planName} (${parsed.data.billingCycle}) — LKR ${parsed.data.amount.toLocaleString("en-LK")}`,
+      subtitle: `${planName} (${parsed.data.billingCycle}) — LKR ${finalAmount.toLocaleString("en-LK")}`,
       bodyLines: [
         `<strong>College:</strong> ${parsed.data.collegeName}`,
         `<strong>Owner:</strong> ${parsed.data.ownerName} (${parsed.data.ownerEmail})`,
         `<strong>Phone / WhatsApp:</strong> ${parsed.data.phone}`,
-        `<strong>Reference:</strong> ${parsed.data.reference} (Paid on ${parsed.data.paidOn})`,
+        `<strong>Reference:</strong> ${finalReference} (Paid on ${parsed.data.paidOn})`,
         `<strong>Proof:</strong> ${proofFile.name} uploaded`,
         ...(parsed.data.note ? [`<strong>Note:</strong> ${parsed.data.note}`] : []),
       ],
@@ -210,7 +220,7 @@ export async function POST(request: NextRequest) {
       subtitle: platformRow?.business_name || "Tutorial College Manager",
       bodyLines: [
         `Hi ${parsed.data.ownerName},`,
-        `We received your bank transfer details (Ref: <strong>${parsed.data.reference}</strong>) and proof (<strong>${proofFile.name}</strong>) for the <strong>${planName} (${parsed.data.billingCycle})</strong> plan.`,
+        `We received your bank transfer details (Ref: <strong>${finalReference}</strong>) and proof (<strong>${proofFile.name}</strong>) for the <strong>${planName} (${parsed.data.billingCycle})</strong> plan.`,
         `Our team is verifying the transfer in our People's Bank account. As soon as it is approved, your college will be activated and we will email your login instructions to ${parsed.data.ownerEmail}.`,
       ],
     });
@@ -219,7 +229,7 @@ export async function POST(request: NextRequest) {
       adminEmails.length > 0
         ? sendTransactionalEmail({
             to: adminEmails,
-            subject: `[New Subscription] ${parsed.data.collegeName} — ${planName} (Ref: ${parsed.data.reference})`,
+            subject: `[New Subscription] ${parsed.data.collegeName} — ${planName} (Ref: ${finalReference})`,
             html: adminEmailContent.html,
             text: adminEmailContent.text,
           })
@@ -236,8 +246,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        reference: parsed.data.reference,
-        message: `Bank transfer reference ${parsed.data.reference} and proof (${proofFile.name}) received for ${planName} (${parsed.data.billingCycle}). We will verify the payment and email your login details to ${parsed.data.ownerEmail}.`,
+        reference: finalReference,
+        message: `Bank transfer reference ${finalReference} and proof (${proofFile.name}) received for ${planName} (${parsed.data.billingCycle}). We will verify the payment and email your login details to ${parsed.data.ownerEmail}.`,
       },
       { status: 201 }
     );

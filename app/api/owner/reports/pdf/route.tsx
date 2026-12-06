@@ -22,6 +22,7 @@ import {
   getSupabaseTeacherSalaryReport,
 } from "@/lib/db/reports";
 import { formatLKR } from "@/lib/money";
+import { checkCollegeFeature } from "@/lib/subscriptions";
 
 const styles = StyleSheet.create({
   page: { padding: 36, fontSize: 9, fontFamily: "Helvetica", color: "#1C1F23", backgroundColor: "#FFFFFF" },
@@ -131,6 +132,17 @@ export async function GET(request: NextRequest) {
   try {
     const ctx = await requireCollegeRole(["owner"]);
     const supabase = await createServerSupabaseClient();
+    const featureCheck = await checkCollegeFeature(supabase, ctx.collegeId, "monthlyReports");
+    if (!featureCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: `Monthly PDF reports require the ${featureCheck.requiredPlan} or Unlimited plan.`,
+          requiredPlan: featureCheck.requiredPlan,
+          upgradeUrl: "/owner/more/subscription",
+        },
+        { status: 403 }
+      );
+    }
     const { searchParams } = new URL(request.url);
 
     const requestedYear =

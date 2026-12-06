@@ -29,11 +29,17 @@ export function MarketingFooter({ config, demoUrl }: MarketingFooterProps) {
           <Link href="/pricing" className="hover:text-[#1C1F23] transition-colors">
             Pricing
           </Link>
+          <Link href="/guide" className="hover:text-[#1C1F23] transition-colors">
+            Guide
+          </Link>
           <Link href="/security" className="hover:text-[#1C1F23] transition-colors">
             Security
           </Link>
           <Link href="/demo" className="hover:text-[#1C1F23] transition-colors">
             Book a demo
+          </Link>
+          <Link href="/contact" className="hover:text-[#1C1F23] transition-colors">
+            Contact
           </Link>
           <Link href="/terms" className="hover:text-[#1C1F23] transition-colors">
             Terms

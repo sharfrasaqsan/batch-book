@@ -14,51 +14,66 @@ export interface PricingPlan {
   yearlyPrice: number;
   studentLimit: number | null;
   features: string[];
+  excludedFeatures?: string[];
 }
 
 /**
- * Public pricing plans shown on /.
- * Matches the seeded plans in supabase/migrations/20261204000006_college_subscriptions.sql.
- * Later this can be swapped to read directly from the `plans` table without changing PricingSection.
+ * Public pricing plans shown on /pricing.
+ * Annual billing includes a 10% discount (monthlyPrice * 12 * 0.9).
+ * Matches the seeded plans in supabase/migrations/20261205000001_update_plan_pricing.sql.
  */
 export const MARKETING_PLANS: PricingPlan[] = [
   {
     id: "starter",
     name: "Starter",
-    monthlyPrice: 5000,
-    yearlyPrice: 50000,
+    monthlyPrice: 1000,
+    yearlyPrice: 10800,
     studentLimit: 100,
     features: [
-      "Up to 100 students",
-      "Unlimited teachers and classes",
+      "Up to 100 active students",
+      "Unlimited teachers, subjects & classes",
       "Timetable clash checks & 3-day marking window",
-      "Fee receipts & teacher salary invoice PDFs",
+      "Student fee tracking & PDF receipts",
+      "Teacher salary calculation & PDF invoices",
+      "Academic years & automatic grade promotion",
+    ],
+    excludedFeatures: [
+      "Monthly financial & salary PDF reports",
+      "Web Push notifications",
+      "Custom college logo on PDFs",
+      "Multi-college owner & teacher logins",
     ],
   },
   {
     id: "growth",
     name: "Growth",
-    monthlyPrice: 10000,
-    yearlyPrice: 100000,
+    monthlyPrice: 1500,
+    yearlyPrice: 16200,
     studentLimit: 300,
     features: [
-      "Up to 300 students",
+      "Up to 300 active students",
       "Everything in Starter",
       "Monthly financial & salary PDF reports",
       "In-app & Web Push notifications",
+      "Custom college logo & letterhead on PDFs",
+    ],
+    excludedFeatures: [
+      "Unlimited students",
+      "Multi-college owner & teacher logins",
     ],
   },
   {
     id: "unlimited",
     name: "Unlimited",
-    monthlyPrice: 20000,
-    yearlyPrice: 200000,
+    monthlyPrice: 2000,
+    yearlyPrice: 21600,
     studentLimit: null,
     features: [
-      "Unlimited students",
+      "Unlimited active students",
       "Everything in Growth",
-      "Owner & Teacher multi-college logins",
-      "Priority onboarding support",
+      "Multi-college owner & teacher logins",
+      "Priority onboarding & setup support",
     ],
+    excludedFeatures: [],
   },
 ];
