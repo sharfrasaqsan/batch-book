@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { AuthError, requireCollegeRole } from "@/lib/auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   checkStudentCapacity,
   computeCollegeAccessState,
@@ -14,7 +14,9 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const ctx = await requireCollegeRole(["owner"], { allowLockedOrSuspended: true });
-    const supabase = await createServerSupabaseClient();
+    // Locked/suspended colleges have is_member() = false in RLS, so read subscription
+    // metadata scoped strictly to ctx.collegeId after owner membership verification.
+    const supabase = createAdminSupabaseClient();
 
     const [{ data: college }, { data: sub }, { data: payments }, { data: settings }, { data: plansRows }, capacity] =
       await Promise.all([
@@ -120,6 +122,7 @@ export async function GET() {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
+    console.error("[owner/subscription:GET]", err);
     return NextResponse.json({ error: "Failed to load subscription." }, { status: 500 });
   }
 }

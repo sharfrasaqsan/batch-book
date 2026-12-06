@@ -33,6 +33,11 @@ jobs:
         run: npm run test:unit
 
       - name: Run Integration Tests
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CI_REQUIRE_REAL_DB: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
         run: npm run test:integration
 
       - name: Install Playwright Browsers

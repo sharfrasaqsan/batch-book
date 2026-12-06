@@ -1,7 +1,7 @@
 import { cookies } from "next/headers.js";
 import { NextResponse, type NextRequest } from "next/server.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createServerSupabaseClient } from "./supabase/server.ts";
+import { createAdminSupabaseClient, createServerSupabaseClient } from "./supabase/server.ts";
 import type { AuthUser, UserRole } from "../types/index.ts";
 import type { AccessState } from "./subscriptions.ts";
 
@@ -139,7 +139,10 @@ export async function requireCollegeRole(
     memberships.find((m) => m.role === "owner") || memberships[0];
 
   // Check college status on EVERY request (suspended colleges are refused)
-  const { data: college, error: colError } = await supabase
+  const collegeReader = options?.allowLockedOrSuspended
+    ? createAdminSupabaseClient()
+    : supabase;
+  const { data: college, error: colError } = await collegeReader
     .from("colleges")
     .select("id, name, logo_path, status")
     .eq("id", activeCollegeId)
