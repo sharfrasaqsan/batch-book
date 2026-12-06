@@ -96,6 +96,7 @@ describe("Step S Subscription Period Math & Access State", () => {
       periodTo: "2026-05-09",
       currentPeriodStart: "2026-04-10",
       paidThrough: "2026-05-09",
+      isLifetime: false,
     });
   });
 

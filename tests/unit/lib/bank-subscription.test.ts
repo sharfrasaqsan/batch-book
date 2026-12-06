@@ -55,7 +55,7 @@ describe("College subscription via bank transfer", () => {
     );
     expect(src).toMatch(/platform_subscription_request/);
     expect(src).toMatch(/payment_method:\s*"bank"/);
-    expect(src).toMatch(/z\.enum\(\["monthly",\s*"yearly"\]\)/);
+    expect(src).toMatch(/z\.enum\(\["monthly",\s*"yearly",\s*"one_time"\]\)/);
     expect(src).toMatch(/ALLOWED_PROOF_TYPES/);
     expect(src).toMatch(/proof_path/);
   });
