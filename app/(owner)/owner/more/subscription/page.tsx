@@ -19,10 +19,11 @@ interface OwnerSubscription {
   planId?: string;
   planName: string;
   maxStudents: number | null;
-  billingCycle: "monthly" | "yearly";
+  billingCycle: "monthly" | "yearly" | "one_time";
   price: number;
   status: string;
   isComplimentary: boolean;
+  isLifetime?: boolean;
   trialEndsOn: string | null;
   paidThrough: string | null;
   accessState: "trial" | "active" | "grace" | "locked" | "suspended" | "complimentary";
@@ -56,6 +57,8 @@ interface AvailablePlan {
   name: string;
   monthlyPrice: number;
   yearlyPrice: number;
+  oneTimePrice: number | null;
+  oneTimeTermMonths: number | null;
   maxStudents: number | null;
 }
 
@@ -92,12 +95,12 @@ export default function OwnerSubscriptionPage() {
   } | null>(null);
   const [payments, setPayments] = useState<OwnerPayment[]>([]);
   const [plans, setPlans] = useState<AvailablePlan[]>([]);
-  const [planCycle, setPlanCycle] = useState<"monthly" | "yearly">("monthly");
+  const [planCycle, setPlanCycle] = useState<"monthly" | "yearly" | "one_time">("monthly");
   const [loading, setLoading] = useState(true);
 
   const [paidSheetOpen, setPaidSheetOpen] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState("");
-  const [selectedCycle, setSelectedCycle] = useState<"monthly" | "yearly">("monthly");
+  const [selectedCycle, setSelectedCycle] = useState<"monthly" | "yearly" | "one_time">("monthly");
   const [transferAmount, setTransferAmount] = useState("");
   const [paidOn, setPaidOn] = useState(() => new Date().toISOString().slice(0, 10));
   const [reference, setReference] = useState("");
@@ -136,12 +139,21 @@ export default function OwnerSubscriptionPage() {
     load();
   }, [load]);
 
-  function openPaidSheetForPlan(plan?: AvailablePlan, cycleOverride?: "monthly" | "yearly") {
+  function openPaidSheetForPlan(
+    plan?: AvailablePlan,
+    cycleOverride?: "monthly" | "yearly" | "one_time"
+  ) {
     const nextCycle = cycleOverride || planCycle;
     setSelectedCycle(nextCycle);
     if (plan) {
       setSelectedPlanId(plan.id);
-      setTransferAmount(String(nextCycle === "yearly" ? plan.yearlyPrice : plan.monthlyPrice));
+      const amt =
+        nextCycle === "one_time"
+          ? plan.oneTimePrice ?? plan.monthlyPrice
+          : nextCycle === "yearly"
+          ? plan.yearlyPrice
+          : plan.monthlyPrice;
+      setTransferAmount(String(amt));
     } else if (sub) {
       setSelectedPlanId(sub.planId || "");
       setTransferAmount(String(sub.price || ""));
@@ -243,7 +255,7 @@ export default function OwnerSubscriptionPage() {
                       <div>
                         <div className="text-[#5F6670]">Billing Cycle</div>
                         <div className="font-semibold text-[#1C1F23] capitalize mt-0.5">
-                          {sub.billingCycle}
+                          {sub.billingCycle === "one_time" ? "One-time" : sub.billingCycle}
                         </div>
                       </div>
                       <div>
@@ -254,26 +266,36 @@ export default function OwnerSubscriptionPage() {
                       </div>
                       <div>
                         <div className="text-[#5F6670]">
-                          {sub.paidThrough ? "Expiry / Next Renewal" : "Trial Ends"}
+                          {sub.isLifetime
+                            ? "Access"
+                            : sub.paidThrough
+                            ? "Valid Until"
+                            : "Trial Ends"}
                         </div>
                         <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
                           {sub.isComplimentary
                             ? "Never expires"
+                            : sub.isLifetime
+                            ? "Lifetime access"
                             : sub.paidThrough || sub.trialEndsOn || "—"}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[#5F6670]">Days Left</div>
+                        <div className="text-[#5F6670]">
+                          {sub.isLifetime ? "Paid On" : "Days Left"}
+                        </div>
                         <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
                           {sub.isComplimentary
                             ? "Unlimited"
+                            : sub.isLifetime
+                            ? payments.find((pm) => !pm.isReversal)?.paidOn || "—"
                             : sub.daysLeft !== null
                             ? `${sub.daysLeft} day${Math.abs(sub.daysLeft) === 1 ? "" : "s"}`
                             : "—"}
                         </div>
                       </div>
                     </div>
-                    {!sub.isComplimentary && (
+                    {!sub.isComplimentary && !sub.isLifetime && (
                       <div className="mt-4 pt-3 border-t border-[#E4E1DA] text-xs text-[#5F6670] space-y-1">
                         <div>
                           <span className="font-semibold text-[#1C1F23]">How renewal works:</span>{" "}
@@ -461,11 +483,31 @@ export default function OwnerSubscriptionPage() {
                   >
                     Yearly
                   </button>
+                  {plans.some((p) => p.oneTimePrice !== null) && (
+                    <button
+                      type="button"
+                      onClick={() => setPlanCycle("one_time")}
+                      className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer ${
+                        planCycle === "one_time"
+                          ? "bg-[#1F5C4D] text-[#FFFFFF]"
+                          : "text-[#5F6670] hover:text-[#1C1F23]"
+                      }`}
+                    >
+                      One-time
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {plans.map((pl) => {
-                  const price = planCycle === "yearly" ? pl.yearlyPrice : pl.monthlyPrice;
+                {plans
+                  .filter((pl) => planCycle !== "one_time" || pl.oneTimePrice !== null)
+                  .map((pl) => {
+                  const price =
+                    planCycle === "one_time"
+                      ? pl.oneTimePrice ?? pl.monthlyPrice
+                      : planCycle === "yearly"
+                      ? pl.yearlyPrice
+                      : pl.monthlyPrice;
                   const isCurrent = sub?.planId === pl.id && sub?.billingCycle === planCycle;
                   return (
                     <div
@@ -495,7 +537,9 @@ export default function OwnerSubscriptionPage() {
                         <div className="text-lg font-semibold text-[#1C1F23] tabular-nums mt-2">
                           {formatLKR(price)}{" "}
                           <span className="text-xs font-normal text-[#5F6670]">
-                            / {planCycle === "yearly" ? "year" : "month"}
+                            {planCycle === "one_time"
+                              ? "one-time"
+                              : `/ ${planCycle === "yearly" ? "year" : "month"}`}
                           </span>
                         </div>
                       </div>
@@ -609,13 +653,17 @@ export default function OwnerSubscriptionPage() {
                   id="paid-cycle"
                   value={selectedCycle}
                   onChange={(e) => {
-                    const nextCycle = e.target.value as "monthly" | "yearly";
+                    const nextCycle = e.target.value as "monthly" | "yearly" | "one_time";
                     setSelectedCycle(nextCycle);
                     const matched = plans.find((p) => p.id === selectedPlanId);
                     if (matched) {
                       setTransferAmount(
                         String(
-                          nextCycle === "yearly" ? matched.yearlyPrice : matched.monthlyPrice
+                          nextCycle === "one_time"
+                            ? matched.oneTimePrice ?? matched.monthlyPrice
+                            : nextCycle === "yearly"
+                            ? matched.yearlyPrice
+                            : matched.monthlyPrice
                         )
                       );
                     }
@@ -624,6 +672,7 @@ export default function OwnerSubscriptionPage() {
                 >
                   <option value="monthly">Monthly</option>
                   <option value="yearly">Yearly</option>
+                  <option value="one_time">One-time</option>
                 </select>
               </Field>
             </div>

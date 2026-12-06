@@ -16,9 +16,10 @@ interface SubscriptionRow {
   collegeName: string;
   slug: string;
   planName: string;
-  billingCycle: "monthly" | "yearly";
+  billingCycle: "monthly" | "yearly" | "one_time";
   price: number;
   accessState: "trial" | "active" | "grace" | "locked" | "suspended" | "complimentary";
+  isLifetime?: boolean;
   effectiveEndDate: string | null;
   paidThrough: string | null;
   trialEndsOn: string | null;
@@ -48,6 +49,8 @@ interface PendingBankRequest {
 interface Metrics {
   mrr: number;
   collectedThisMonth: number;
+  oneTimeSalesThisMonth: number;
+  lifetimeCollegesCount: number;
   expiringIn7Days: number;
   graceOrLockedCount: number;
 }
@@ -144,6 +147,7 @@ export default function PlatformSubscriptionsPage() {
     if (filter === "all") return true;
     if (filter === "expiring") {
       return (
+        !r.isLifetime &&
         (r.accessState === "trial" || r.accessState === "active") &&
         r.daysLeft !== null &&
         r.daysLeft >= 0 &&
@@ -161,9 +165,9 @@ export default function PlatformSubscriptionsPage() {
       />
 
       {metrics && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-4">
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Monthly Recurring Revenue</div>
+            <div className="text-xs text-[#5F6670]">Monthly Recurring (MRR)</div>
             <div className="text-xl font-bold text-[#1C1F23] tabular-nums mt-1">
               {formatLKR(metrics.mrr)}
             </div>
@@ -172,6 +176,18 @@ export default function PlatformSubscriptionsPage() {
             <div className="text-xs text-[#5F6670]">Collected This Month</div>
             <div className="text-xl font-bold text-[#1F5C4D] tabular-nums mt-1">
               {formatLKR(metrics.collectedThisMonth)}
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="text-xs text-[#5F6670]">One-time Sales (Month)</div>
+            <div className="text-xl font-bold text-[#1F5C4D] tabular-nums mt-1">
+              {formatLKR(metrics.oneTimeSalesThisMonth ?? 0)}
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="text-xs text-[#5F6670]">Lifetime Colleges</div>
+            <div className="text-xl font-bold text-[#1F5C4D] tabular-nums mt-1">
+              {metrics.lifetimeCollegesCount ?? 0}
             </div>
           </Card>
           <Card className="p-4">
@@ -345,17 +361,28 @@ export default function PlatformSubscriptionsPage() {
                         <div className="text-xs font-mono text-[#5F6670]">/{r.slug}</div>
                       </td>
                       <td className="py-3 px-4">{r.planName}</td>
-                      <td className="py-3 px-4 capitalize">{r.billingCycle}</td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${badge.cls}`}
-                        >
-                          {badge.label}
-                        </span>
+                      <td className="py-3 px-4 capitalize">
+                        {r.billingCycle === "one_time" ? "One-time" : r.billingCycle}
                       </td>
-                      <td className="py-3 px-4 tabular-nums">{dateVal}</td>
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${badge.cls}`}
+                          >
+                            {badge.label}
+                          </span>
+                          {r.isLifetime && (
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-[#E6F0EC] text-[#1F5C4D]">
+                              Lifetime
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 tabular-nums">
+                        {r.isLifetime ? "Lifetime" : dateVal}
+                      </td>
                       <td className="py-3 px-4 text-right tabular-nums">
-                        {r.daysLeft !== null ? `${r.daysLeft}d` : "—"}
+                        {r.isLifetime ? "—" : r.daysLeft !== null ? `${r.daysLeft}d` : "—"}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums font-medium">
                         {r.accessState === "complimentary" ? "Free" : formatLKR(r.price)}
@@ -390,19 +417,28 @@ export default function PlatformSubscriptionsPage() {
                           {r.collegeName}
                         </div>
                         <div className="text-xs text-[#5F6670]">
-                          {r.planName} • {r.billingCycle}
+                          {r.planName} &bull;{" "}
+                          {r.billingCycle === "one_time" ? "One-time" : r.billingCycle}
                         </div>
                       </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase shrink-0 ${badge.cls}`}
-                      >
-                        {badge.label}
-                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {r.isLifetime && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-[#E6F0EC] text-[#1F5C4D]">
+                            Lifetime
+                          </span>
+                        )}
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badge.cls}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
                     </div>
                     <div className="flex items-center justify-between text-xs text-[#5F6670] pt-1 border-t border-[#E4E1DA]">
                       <span className="tabular-nums">
-                        Through: {dateVal}
-                        {r.daysLeft !== null ? ` (${r.daysLeft}d)` : ""}
+                        {r.isLifetime
+                          ? "Lifetime access"
+                          : `Through: ${dateVal}${r.daysLeft !== null ? ` (${r.daysLeft}d)` : ""}`}
                       </span>
                       <span className="font-semibold text-[#1C1F23] tabular-nums">
                         {r.accessState === "complimentary" ? "Free" : formatLKR(r.price)}

@@ -13,9 +13,11 @@ export interface PricingSectionProps {
 }
 
 export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
-  const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
+  const [cycle, setCycle] = useState<"monthly" | "yearly" | "one_time">("monthly");
   const [studentCount, setStudentCount] = useState<number>(150);
   const [subscribePlanId, setSubscribePlanId] = useState<string | null>(null);
+
+  const hasOneTimePlans = plans.some((p) => p.oneTimePrice !== null && p.oneTimePrice !== undefined);
 
   if (plans.length === 0) {
     return (
@@ -42,9 +44,22 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
     );
   }
 
+  const visiblePlans =
+    cycle === "one_time"
+      ? plans.filter((p) => p.oneTimePrice !== null && p.oneTimePrice !== undefined)
+      : plans;
+
   const recommendedPlan =
-    plans.find((p) => p.studentLimit === null || studentCount <= p.studentLimit) ||
-    plans[plans.length - 1];
+    visiblePlans.find((p) => p.studentLimit === null || studentCount <= p.studentLimit) ||
+    visiblePlans[visiblePlans.length - 1] ||
+    plans[0];
+
+  const recPrice =
+    cycle === "one_time"
+      ? recommendedPlan.oneTimePrice ?? recommendedPlan.monthlyPrice
+      : cycle === "yearly"
+      ? recommendedPlan.yearlyPrice
+      : recommendedPlan.monthlyPrice;
 
   return (
     <div>
@@ -73,11 +88,8 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
         <div className="text-xs sm:text-right shrink-0">
           <div className="text-[#5F6670]">Recommended plan</div>
           <div className="font-semibold text-[#1F5C4D] mt-0.5 tabular-nums">
-            {recommendedPlan.name} (
-            {formatLKR(
-              cycle === "yearly" ? recommendedPlan.yearlyPrice : recommendedPlan.monthlyPrice
-            )}
-            /{cycle === "yearly" ? "yr" : "mo"})
+            {recommendedPlan.name} ({formatLKR(recPrice)}
+            {cycle === "one_time" ? " once" : cycle === "yearly" ? "/yr" : "/mo"})
           </div>
         </div>
       </div>
@@ -110,17 +122,48 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
           >
             Yearly
           </button>
+          {hasOneTimePlans && (
+            <button
+              type="button"
+              onClick={() => setCycle("one_time")}
+              className={`px-3.5 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+                cycle === "one_time"
+                  ? "bg-[#1F5C4D] text-[#FFFFFF]"
+                  : "text-[#5F6670] hover:text-[#1C1F23]"
+              }`}
+            >
+              One-time
+            </button>
+          )}
         </div>
         {cycle === "yearly" && (
           <span className="text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2.5 py-1 rounded-[6px]">
             Save 10% on yearly billing
           </span>
         )}
+        {cycle === "one_time" && (
+          <span className="text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2.5 py-1 rounded-[6px]">
+            Pay once, no renewals
+          </span>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {plans.map((plan) => {
-          const price = cycle === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
+      <div
+        className={`grid grid-cols-1 gap-4 ${
+          visiblePlans.length === 1
+            ? "md:grid-cols-1 max-w-md"
+            : visiblePlans.length === 2
+            ? "md:grid-cols-2 max-w-3xl"
+            : "md:grid-cols-3"
+        }`}
+      >
+        {visiblePlans.map((plan) => {
+          const price =
+            cycle === "one_time"
+              ? plan.oneTimePrice ?? plan.monthlyPrice
+              : cycle === "yearly"
+              ? plan.yearlyPrice
+              : plan.monthlyPrice;
           const yearlySaving = plan.monthlyPrice * 12 - plan.yearlyPrice;
           const isRecommended = recommendedPlan.id === plan.id;
 
@@ -157,12 +200,24 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                     {formatLKR(price)}
                     <span className="text-xs font-normal text-[#5F6670]">
                       {" "}
-                      / {cycle === "yearly" ? "year" : "month"}
+                      {cycle === "one_time"
+                        ? "one-time"
+                        : `/ ${cycle === "yearly" ? "year" : "month"}`}
                     </span>
                   </div>
                   {cycle === "yearly" && yearlySaving > 0 && (
                     <div className="text-xs text-[#1F5C4D] mt-1 tabular-nums">
                       Save {formatLKR(yearlySaving)} per year
+                    </div>
+                  )}
+                  {cycle === "one_time" && (
+                    <div className="text-xs text-[#1F5C4D] mt-1 space-y-0.5">
+                      <div className="font-medium">Pay once, no renewals</div>
+                      <div className="text-[#5F6670]">
+                        {plan.oneTimeTermMonths !== null
+                          ? `Includes hosting and support for ${plan.oneTimeTermMonths} months`
+                          : "Includes hosting and support for as long as the service operates"}
+                      </div>
                     </div>
                   )}
                 </div>

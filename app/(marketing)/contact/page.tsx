@@ -110,7 +110,7 @@ export default function ContactPage() {
             {
               icon: Landmark,
               title: "Subscribe via Bank Transfer",
-              desc: "Pick Starter (LKR 1,000/mo), Growth (LKR 1,500/mo), or Unlimited and upload your slip.",
+              desc: "Pick Starter (LKR 1,000/mo or one-time), Growth (LKR 1,500/mo), or Unlimited and upload your slip.",
               href: "/pricing",
               cta: "View Plans",
             },

@@ -42,9 +42,10 @@ interface DashboardData {
 
 interface OverviewSubscription {
   planName: string;
-  billingCycle: "monthly" | "yearly";
+  billingCycle: "monthly" | "yearly" | "one_time";
   accessState: "trial" | "active" | "grace" | "locked" | "suspended" | "complimentary";
   isComplimentary: boolean;
+  isLifetime?: boolean;
   trialEndsOn: string | null;
   paidThrough: string | null;
   effectiveEndDate: string | null;
@@ -55,6 +56,7 @@ export default function OwnerHomePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<OverviewSubscription | null>(null);
+  const [subPaidOn, setSubPaidOn] = useState<string | null>(null);
   const [data, setData] = useState<DashboardData>({
     selectedYear: "",
     studentCount: 0,
@@ -83,6 +85,10 @@ export default function OwnerHomePage() {
       if (subRes && subRes.ok) {
         const subJson = await subRes.json();
         setSubscription(subJson.subscription || null);
+        const firstPay = Array.isArray(subJson.payments)
+          ? subJson.payments.find((p: any) => !p.isReversal)
+          : null;
+        setSubPaidOn(firstPay?.paidOn || null);
       }
     } catch (err: any) {
       console.warn("Failed to load dashboard statistics:", err);
@@ -228,10 +234,19 @@ export default function OwnerHomePage() {
                     <span className="capitalize text-[#5F6670]">
                       {subscription.accessState === "trial"
                         ? "Free Trial"
+                        : subscription.billingCycle === "one_time"
+                        ? "One-time"
                         : subscription.billingCycle}
                     </span>
+                    {subscription.isLifetime && subPaidOn && (
+                      <>
+                        <span className="text-[#5F6670] mx-1.5">&bull;</span>
+                        <span className="text-[#5F6670] tabular-nums">Paid {subPaidOn}</span>
+                      </>
+                    )}
                     {(subscription.paidThrough || subscription.trialEndsOn) &&
-                      !subscription.isComplimentary && (
+                      !subscription.isComplimentary &&
+                      !subscription.isLifetime && (
                         <>
                           <span className="text-[#5F6670] mx-1.5">&bull;</span>
                           <span className="text-[#5F6670] tabular-nums">
@@ -258,6 +273,8 @@ export default function OwnerHomePage() {
                   >
                     {subscription.isComplimentary
                       ? "Complimentary (Unlimited)"
+                      : subscription.isLifetime
+                      ? "Lifetime access"
                       : subscription.daysLeft !== null
                       ? subscription.daysLeft <= 0
                         ? "Expired — Renew Now"

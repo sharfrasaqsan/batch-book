@@ -14,7 +14,7 @@ export interface BankSubscribeModalProps {
   onClose: () => void;
   plans: PricingPlan[];
   initialPlanId: string;
-  initialCycle: "monthly" | "yearly";
+  initialCycle: "monthly" | "yearly" | "one_time";
 }
 
 interface PlatformBankInfo {
@@ -36,7 +36,7 @@ export function BankSubscribeModal({
   initialCycle,
 }: BankSubscribeModalProps) {
   const [planId, setPlanId] = useState(initialPlanId);
-  const [cycle, setCycle] = useState<"monthly" | "yearly">(initialCycle);
+  const [cycle, setCycle] = useState<"monthly" | "yearly" | "one_time">(initialCycle);
   const [bankInfo, setBankInfo] = useState<PlatformBankInfo | null>(null);
   const [loadingBank, setLoadingBank] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -57,8 +57,13 @@ export function BankSubscribeModal({
   const [successMsg, setSuccessMsg] = useState("");
 
   const selectedPlan = plans.find((p) => p.id === planId) || plans[0];
+  const hasOneTime =
+    selectedPlan?.oneTimePrice !== null && selectedPlan?.oneTimePrice !== undefined;
+  const effectiveCycle = cycle === "one_time" && !hasOneTime ? "monthly" : cycle;
   const expectedPrice = selectedPlan
-    ? cycle === "yearly"
+    ? effectiveCycle === "one_time"
+      ? selectedPlan.oneTimePrice ?? selectedPlan.monthlyPrice
+      : effectiveCycle === "yearly"
       ? selectedPlan.yearlyPrice
       : selectedPlan.monthlyPrice
     : 0;
@@ -142,9 +147,13 @@ export function BankSubscribeModal({
 
   function handlePlanChange(nextPlanId: string) {
     setPlanId(nextPlanId);
+    const nextPlan = plans.find((p) => p.id === nextPlanId);
+    if (cycle === "one_time" && (nextPlan?.oneTimePrice === null || nextPlan?.oneTimePrice === undefined)) {
+      setCycle("monthly");
+    }
   }
 
-  function handleCycleChange(nextCycle: "monthly" | "yearly") {
+  function handleCycleChange(nextCycle: "monthly" | "yearly" | "one_time") {
     setCycle(nextCycle);
   }
 
@@ -175,7 +184,7 @@ export function BankSubscribeModal({
     try {
       const formData = new FormData();
       formData.append("planId", planId);
-      formData.append("billingCycle", cycle);
+      formData.append("billingCycle", effectiveCycle);
       formData.append("collegeName", collegeName);
       formData.append("ownerName", ownerName);
       formData.append("ownerEmail", ownerEmail);
@@ -226,8 +235,11 @@ export function BankSubscribeModal({
               id="bank-subscribe-title"
               className="font-serif text-lg sm:text-xl font-semibold text-[#1C1F23] mt-0.5"
             >
-              Subscribe to {selectedPlan.name} ({formatLKR(expectedPrice)}/
-              {cycle === "yearly" ? "yr" : "mo"})
+              Subscribe to {selectedPlan.name} ({formatLKR(expectedPrice)}
+              {effectiveCycle === "one_time"
+                ? " one-time"
+                : `/${effectiveCycle === "yearly" ? "yr" : "mo"}`}
+              )
             </h3>
           </div>
           <button
@@ -289,12 +301,16 @@ export function BankSubscribeModal({
                 </Field>
 
                 <Field id="sub-cycle-select" label="Billing Cycle">
-                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF]">
+                  <div
+                    className={`grid gap-1.5 p-1 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] ${
+                      hasOneTime ? "grid-cols-3" : "grid-cols-2"
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => handleCycleChange("monthly")}
                       className={`min-h-[34px] rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
-                        cycle === "monthly"
+                        effectiveCycle === "monthly"
                           ? "bg-[#1F5C4D] text-[#FFFFFF]"
                           : "text-[#5F6670] hover:text-[#1C1F23]"
                       }`}
@@ -305,13 +321,26 @@ export function BankSubscribeModal({
                       type="button"
                       onClick={() => handleCycleChange("yearly")}
                       className={`min-h-[34px] rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
-                        cycle === "yearly"
+                        effectiveCycle === "yearly"
                           ? "bg-[#1F5C4D] text-[#FFFFFF]"
                           : "text-[#5F6670] hover:text-[#1C1F23]"
                       }`}
                     >
                       Yearly ({formatLKR(selectedPlan.yearlyPrice)})
                     </button>
+                    {hasOneTime && selectedPlan.oneTimePrice !== null && (
+                      <button
+                        type="button"
+                        onClick={() => handleCycleChange("one_time")}
+                        className={`min-h-[34px] rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+                          effectiveCycle === "one_time"
+                            ? "bg-[#1F5C4D] text-[#FFFFFF]"
+                            : "text-[#5F6670] hover:text-[#1C1F23]"
+                        }`}
+                      >
+                        One-time ({formatLKR(selectedPlan.oneTimePrice)})
+                      </button>
+                    )}
                   </div>
                 </Field>
               </div>
@@ -528,8 +557,11 @@ export function BankSubscribeModal({
                 <div className="p-3 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div>
                     <span className="font-semibold text-[#1C1F23]">{selectedPlan.name}</span>
-                    <span className="text-[#5F6670] capitalize"> &bull; {cycle} billing</span>
-                    {cycle === "yearly" && yearlySaving > 0 && (
+                    <span className="text-[#5F6670] capitalize">
+                      {" "}
+                      &bull; {effectiveCycle === "one_time" ? "One-time (Pay once, no renewals)" : `${effectiveCycle} billing`}
+                    </span>
+                    {effectiveCycle === "yearly" && yearlySaving > 0 && (
                       <span className="ml-2 px-1.5 py-0.5 rounded bg-[#E6F0EC] text-[#1F5C4D] text-[10px] font-semibold">
                         10% off (Save {formatLKR(yearlySaving)})
                       </span>

@@ -18,6 +18,8 @@ interface PlanRow {
   name: string;
   priceMonthly: number;
   priceYearly: number;
+  priceOneTime: number | null;
+  oneTimeTermMonths: number | null;
   maxStudents: number | null;
   active: boolean;
   sort: number;
@@ -34,6 +36,8 @@ export default function PlatformPlansPage() {
   const [name, setName] = useState("");
   const [priceMonthly, setPriceMonthly] = useState("");
   const [priceYearly, setPriceYearly] = useState("");
+  const [priceOneTime, setPriceOneTime] = useState("");
+  const [oneTimeTermMonths, setOneTimeTermMonths] = useState("");
   const [maxStudents, setMaxStudents] = useState("");
   const [sort, setSort] = useState("0");
 
@@ -60,6 +64,8 @@ export default function PlatformPlansPage() {
     setName("");
     setPriceMonthly("");
     setPriceYearly("");
+    setPriceOneTime("");
+    setOneTimeTermMonths("");
     setMaxStudents("");
     setSort(String(plans.length + 1));
     setSheetOpen(true);
@@ -70,6 +76,12 @@ export default function PlatformPlansPage() {
     setName(plan.name);
     setPriceMonthly(String(plan.priceMonthly));
     setPriceYearly(String(plan.priceYearly));
+    setPriceOneTime(plan.priceOneTime !== null && plan.priceOneTime !== undefined ? String(plan.priceOneTime) : "");
+    setOneTimeTermMonths(
+      plan.oneTimeTermMonths !== null && plan.oneTimeTermMonths !== undefined
+        ? String(plan.oneTimeTermMonths)
+        : ""
+    );
     setMaxStudents(plan.maxStudents !== null ? String(plan.maxStudents) : "");
     setSort(String(plan.sort));
     setSheetOpen(true);
@@ -83,6 +95,8 @@ export default function PlatformPlansPage() {
         name: name.trim(),
         priceMonthly: Number(priceMonthly),
         priceYearly: Number(priceYearly),
+        priceOneTime: priceOneTime.trim() ? Number(priceOneTime) : null,
+        oneTimeTermMonths: oneTimeTermMonths.trim() ? Number(oneTimeTermMonths) : null,
         maxStudents: maxStudents.trim() ? Number(maxStudents) : null,
         sort: Number(sort) || 0,
       };
@@ -161,8 +175,14 @@ export default function PlatformPlansPage() {
                   </span>
                 </div>
                 <div className="text-xs text-[#5F6670] mt-1 tabular-nums">
-                  Monthly: {formatLKR(p.priceMonthly)} • Yearly: {formatLKR(p.priceYearly)} • Max Students:{" "}
-                  {p.maxStudents !== null ? p.maxStudents : "Unlimited"}
+                  Monthly: {formatLKR(p.priceMonthly)} &bull; Yearly: {formatLKR(p.priceYearly)} &bull;{" "}
+                  One-time:{" "}
+                  {p.priceOneTime !== null
+                    ? `${formatLKR(p.priceOneTime)} (${
+                        p.oneTimeTermMonths !== null ? `${p.oneTimeTermMonths} mo` : "Lifetime"
+                      })`
+                    : "Not offered"}{" "}
+                  &bull; Max Students: {p.maxStudents !== null ? p.maxStudents : "Unlimited"}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -200,6 +220,29 @@ export default function PlatformPlansPage() {
             />
           </Field>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field id="plan-one-time" label="One-time Price (LKR, blank = not offered)">
+              <Input
+                id="plan-one-time"
+                type="number"
+                min="0"
+                step="0.01"
+                value={priceOneTime}
+                onChange={(e) => setPriceOneTime(e.target.value)}
+                placeholder="Not offered"
+              />
+            </Field>
+            <Field id="plan-one-time-term" label="One-time Term Months (blank = lifetime)">
+              <Input
+                id="plan-one-time-term"
+                type="number"
+                min="1"
+                value={oneTimeTermMonths}
+                onChange={(e) => setOneTimeTermMonths(e.target.value)}
+                placeholder="Lifetime"
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field id="plan-monthly" label="Monthly Price (LKR)" required>
               <Input
                 id="plan-monthly"
@@ -220,6 +263,29 @@ export default function PlatformPlansPage() {
                 value={priceYearly}
                 onChange={(e) => setPriceYearly(e.target.value)}
                 required
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field id="plan-one-time" label="One-time Price (LKR, blank = not offered)">
+              <Input
+                id="plan-one-time"
+                type="number"
+                min="0"
+                step="0.01"
+                value={priceOneTime}
+                onChange={(e) => setPriceOneTime(e.target.value)}
+                placeholder="Not offered"
+              />
+            </Field>
+            <Field id="plan-one-time-term" label="One-time Term Months (blank = lifetime)">
+              <Input
+                id="plan-one-time-term"
+                type="number"
+                min="1"
+                value={oneTimeTermMonths}
+                onChange={(e) => setOneTimeTermMonths(e.target.value)}
+                placeholder="Lifetime"
               />
             </Field>
           </div>

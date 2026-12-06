@@ -23,6 +23,8 @@ interface PlanOption {
   name: string;
   priceMonthly: number;
   priceYearly: number;
+  priceOneTime: number | null;
+  oneTimeTermMonths: number | null;
   maxStudents: number | null;
   active: boolean;
 }
@@ -33,10 +35,11 @@ interface SubscriptionDetail {
   planId: string;
   planName: string;
   maxStudents: number | null;
-  billingCycle: "monthly" | "yearly";
+  billingCycle: "monthly" | "yearly" | "one_time";
   price: number;
   status: "trial" | "active" | "cancelled";
   isComplimentary: boolean;
+  isLifetime?: boolean;
   trialEndsOn: string | null;
   anchorDate: string | null;
   currentPeriodStart: string | null;
@@ -93,12 +96,13 @@ export function CollegeSubscriptionPanel({
   const [loading, setLoading] = useState(true);
 
   const [planId, setPlanId] = useState("");
-  const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
+  const [cycle, setCycle] = useState<"monthly" | "yearly" | "one_time">("monthly");
   const [customPrice, setCustomPrice] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
 
   // Record Payment modal
   const [payOpen, setPayOpen] = useState(false);
+  const [payCycle, setPayCycle] = useState<"monthly" | "yearly" | "one_time">("monthly");
   const [payAmount, setPayAmount] = useState("");
   const [payMethod, setPayMethod] = useState<"bank" | "cash" | "other">("bank");
   const [payRef, setPayRef] = useState("");
@@ -146,12 +150,21 @@ export function CollegeSubscriptionPanel({
     load();
   }, [load]);
 
-  function handlePlanOrCycleChange(nextPlanId: string, nextCycle: "monthly" | "yearly") {
+  function handlePlanOrCycleChange(
+    nextPlanId: string,
+    nextCycle: "monthly" | "yearly" | "one_time"
+  ) {
     setPlanId(nextPlanId);
     setCycle(nextCycle);
     const found = plans.find((p) => p.id === nextPlanId);
     if (found) {
-      setCustomPrice(String(nextCycle === "yearly" ? found.priceYearly : found.priceMonthly));
+      const nextPrice =
+        nextCycle === "yearly"
+          ? found.priceYearly
+          : nextCycle === "one_time"
+          ? found.priceOneTime ?? found.priceMonthly
+          : found.priceMonthly;
+      setCustomPrice(String(nextPrice));
     }
   }
 
@@ -197,7 +210,13 @@ export function CollegeSubscriptionPanel({
   }
 
   function openRecordPayment() {
-    const unitPrice = sub?.price ?? 0;
+    const currentCycle = sub?.billingCycle || "monthly";
+    const matchedPlan = plans.find((p) => p.id === sub?.planId);
+    const unitPrice =
+      currentCycle === "one_time"
+        ? matchedPlan?.priceOneTime ?? sub?.price ?? 0
+        : sub?.price ?? 0;
+    setPayCycle(currentCycle);
     setPayPeriods("1");
     setPayAmount(String(unitPrice));
     setPayMethod("bank");
@@ -217,6 +236,7 @@ export function CollegeSubscriptionPanel({
         body: JSON.stringify({
           amount: Number(payAmount),
           method: payMethod,
+          billingCycle: payCycle,
           reference: payRef,
           paidOn: payDate,
           periodsCovered: Number(payPeriods) || 1,
@@ -308,6 +328,11 @@ export function CollegeSubscriptionPanel({
                 {chip.label}
               </span>
             )}
+            {sub?.isLifetime && (
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase bg-[#E6F0EC] text-[#1F5C4D]">
+                Lifetime
+              </span>
+            )}
             {sub?.status === "cancelled" && (
               <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase bg-[#FBF1DE] text-[#9A5B00]">
                 Cancelled
@@ -316,15 +341,20 @@ export function CollegeSubscriptionPanel({
           </div>
           {sub && (
             <p className="text-xs text-[#5F6670] mt-1 tabular-nums">
-              {sub.planName} ({sub.billingCycle}) • {formatLKR(sub.price)} •{" "}
+              {sub.planName} ({sub.billingCycle === "one_time" ? "One-time" : sub.billingCycle}) &bull;{" "}
+              {formatLKR(sub.price)} &bull;{" "}
               {sub.isComplimentary
                 ? "Complimentary (no expiry)"
+                : sub.isLifetime
+                ? "Lifetime access"
                 : sub.paidThrough
                 ? `Paid through ${sub.paidThrough}`
                 : sub.trialEndsOn
                 ? `Trial ends ${sub.trialEndsOn}`
                 : "No dates set"}
-              {sub.daysLeft !== null && !sub.isComplimentary ? ` (${sub.daysLeft}d left)` : ""}
+              {sub.daysLeft !== null && !sub.isComplimentary && !sub.isLifetime
+                ? ` (${sub.daysLeft}d left)`
+                : ""}
             </p>
           )}
         </div>
@@ -413,12 +443,13 @@ export function CollegeSubscriptionPanel({
             id="sub-cycle"
             value={cycle}
             onChange={(e) =>
-              handlePlanOrCycleChange(planId, e.target.value as "monthly" | "yearly")
+              handlePlanOrCycleChange(planId, e.target.value as "monthly" | "yearly" | "one_time")
             }
             className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
           >
             <option value="monthly">Monthly</option>
             <option value="yearly">Yearly</option>
+            <option value="one_time">One-time</option>
           </select>
         </Field>
         <Field id="sub-price" label="College Price (LKR)">
@@ -507,6 +538,31 @@ export function CollegeSubscriptionPanel({
         title="Record Subscription Payment"
       >
         <form onSubmit={handleRecordPayment} className="flex flex-col gap-3.5">
+          <Field id="pay-cycle" label="Billing Cycle" required>
+            <select
+              id="pay-cycle"
+              value={payCycle}
+              onChange={(e) => {
+                const nextCycle = e.target.value as "monthly" | "yearly" | "one_time";
+                setPayCycle(nextCycle);
+                const matchedPlan = plans.find((p) => p.id === sub?.planId);
+                if (matchedPlan) {
+                  const unit =
+                    nextCycle === "one_time"
+                      ? matchedPlan.priceOneTime ?? sub?.price ?? 0
+                      : nextCycle === "yearly"
+                      ? matchedPlan.priceYearly
+                      : matchedPlan.priceMonthly;
+                  setPayAmount(String(unit * (nextCycle === "one_time" ? 1 : Number(payPeriods) || 1)));
+                }
+              }}
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+            >
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+              <option value="one_time">One-time</option>
+            </select>
+          </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field id="pay-periods" label="Periods Covered" required>
               <Input
@@ -535,6 +591,31 @@ export function CollegeSubscriptionPanel({
               />
             </Field>
           </div>
+          <Field id="pay-cycle" label="Billing Cycle" required>
+            <select
+              id="pay-cycle"
+              value={payCycle}
+              onChange={(e) => {
+                const nextCycle = e.target.value as "monthly" | "yearly" | "one_time";
+                setPayCycle(nextCycle);
+                const matchedPlan = plans.find((p) => p.id === sub?.planId);
+                if (matchedPlan) {
+                  const unit =
+                    nextCycle === "one_time"
+                      ? matchedPlan.priceOneTime ?? sub?.price ?? 0
+                      : nextCycle === "yearly"
+                      ? matchedPlan.priceYearly
+                      : matchedPlan.priceMonthly;
+                  setPayAmount(String(unit * (nextCycle === "one_time" ? 1 : Number(payPeriods) || 1)));
+                }
+              }}
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+            >
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+              <option value="one_time">One-time</option>
+            </select>
+          </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field id="pay-method" label="Method" required>
               <select

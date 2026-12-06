@@ -27,7 +27,7 @@ const GUIDE_SECTIONS = [
     image: "/images/guide/account-setup.jpg",
     imageAlt: "Illustration of a tutorial college owner setting up their account on a laptop",
     steps: [
-      "Choose Starter, Growth, or Unlimited on /pricing and submit your People's Bank transfer slip.",
+      "Choose Starter, Growth, or Unlimited (monthly, yearly, or one-time where offered) on /pricing and submit your bank transfer slip.",
       "Once approved, open your setup email and set your permanent password.",
       "Log in to /owner and create your active Academic Year (for example, 2026).",
       "Add your college name, address, and (on Growth+) upload your logo for PDF headers.",
@@ -74,7 +74,7 @@ const GUIDE_SECTIONS = [
     steps: [
       "On Growth and Unlimited plans, open /owner/reports to export monthly summary, arrears, and salary PDFs.",
       "Watch your live blinking subscription days badge at the top of /owner Overview.",
-      "Automatic reminders arrive 7, 3, and 1 day before expiry, followed by a 7-day grace period.",
+      "On recurring plans, reminders arrive 7, 3, and 1 day before expiry (one-time lifetime plans never expire).",
       "Transfer your renewal amount to People's Bank and click I Have Paid on /owner/more/subscription.",
     ],
   },

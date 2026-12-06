@@ -167,6 +167,10 @@ export const MARKETING_COPY = {
         q: "What happens if a subscription lapses?",
         a: "After the billing end date, you get a grace period with a reminder banner. If still unpaid after grace, operational data locks (never deleted) while your Subscription page remains open to renew.",
       },
+      {
+        q: "What does the one-time payment include?",
+        a: "When offered on a plan, the one-time payment covers a single upfront bank transfer with no recurring monthly or yearly renewals. You receive the exact features and student limit of that plan, including hosting and support for the stated term or for as long as the service operates.",
+      },
     ],
   },
   cta: {
