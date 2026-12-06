@@ -447,17 +447,20 @@ export default function OwnerMorePage() {
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
-                      Rooms Capacity (Max Classes)
+                      Rooms Capacity (Max Concurrent Classes)
                     </label>
                     <Input
                       type="number"
                       min={1}
-                      max={50}
+                      max={20}
                       value={draftMaxRooms}
                       onChange={(e) => setDraftMaxRooms(e.target.value)}
                       disabled={instSaving}
                       className="h-8 text-xs"
                     />
+                    <p className="text-[11px] text-[#5F6670] mt-1">
+                      Number of classrooms available at the same time (1–20). Timetable clash checks enforce this limit.
+                    </p>
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-1">
                     <Button

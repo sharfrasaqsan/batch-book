@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     logDbQuery("classes:GET", { collegeId: ctx.collegeId, year: yearRec.label });
 
-    const [{ data: classRows, error }, { data: termsRows }, { data: slotRows }, { data: enrRows }] =
+    const [{ data: classRows, error }, { data: termsRows }, { data: slotRows }, { data: enrRows }, { data: collegeRow }] =
       await Promise.all([
         supabase
           .from("classes")
@@ -46,6 +46,11 @@ export async function GET(request: NextRequest) {
           .from("enrolments")
           .select("class_id")
           .eq("college_id", ctx.collegeId),
+        supabase
+          .from("colleges")
+          .select("room_count")
+          .eq("id", ctx.collegeId)
+          .maybeSingle(),
       ]);
 
     if (error) {
@@ -103,7 +108,7 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ classes, yearId: yearRec.label });
+    return NextResponse.json({ classes, yearId: yearRec.label, roomCount: collegeRow?.room_count ?? 3 });
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

@@ -28,7 +28,14 @@ export async function GET(request: NextRequest) {
       query = query.eq("classes.year_id", yearRec.id);
     }
 
-    const { data, error } = await query;
+    const [{ data, error }, { data: collegeRow }] = await Promise.all([
+      query,
+      supabase
+        .from("colleges")
+        .select("room_count")
+        .eq("id", ctx.collegeId)
+        .maybeSingle(),
+    ]);
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
@@ -48,7 +55,7 @@ export async function GET(request: NextRequest) {
       validTo: s.valid_to,
     }));
 
-    return NextResponse.json({ slots });
+    return NextResponse.json({ slots, roomCount: collegeRow?.room_count ?? 3 });
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

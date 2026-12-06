@@ -67,6 +67,7 @@ export default function OwnerTimetablePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeYear, setActiveYear] = useState<string>("");
+  const [roomCount, setRoomCount] = useState<number>(3);
   const [toastMessage, setToastMessage] = useState<{
     text: string;
     variant: "success" | "danger" | "warning";
@@ -139,6 +140,9 @@ export default function OwnerTimetablePage() {
       setClasses(data.classes || []);
       if (data.yearId) {
         setActiveYear(data.yearId);
+      }
+      if (typeof data.roomCount === "number") {
+        setRoomCount(data.roomCount);
       }
     } catch (err: any) {
       const msg = err.message || "Failed to load timetable.";
@@ -629,7 +633,7 @@ export default function OwnerTimetablePage() {
             Total: <strong className="font-semibold">{filteredSlots.length}</strong> active slot{filteredSlots.length === 1 ? "" : "s"}
             {activeYear && ` in Year ${activeYear}`}
           </span>
-          <StatusChip status="neutral" label="Max 3 Rooms" />
+          <StatusChip status="neutral" label={`Max ${roomCount} Room${roomCount === 1 ? "" : "s"}`} />
           {(selectedTeacherFilter !== "all" ||
             selectedGradeFilter !== "all" ||
             searchQuery.trim()) && (

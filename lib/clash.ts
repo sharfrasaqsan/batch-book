@@ -105,8 +105,10 @@ function resolveTeacherName(teacherId: string, itemA: TimeInterval, itemB: TimeI
 
 export function checkClash(
   candidate: TimeInterval,
-  existingIntervals: TimeInterval[]
+  existingIntervals: TimeInterval[],
+  roomCount: number = 3
 ): ClashCheckResult {
+  const maxRooms = Math.max(1, Math.min(20, Math.floor(Number(roomCount) || 3)));
   const candStartMin = timeToMinutes(candidate.startTime);
   const candEndMin = timeToMinutes(candidate.endTime);
 
@@ -239,10 +241,13 @@ export function checkClash(
       }
     }
 
-    if (activeClassesCount > 3) {
+    if (activeClassesCount > maxRooms) {
       return {
         hasClash: true,
-        message: "Three classes already run at that time. We currently have 3 classrooms.",
+        message:
+          maxRooms === 1
+            ? "Another class already runs at that time. This college has 1 classroom."
+            : `${maxRooms} classes already run at that time. We currently have ${maxRooms} classrooms.`,
       };
     }
   }

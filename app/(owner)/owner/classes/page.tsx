@@ -59,6 +59,7 @@ export default function OwnerClassesPage() {
   const [subjects, setSubjects] = useState<AcademicSubject[]>([]);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [activeYear, setActiveYear] = useState<string>("");
+  const [roomCount, setRoomCount] = useState<number>(3);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -143,6 +144,7 @@ export default function OwnerClassesPage() {
       if (res.ok) {
         setClasses(data.classes || []);
         if (data.yearId) setActiveYear(data.yearId);
+        if (typeof data.roomCount === "number") setRoomCount(data.roomCount);
       } else {
         const msg = data.error || "Failed to load classes.";
         setLoadError(msg);
@@ -567,7 +569,7 @@ export default function OwnerClassesPage() {
         endTime: sch.endTime,
       };
 
-      const result = checkClash(candidate, existingIntervals);
+      const result = checkClash(candidate, existingIntervals, roomCount);
       if (result.hasClash && result.message) {
         clashes[idx] = result.message;
       } else if (result.hasGradeWarning && result.warningMessage) {
@@ -576,7 +578,7 @@ export default function OwnerClassesPage() {
     });
 
     return { formClashes: clashes, formGradeWarnings: gradeWarnings };
-  }, [formSchedules, formTeacherId, formIsMultiTeacher, formCoTeachers, formGrade, formSubject, teachers, existingIntervals]);
+  }, [formSchedules, formTeacherId, formIsMultiTeacher, formCoTeachers, formGrade, formSubject, teachers, existingIntervals, roomCount]);
 
   const hasFormClashes = Object.keys(formClashes).length > 0;
   const hasFormGradeWarnings = Object.keys(formGradeWarnings).length > 0;
@@ -656,7 +658,7 @@ export default function OwnerClassesPage() {
         endTime: sch.endTime,
       };
 
-      const result = checkClash(candidate, otherIntervals);
+      const result = checkClash(candidate, otherIntervals, roomCount);
       if (result.hasClash && result.message) {
         clashes[idx] = result.message;
       } else if (result.hasGradeWarning && result.warningMessage) {
@@ -665,7 +667,7 @@ export default function OwnerClassesPage() {
     });
 
     return { editClashes: clashes, editGradeWarnings: gradeWarnings };
-  }, [editSchedules, editTeacherId, editIsMultiTeacher, editCoTeachers, editGrade, editSubject, editingClass, teachers, existingIntervals]);
+  }, [editSchedules, editTeacherId, editIsMultiTeacher, editCoTeachers, editGrade, editSubject, editingClass, teachers, existingIntervals, roomCount]);
 
   const hasEditClashes = Object.keys(editClashes).length > 0;
   const hasEditGradeWarnings = Object.keys(editGradeWarnings).length > 0;

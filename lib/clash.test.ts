@@ -108,7 +108,7 @@ describe("Clash Rules", () => {
 
     const result = checkClash(candidate, existing);
     assert.strictEqual(result.hasClash, true);
-    assert.strictEqual(result.message, "Three classes already run at that time. We currently have 3 classrooms.");
+    assert.strictEqual(result.message, "3 classes already run at that time. We currently have 3 classrooms.");
   });
 
   test("Rule 4: Classes of the same grade MAY overlap with different teachers, flagging hasGradeWarning", () => {
@@ -225,5 +225,40 @@ describe("Clash Rules", () => {
     const result = checkClash(candidate, []);
     assert.strictEqual(result.hasClash, true);
     assert.strictEqual(result.message, "End time must be after start time.");
+  });
+
+  test("Per-college room count: 1, 3, and 5 rooms block the right concurrent class with count in error", () => {
+    const makeSlot = (n: number): TimeInterval => ({
+      id: `s${n}`,
+      teacherId: `t${n}`,
+      teacherName: `Teacher ${n}`,
+      classId: `cls${n}`,
+      className: `Grade ${5 + n} Subject`,
+      grade: `Grade ${5 + n}`,
+      weekday: 2,
+      startTime: "14:00",
+      endTime: "16:00",
+    });
+
+    // 1 room: 2nd concurrent class is blocked with "1 classroom"
+    const res1 = checkClash(makeSlot(2), [makeSlot(1)], 1);
+    assert.strictEqual(res1.hasClash, true);
+    assert.ok(res1.message?.includes("1 classroom"));
+
+    // 3 rooms: 3rd allowed, 4th blocked with "3 classrooms"
+    const res3Ok = checkClash(makeSlot(3), [makeSlot(1), makeSlot(2)], 3);
+    assert.strictEqual(res3Ok.hasClash, false);
+    const res3Block = checkClash(makeSlot(4), [makeSlot(1), makeSlot(2), makeSlot(3)], 3);
+    assert.strictEqual(res3Block.hasClash, true);
+    assert.ok(res3Block.message?.includes("3 classrooms"));
+
+    // 5 rooms: 5th allowed, 6th blocked with "5 classrooms"
+    const fourExisting = [1, 2, 3, 4].map(makeSlot);
+    const res5Ok = checkClash(makeSlot(5), fourExisting, 5);
+    assert.strictEqual(res5Ok.hasClash, false);
+    const fiveExisting = [1, 2, 3, 4, 5].map(makeSlot);
+    const res5Block = checkClash(makeSlot(6), fiveExisting, 5);
+    assert.strictEqual(res5Block.hasClash, true);
+    assert.ok(res5Block.message?.includes("5 classrooms"));
   });
 });

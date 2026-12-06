@@ -85,7 +85,7 @@ describe("Integration: Timetable Engine & Clash Prevention", () => {
 
     const result = checkClash(fourthSlot, existingSlots);
     expect(result.hasClash).toBe(true);
-    expect(result.message).toMatch(/three classes already run at that time/i);
+    expect(result.message).toMatch(/3 classes already run at that time/i);
   });
 
   it("handles temporary / extra class slot creation with 1 non-repeating session", () => {

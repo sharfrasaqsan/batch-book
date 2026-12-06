@@ -5,6 +5,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const InstitutionSchema = z.object({
   timezone: z.string().trim().min(1).default("Asia/Colombo"),
+  maxRooms: z.coerce.number().int().min(1).max(20).optional(),
+  roomCount: z.coerce.number().int().min(1).max(20).optional(),
 });
 
 export async function GET() {
@@ -14,14 +16,16 @@ export async function GET() {
 
     const { data: col } = await supabase
       .from("colleges")
-      .select("timezone")
+      .select("timezone, room_count")
       .eq("id", ctx.collegeId)
       .single();
 
+    const roomCount = col?.room_count ?? 3;
     return NextResponse.json({
       currency: "LKR (Rupee)",
       timezone: col?.timezone || "Asia/Colombo",
-      maxRooms: 3,
+      maxRooms: roomCount,
+      roomCount,
     });
   } catch (err) {
     if (err instanceof AuthError) {
@@ -39,23 +43,38 @@ export async function POST(request: NextRequest) {
     const parsed = InstitutionSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid timezone." }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid institution settings." },
+        { status: 400 }
+      );
     }
 
-    const { error } = await supabase
+    const nextRooms = parsed.data.roomCount ?? parsed.data.maxRooms;
+    const updatePayload: { timezone: string; room_count?: number } = {
+      timezone: parsed.data.timezone,
+    };
+    if (nextRooms !== undefined) {
+      updatePayload.room_count = nextRooms;
+    }
+
+    const { data: updated, error } = await supabase
       .from("colleges")
-      .update({ timezone: parsed.data.timezone })
-      .eq("id", ctx.collegeId);
+      .update(updatePayload)
+      .eq("id", ctx.collegeId)
+      .select("timezone, room_count")
+      .single();
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
+    const roomCount = updated?.room_count ?? nextRooms ?? 3;
     return NextResponse.json({
       success: true,
       currency: "LKR (Rupee)",
-      timezone: parsed.data.timezone,
-      maxRooms: 3,
+      timezone: updated?.timezone || parsed.data.timezone,
+      maxRooms: roomCount,
+      roomCount,
     });
   } catch (err) {
     if (err instanceof AuthError) {
