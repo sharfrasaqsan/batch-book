@@ -1,6 +1,6 @@
 import React from "react";
-import { MessagesKanbanBoard } from "@/components/platform/MessagesKanbanBoard";
+import { MessagesListClient } from "@/components/platform/MessagesListClient";
 
 export default function PlatformDemosPage() {
-  return <MessagesKanbanBoard mode="demo" />;
+  return <MessagesListClient mode="demo" />;
 }
