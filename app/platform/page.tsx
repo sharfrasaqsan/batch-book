@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { AuthError, requireSuperAdmin } from "@/lib/auth";
-import { PlatformCollegesClient } from "@/components/platform/PlatformCollegesClient";
+import { PlatformOverviewClient } from "@/components/platform/PlatformOverviewClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function PlatformPage() {
+export default async function PlatformOverviewPage() {
   let admin;
   try {
     admin = await requireSuperAdmin();
@@ -15,5 +15,5 @@ export default async function PlatformPage() {
     redirect("/choose-college");
   }
 
-  return <PlatformCollegesClient adminEmail={admin.email} />;
+  return <PlatformOverviewClient adminEmail={admin.email} />;
 }

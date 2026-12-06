@@ -7,6 +7,7 @@ import { performSignOut } from "@/lib/client-auth";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Logo } from "@/components/brand/Logo";
 import {
+  LayoutDashboard,
   Building2,
   ShieldCheck,
   Activity,
@@ -27,7 +28,8 @@ export interface PlatformShellProps {
 }
 
 const navItems = [
-  { label: "Colleges", href: "/platform", icon: Building2, exact: true },
+  { label: "Overview", href: "/platform", icon: LayoutDashboard, exact: true },
+  { label: "Colleges", href: "/platform/colleges", icon: Building2 },
   { label: "Subscriptions", href: "/platform/subscriptions", icon: CreditCard },
   { label: "Demos", href: "/platform/demos", icon: MessageSquare },
   { label: "Messages", href: "/platform/messages", icon: Mail },
