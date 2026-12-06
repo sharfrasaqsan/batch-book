@@ -14,7 +14,7 @@ const PatchSubscriptionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("update_plan"),
     planId: z.string().uuid(),
-    billingCycle: z.enum(["monthly", "yearly"]),
+    billingCycle: z.enum(["monthly", "yearly", "one_time"]),
     price: z.number().nonnegative(),
     notes: z.string().trim().optional(),
   }),
@@ -57,18 +57,20 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         admin
           .from("subscriptions")
           .select(
-            "id, college_id, plan_id, billing_cycle, price, status, is_complimentary, trial_ends_on, anchor_date, current_period_start, paid_through, cancelled_at, notes"
+            "id, college_id, plan_id, billing_cycle, price, status, is_complimentary, is_lifetime, trial_ends_on, anchor_date, current_period_start, paid_through, cancelled_at, notes"
           )
           .eq("college_id", collegeId)
           .maybeSingle(),
         admin
           .from("plans")
-          .select("id, name, price_monthly, price_yearly, max_students, active, sort")
+          .select(
+            "id, name, price_monthly, price_yearly, price_one_time, one_time_term_months, max_students, active, sort"
+          )
           .order("sort", { ascending: true }),
         admin
           .from("subscription_payments")
           .select(
-            "id, amount, method, reference, paid_on, periods_covered, period_from, period_to, receipt_no, recorded_by, is_reversal, reverses_payment_id, note, created_at"
+            "id, amount, method, billing_cycle, reference, paid_on, periods_covered, period_from, period_to, receipt_no, recorded_by, is_reversal, reverses_payment_id, note, created_at"
           )
           .eq("college_id", collegeId)
           .order("created_at", { ascending: false }),
@@ -84,6 +86,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       collegeStatus: college.status as "active" | "suspended",
       timezone: college.timezone || "Asia/Colombo",
       isComplimentary: Boolean(sub?.is_complimentary),
+      isLifetime: Boolean(sub?.is_lifetime),
       trialEndsOn: sub?.trial_ends_on ?? null,
       paidThrough: sub?.paid_through ?? null,
       graceDays,
@@ -103,6 +106,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
             price: Number(sub.price),
             status: sub.status,
             isComplimentary: sub.is_complimentary,
+            isLifetime: Boolean(sub.is_lifetime),
             trialEndsOn: sub.trial_ends_on,
             anchorDate: sub.anchor_date,
             currentPeriodStart: sub.current_period_start,
@@ -120,6 +124,8 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         name: p.name,
         priceMonthly: Number(p.price_monthly),
         priceYearly: Number(p.price_yearly),
+        priceOneTime: p.price_one_time !== null ? Number(p.price_one_time) : null,
+        oneTimeTermMonths: p.one_time_term_months ?? null,
         maxStudents: p.max_students,
         active: p.active,
       })),
@@ -127,6 +133,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         id: pm.id,
         amount: Number(pm.amount),
         method: pm.method,
+        billingCycle: pm.billing_cycle ?? null,
         reference: pm.reference,
         paidOn: pm.paid_on,
         periodsCovered: pm.periods_covered,

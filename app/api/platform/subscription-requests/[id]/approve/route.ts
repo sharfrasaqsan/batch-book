@@ -70,12 +70,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const after = (logRow.after || {}) as Record<string, any>;
     const { data: plans } = await admin
       .from("plans")
-      .select("id, name, price_monthly, price_yearly, active")
+      .select("id, name, price_monthly, price_yearly, price_one_time, one_time_term_months, active")
       .eq("active", true);
 
     let collegeId: string = logRow.college_id || "";
     let collegeName = String(after.college_name || "");
-    const billingCycle: BillingCycle = after.billing_cycle === "yearly" ? "yearly" : "monthly";
+    const billingCycle: BillingCycle =
+      after.billing_cycle === "yearly"
+        ? "yearly"
+        : after.billing_cycle === "one_time"
+        ? "one_time"
+        : "monthly";
 
     // Match plan by UUID or name (Starter/Growth/Unlimited)
     const matchedPlan =
@@ -130,14 +135,16 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "College subscription not found." }, { status: 404 });
     }
 
-    // If existing owner requested a plan/cycle switch, apply it before recording payment
+    // Apply requested plan/cycle/price
     let activeCycle = (sub.billing_cycle || "monthly") as BillingCycle;
     let activePrice = Number(sub.price || 0);
-    if (logRow.action === "platform_owner_i_have_paid" && matchedPlan) {
-      const nextCycle = after.billing_cycle === "yearly" ? "yearly" : billingCycle;
+    if (matchedPlan && (logRow.action === "platform_owner_i_have_paid" || billingCycle === "one_time")) {
+      const nextCycle = billingCycle;
       const nextPrice =
         nextCycle === "yearly"
           ? Number(matchedPlan.price_yearly)
+          : nextCycle === "one_time"
+          ? Number(matchedPlan.price_one_time ?? after.amount ?? sub.price)
           : Number(matchedPlan.price_monthly);
       await admin
         .from("subscriptions")
@@ -151,6 +158,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       activePrice = nextPrice;
     }
 
+    const oneTimeTermMonths: number | null = matchedPlan?.one_time_term_months ?? null;
     const today = getTodayInTimezone(college.timezone || "Asia/Colombo");
     const paidOn =
       typeof after.paid_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(after.paid_on)
@@ -182,6 +190,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       paidOn,
       today,
       periodsCovered: 1,
+      oneTimeTermMonths,
     });
 
     const { error: payErr } = await admin.from("subscription_payments").insert({
@@ -189,6 +198,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       subscription_id: sub.id,
       amount,
       method: "bank",
+      billing_cycle: activeCycle,
       reference,
       paid_on: paidOn,
       periods_covered: 1,
@@ -198,6 +208,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       recorded_by: adminUser.email || adminUser.userId,
       is_reversal: false,
       note,
+      prev_billing_cycle: sub.billing_cycle,
+      prev_status: sub.status,
+      prev_paid_through: sub.paid_through,
+      prev_is_lifetime: Boolean(sub.is_lifetime),
+      prev_price: sub.price,
+      prev_anchor_date: sub.anchor_date,
+      prev_current_period_start: sub.current_period_start,
+      prev_is_complimentary: Boolean(sub.is_complimentary),
     });
 
     if (payErr) {
@@ -207,14 +225,21 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     await admin
       .from("subscriptions")
       .update({
+        billing_cycle: activeCycle,
+        price: activeCycle === "one_time" ? amount : activePrice,
         status: "active",
         is_complimentary: false,
+        is_lifetime: period.isLifetime,
         anchor_date: period.anchorDate,
         current_period_start: period.currentPeriodStart,
         paid_through: period.paidThrough,
         cancelled_at: null,
       })
       .eq("id", sub.id);
+
+    const validityText = period.isLifetime
+      ? "Lifetime access"
+      : `Valid until ${period.paidThrough}`;
 
     // Notify college owners
     const { data: owners } = await admin
@@ -230,7 +255,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           o.user_id,
           collegeId,
           "Subscription Payment Approved",
-          `Your bank transfer${reference ? ` (${reference})` : ""} has been verified. Receipt ${receiptNo} issued; valid through ${period.paidThrough}.`,
+          `Your bank transfer${reference ? ` (${reference})` : ""} has been verified. Receipt ${receiptNo} issued; ${validityText}.`,
           "/owner/more/subscription"
         )
       )
@@ -245,6 +270,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         receipt_no: receiptNo,
         amount,
         paid_through: period.paidThrough,
+        is_lifetime: period.isLifetime,
         college_name: college.name,
       },
     });
@@ -257,8 +283,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         subtitle: `Receipt ${receiptNo}`,
         bodyLines: [
           `Your bank transfer${reference ? ` (Ref: <strong>${reference}</strong>)` : ""} of <strong>LKR ${amount.toLocaleString("en-LK")}</strong> has been verified.`,
-          `<strong>Plan:</strong> ${matchedPlan?.name || "Active"} (${activeCycle})`,
-          `<strong>Valid Through:</strong> ${period.paidThrough}`,
+          `<strong>Plan:</strong> ${matchedPlan?.name || "Active"} (${activeCycle === "one_time" ? "One-time" : activeCycle})`,
+          `<strong>Access:</strong> ${validityText}`,
           `<strong>Receipt No:</strong> ${receiptNo}`,
           `You can sign in now to manage your college and download your PDF receipt.`,
         ],
@@ -279,6 +305,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       collegeName: college.name,
       receiptNo,
       paidThrough: period.paidThrough,
+      isLifetime: period.isLifetime,
     });
   } catch (err: any) {
     if (err instanceof AuthError) {

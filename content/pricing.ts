@@ -1,26 +1,28 @@
-export const DEFAULT_BANK_DETAILS = [
-  "Account Name: A. Mohamed Sharfiras",
-  "Bank: People's Bank",
-  "Branch: Kinniya",
-  "Account No.: 094200120075509",
-  "SWIFT Code: PSBKLKLX",
-  "Reference Code: TMS-<Your college name>",
-].join("\n");
-
 export interface PricingPlan {
   id: string;
   name: string;
   monthlyPrice: number;
   yearlyPrice: number;
+  oneTimePrice: number | null;
+  oneTimeTermMonths: number | null;
   studentLimit: number | null;
   features: string[];
   excludedFeatures?: string[];
 }
 
+export function getPlanPriceForCycle(
+  plan: Pick<PricingPlan, "monthlyPrice" | "yearlyPrice" | "oneTimePrice">,
+  cycle: "monthly" | "yearly" | "one_time"
+): number | null {
+  if (cycle === "monthly") return plan.monthlyPrice;
+  if (cycle === "yearly") return plan.yearlyPrice;
+  return plan.oneTimePrice;
+}
+
 /**
  * Public pricing plans shown on /pricing.
  * Annual billing includes a 10% discount (monthlyPrice * 12 * 0.9).
- * Matches the seeded plans in supabase/migrations/20261205000001_update_plan_pricing.sql.
+ * Matches the seeded plans in supabase/migrations/20261206000001_one_time_payment_option.sql.
  */
 export const MARKETING_PLANS: PricingPlan[] = [
   {
@@ -28,6 +30,8 @@ export const MARKETING_PLANS: PricingPlan[] = [
     name: "Starter",
     monthlyPrice: 1000,
     yearlyPrice: 10800,
+    oneTimePrice: 60000,
+    oneTimeTermMonths: null,
     studentLimit: 100,
     features: [
       "Up to 100 active students",
@@ -49,6 +53,8 @@ export const MARKETING_PLANS: PricingPlan[] = [
     name: "Growth",
     monthlyPrice: 1500,
     yearlyPrice: 16200,
+    oneTimePrice: null,
+    oneTimeTermMonths: null,
     studentLimit: 300,
     features: [
       "Up to 300 active students",
@@ -67,6 +73,8 @@ export const MARKETING_PLANS: PricingPlan[] = [
     name: "Unlimited",
     monthlyPrice: 2000,
     yearlyPrice: 21600,
+    oneTimePrice: null,
+    oneTimeTermMonths: null,
     studentLimit: null,
     features: [
       "Unlimited active students",

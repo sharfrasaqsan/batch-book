@@ -34,6 +34,7 @@ Copy `.env.example` to `.env.local` and fill in:
 | `SUPER_ADMIN_EMAIL` | Email for initial super admin bootstrap |
 | `SUPER_ADMIN_PASSWORD` | Password for initial super admin bootstrap (min 8 chars) |
 | `SUPER_ADMIN_NAME` | Display name for initial super admin |
+| `PLATFORM_BANK_DETAILS` | Optional fallback bank transfer instructions (primary source is `platform_settings` in `/platform/settings`; never hardcode bank details in source code) |
 
 ---
 

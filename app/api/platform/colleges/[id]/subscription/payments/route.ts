@@ -18,6 +18,7 @@ const RecordPaymentSchema = z.object({
   isReversal: z.literal(false).optional(),
   amount: z.number().nonnegative("Amount must be 0 or greater."),
   method: z.enum(["bank", "cash", "other"]),
+  billingCycle: z.enum(["monthly", "yearly", "one_time"]).optional(),
   reference: z.string().trim().optional().default(""),
   paidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   periodsCovered: z.number().int().min(1).max(60).default(1),
@@ -51,7 +52,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const [{ data: college }, { data: sub }] = await Promise.all([
       admin.from("colleges").select("id, timezone").eq("id", collegeId).maybeSingle(),
-      admin.from("subscriptions").select("*").eq("college_id", collegeId).maybeSingle(),
+      admin
+        .from("subscriptions")
+        .select("*, plans(one_time_term_months)")
+        .eq("college_id", collegeId)
+        .maybeSingle(),
     ]);
 
     if (!college) {
@@ -101,6 +106,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           subscription_id: sub.id,
           amount: -Math.abs(Number(orig.amount)),
           method: orig.method,
+          billing_cycle: orig.billing_cycle ?? sub.billing_cycle,
           reference: orig.reference,
           paid_on: today,
           periods_covered: -Math.abs(Number(orig.periods_covered || 1)),
@@ -125,7 +131,26 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       if (d.newPaidThrough !== undefined) {
         await admin
           .from("subscriptions")
-          .update({ paid_through: d.newPaidThrough })
+          .update({
+            paid_through: d.newPaidThrough,
+            ...(orig.prev_is_lifetime !== null && orig.prev_is_lifetime !== undefined
+              ? { is_lifetime: orig.prev_is_lifetime }
+              : { is_lifetime: false }),
+          })
+          .eq("id", sub.id);
+      } else if (orig.prev_billing_cycle || orig.prev_status) {
+        await admin
+          .from("subscriptions")
+          .update({
+            billing_cycle: orig.prev_billing_cycle ?? sub.billing_cycle,
+            status: orig.prev_status ?? sub.status,
+            paid_through: orig.prev_paid_through ?? null,
+            is_lifetime: Boolean(orig.prev_is_lifetime),
+            price: orig.prev_price !== null && orig.prev_price !== undefined ? Number(orig.prev_price) : sub.price,
+            anchor_date: orig.prev_anchor_date ?? null,
+            current_period_start: orig.prev_current_period_start ?? null,
+            is_complimentary: Boolean(orig.prev_is_complimentary),
+          })
           .eq("id", sub.id);
       }
 
@@ -146,13 +171,16 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     // Normal payment recording
     const pay = d as z.infer<typeof RecordPaymentSchema>;
+    const effectiveCycle = (pay.billingCycle || sub.billing_cycle || "monthly") as BillingCycle;
+    const oneTimeTermMonths: number | null = (sub as any)?.plans?.one_time_term_months ?? null;
     const period = computePaymentPeriod({
       currentAnchorDate: sub.anchor_date,
       currentPaidThrough: sub.paid_through,
-      billingCycle: (sub.billing_cycle || "monthly") as BillingCycle,
+      billingCycle: effectiveCycle,
       paidOn: pay.paidOn,
       today,
       periodsCovered: pay.periodsCovered,
+      oneTimeTermMonths,
     });
 
     const { data: paymentRow, error: payErr } = await admin
@@ -162,6 +190,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         subscription_id: sub.id,
         amount: pay.amount,
         method: pay.method,
+        billing_cycle: effectiveCycle,
         reference: pay.reference,
         paid_on: pay.paidOn,
         periods_covered: pay.periodsCovered,
@@ -171,6 +200,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         recorded_by: adminUser.email || adminUser.userId,
         is_reversal: false,
         note: pay.note,
+        prev_billing_cycle: sub.billing_cycle,
+        prev_status: sub.status,
+        prev_paid_through: sub.paid_through,
+        prev_is_lifetime: Boolean(sub.is_lifetime),
+        prev_price: sub.price,
+        prev_anchor_date: sub.anchor_date,
+        prev_current_period_start: sub.current_period_start,
+        prev_is_complimentary: Boolean(sub.is_complimentary),
       })
       .select("*")
       .single();
@@ -185,8 +222,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const { error: subUpdErr } = await admin
       .from("subscriptions")
       .update({
+        billing_cycle: effectiveCycle,
+        price: effectiveCycle === "one_time" ? pay.amount : sub.price,
         status: "active",
         is_complimentary: false,
+        is_lifetime: period.isLifetime,
         anchor_date: period.anchorDate,
         current_period_start: period.currentPeriodStart,
         paid_through: period.paidThrough,

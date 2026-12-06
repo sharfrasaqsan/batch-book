@@ -8,12 +8,13 @@ export type AccessState =
   | "suspended"
   | "complimentary";
 
-export type BillingCycle = "monthly" | "yearly";
+export type BillingCycle = "monthly" | "yearly" | "one_time";
 
 export interface SubscriptionAccessInput {
   collegeStatus: "active" | "suspended";
   timezone: string;
   isComplimentary: boolean;
+  isLifetime?: boolean;
   trialEndsOn: string | null;
   paidThrough: string | null;
   graceDays: number;
@@ -74,10 +75,16 @@ function daysInMonthUTC(year: number, monthIndex0: number): number {
 export function addCyclesToAnchor(
   anchorDate: string,
   cycle: BillingCycle,
-  n: number
+  n: number,
+  oneTimeTermMonths: number | null = null
 ): string {
   const [y, m, d] = anchorDate.split("-").map(Number);
-  const monthsToAdd = cycle === "yearly" ? n * 12 : n;
+  const monthsToAdd =
+    cycle === "yearly"
+      ? n * 12
+      : cycle === "one_time"
+      ? (oneTimeTermMonths ?? 0) * n
+      : n;
   const totalMonths = y * 12 + (m - 1) + monthsToAdd;
   const targetYear = Math.floor(totalMonths / 12);
   const targetMonth0 = ((totalMonths % 12) + 12) % 12;
@@ -89,14 +96,26 @@ export function addCyclesToAnchor(
 
 /**
  * Inclusive end date for `cycles` whole cycles starting at `anchorDate`.
- * Matches SQL `public.compute_subscription_period_to(anchor_date, billing_cycle, cycles)`.
+ * Matches SQL `public.compute_subscription_period_to(anchor_date, billing_cycle, cycles, term_months)`.
  */
 export function computePeriodTo(
   anchorDate: string,
   cycle: BillingCycle,
-  cycles: number
+  cycles: number,
+  oneTimeTermMonths: number | null = null
 ): string {
-  return addDays(addCyclesToAnchor(anchorDate, cycle, cycles), -1);
+  return addDays(addCyclesToAnchor(anchorDate, cycle, cycles, oneTimeTermMonths), -1);
+}
+
+export function computeOneTimePeriodTo(
+  anchorDate: string,
+  oneTimeTermMonths: number | null,
+  cycles = 1
+): string | null {
+  if (oneTimeTermMonths === null || oneTimeTermMonths === undefined) {
+    return null;
+  }
+  return computePeriodTo(anchorDate, "one_time", cycles, oneTimeTermMonths);
 }
 
 export interface ComputePaymentPeriodInput {
@@ -106,28 +125,44 @@ export interface ComputePaymentPeriodInput {
   paidOn: string;
   today: string;
   periodsCovered: number;
+  oneTimeTermMonths?: number | null;
 }
 
 export interface ComputePaymentPeriodResult {
   anchorDate: string;
   periodFrom: string;
-  periodTo: string;
+  periodTo: string | null;
   currentPeriodStart: string;
-  paidThrough: string;
+  paidThrough: string | null;
+  isLifetime: boolean;
 }
 
 /**
  * Computes the new subscription period when recording a manual payment of `k` periods:
- * - If active (`currentPaidThrough >= today`), extends by `k` cycles from `currentPaidThrough`
- *   using `currentAnchorDate` so month-end dates never drift.
- * - If expired (`currentPaidThrough < today` or `null`, including trial-to-paid),
- *   the new period starts on `paidOn` and `anchorDate` moves to `paidOn`.
+ * - For `one_time`: never prorates an existing monthly/yearly period. Starts on `paidOn`;
+ *   if `oneTimeTermMonths` is null, grants lifetime access (`paidThrough = null, isLifetime = true`).
+ *   Otherwise grants `oneTimeTermMonths` months ending at `computeOneTimePeriodTo`.
+ * - For `monthly`/`yearly`: if active (`currentPaidThrough >= today`), extends by `k` cycles
+ *   from `currentPaidThrough` using `currentAnchorDate` so month-end dates never drift.
  */
 export function computePaymentPeriod(
   input: ComputePaymentPeriodInput
 ): ComputePaymentPeriodResult {
   const k = Math.max(1, Math.floor(input.periodsCovered));
   const { currentAnchorDate, currentPaidThrough, billingCycle, paidOn, today } = input;
+
+  if (billingCycle === "one_time") {
+    const termMonths = input.oneTimeTermMonths ?? null;
+    const periodTo = computeOneTimePeriodTo(paidOn, termMonths, k);
+    return {
+      anchorDate: paidOn,
+      periodFrom: paidOn,
+      periodTo,
+      currentPeriodStart: paidOn,
+      paidThrough: periodTo,
+      isLifetime: termMonths === null,
+    };
+  }
 
   if (currentPaidThrough && currentPaidThrough >= today) {
     const anchor = currentAnchorDate || addDays(currentPaidThrough, 1);
@@ -145,6 +180,7 @@ export function computePaymentPeriod(
       periodTo,
       currentPeriodStart: periodFrom,
       paidThrough: periodTo,
+      isLifetime: false,
     };
   }
 
@@ -157,11 +193,13 @@ export function computePaymentPeriod(
     periodTo,
     currentPeriodStart: periodFrom,
     paidThrough: periodTo,
+    isLifetime: false,
   };
 }
 
 /**
  * Computes college access state in TypeScript, matching SQL `public.college_access_state`.
+ * Priority: suspended > complimentary > lifetime (active) > paid_through (active) > trial > grace > locked
  */
 export function computeCollegeAccessState(
   input: SubscriptionAccessInput
@@ -174,6 +212,10 @@ export function computeCollegeAccessState(
 
   if (input.isComplimentary) {
     return { state: "complimentary", today, effectiveEndDate: null, daysLeft: null };
+  }
+
+  if (input.isLifetime) {
+    return { state: "active", today, effectiveEndDate: null, daysLeft: null };
   }
 
   if (input.paidThrough && today <= input.paidThrough) {
@@ -337,4 +379,15 @@ export async function checkCollegeFeature(
     planName: entitlements.planName,
     requiredPlan: feature === "multiCollege" ? "Unlimited" : "Growth",
   };
+}
+
+/**
+ * Reads platform bank transfer details from DB `platform_settings.bank_details`,
+ * falling back to server environment variable `PLATFORM_BANK_DETAILS` (never hardcoded).
+ */
+export function getPlatformBankDetails(settingsBankDetails?: string | null): string {
+  const fromDb = typeof settingsBankDetails === "string" ? settingsBankDetails.trim() : "";
+  if (fromDb) return fromDb;
+  const fromEnv = typeof process !== "undefined" ? process.env.PLATFORM_BANK_DETAILS?.trim() : "";
+  return fromEnv || "";
 }

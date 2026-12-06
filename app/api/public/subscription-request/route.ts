@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
-import { MARKETING_PLANS } from "@/content/pricing";
+import { MARKETING_PLANS, getPlanPriceForCycle } from "@/content/pricing";
 import { buildPlatformNotificationEmail, sendTransactionalEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ const ALLOWED_PROOF_TYPES = new Set([
 
 const SubscriptionRequestSchema = z.object({
   planId: z.string().trim().min(1, "Please select a plan.").max(60),
-  billingCycle: z.enum(["monthly", "yearly"]),
+  billingCycle: z.enum(["monthly", "yearly", "one_time"]),
   collegeName: z.string().trim().min(2, "Please enter your college name.").max(120),
   ownerName: z.string().trim().min(2, "Please enter your full name.").max(100),
   ownerEmail: z.string().trim().email("Please enter a valid email address.").max(120),
@@ -118,20 +118,66 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const matchedPlan = MARKETING_PLANS.find((p) => p.id === parsed.data.planId);
-    const planName = matchedPlan ? matchedPlan.name : parsed.data.planId;
-    const finalAmount =
-      parsed.data.amount ??
-      (matchedPlan
-        ? parsed.data.billingCycle === "yearly"
-          ? matchedPlan.yearlyPrice
-          : matchedPlan.monthlyPrice
-        : 0);
+    const admin = createAdminSupabaseClient();
+
+    // Always derive plan & authoritative price on the server (never trust client amount)
+    const { data: dbPlans } = await admin
+      .from("plans")
+      .select("id, name, price_monthly, price_yearly, price_one_time, one_time_term_months, active")
+      .eq("active", true);
+
+    const dbMatch = (dbPlans || []).find(
+      (p) =>
+        p.id === parsed.data.planId ||
+        p.name.toLowerCase() === parsed.data.planId.toLowerCase()
+    );
+    const staticMatch = MARKETING_PLANS.find(
+      (p) =>
+        p.id === parsed.data.planId ||
+        p.name.toLowerCase() === parsed.data.planId.toLowerCase()
+    );
+
+    const resolvedPlan = dbMatch
+      ? {
+          id: dbMatch.id,
+          name: dbMatch.name,
+          monthlyPrice: Number(dbMatch.price_monthly),
+          yearlyPrice: Number(dbMatch.price_yearly),
+          oneTimePrice:
+            dbMatch.price_one_time !== null && dbMatch.price_one_time !== undefined
+              ? Number(dbMatch.price_one_time)
+              : null,
+        }
+      : staticMatch || null;
+
+    if (!resolvedPlan) {
+      return NextResponse.json(
+        { error: "Selected plan was not found." },
+        { status: 400 }
+      );
+    }
+
+    const serverAmount = getPlanPriceForCycle(resolvedPlan, parsed.data.billingCycle);
+    if (serverAmount === null) {
+      return NextResponse.json(
+        { error: `One-time payment is not offered for the ${resolvedPlan.name} plan.` },
+        { status: 400 }
+      );
+    }
+
+    if (parsed.data.amount !== undefined && Math.abs(parsed.data.amount - serverAmount) > 0.01) {
+      return NextResponse.json(
+        { error: "Submitted amount does not match the selected plan price." },
+        { status: 400 }
+      );
+    }
+
+    const planName = resolvedPlan.name;
+    const finalAmount = serverAmount;
     const finalReference =
       parsed.data.reference ||
       `TMS-${parsed.data.collegeName.replace(/[^a-zA-Z0-9]/g, "").slice(0, 24) || "COLLEGE"}`;
 
-    const admin = createAdminSupabaseClient();
     const safeSlug = finalReference.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "proof";
     const ext = extFromFile(proofFile, resolvedMime);
     const objectPath = `subscription-proofs/${Date.now()}-${safeSlug}.${ext}`;

@@ -13,7 +13,7 @@ export const CreateCollegeSchema = z.object({
   ownerFullName: z.string().trim().min(2, "Owner full name is required."),
   ownerEmail: z.string().trim().email("Valid owner email is required."),
   planId: z.string().uuid().optional(),
-  billingCycle: z.enum(["monthly", "yearly"]).default("monthly"),
+  billingCycle: z.enum(["monthly", "yearly", "one_time"]).default("monthly"),
   startMode: z.enum(["trial", "complimentary"]).default("trial"),
   customPrice: z.number().nonnegative().optional(),
 });

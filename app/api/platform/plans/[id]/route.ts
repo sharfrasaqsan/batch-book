@@ -13,6 +13,8 @@ const UpdatePlanSchema = z.object({
   name: z.string().trim().min(2).optional(),
   priceMonthly: z.number().nonnegative().optional(),
   priceYearly: z.number().nonnegative().optional(),
+  priceOneTime: z.number().nonnegative().nullable().optional(),
+  oneTimeTermMonths: z.number().int().positive().nullable().optional(),
   maxStudents: z.number().int().positive().nullable().optional(),
   active: z.boolean().optional(),
   sort: z.number().int().optional(),
@@ -35,6 +37,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (parsed.data.name !== undefined) updates.name = parsed.data.name;
     if (parsed.data.priceMonthly !== undefined) updates.price_monthly = parsed.data.priceMonthly;
     if (parsed.data.priceYearly !== undefined) updates.price_yearly = parsed.data.priceYearly;
+    if (parsed.data.priceOneTime !== undefined) updates.price_one_time = parsed.data.priceOneTime;
+    if (parsed.data.oneTimeTermMonths !== undefined) {
+      updates.one_time_term_months = parsed.data.oneTimeTermMonths;
+    }
     if (parsed.data.maxStudents !== undefined) updates.max_students = parsed.data.maxStudents;
     if (parsed.data.active !== undefined) updates.active = parsed.data.active;
     if (parsed.data.sort !== undefined) updates.sort = parsed.data.sort;
@@ -45,7 +51,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       .from("plans")
       .update(updates)
       .eq("id", id)
-      .select("id, name, price_monthly, price_yearly, max_students, active, sort")
+      .select(
+        "id, name, price_monthly, price_yearly, price_one_time, one_time_term_months, max_students, active, sort"
+      )
       .single();
 
     if (error || !updated) {
@@ -68,6 +76,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         name: updated.name,
         priceMonthly: Number(updated.price_monthly),
         priceYearly: Number(updated.price_yearly),
+        priceOneTime: updated.price_one_time !== null ? Number(updated.price_one_time) : null,
+        oneTimeTermMonths: updated.one_time_term_months ?? null,
         maxStudents: updated.max_students,
         active: updated.active,
         sort: updated.sort,

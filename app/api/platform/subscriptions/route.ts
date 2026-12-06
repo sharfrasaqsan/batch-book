@@ -29,13 +29,13 @@ export async function GET() {
       admin
         .from("subscriptions")
         .select(
-          "id, college_id, plan_id, billing_cycle, price, status, is_complimentary, trial_ends_on, anchor_date, current_period_start, paid_through, cancelled_at"
+          "id, college_id, plan_id, billing_cycle, price, status, is_complimentary, is_lifetime, trial_ends_on, anchor_date, current_period_start, paid_through, cancelled_at"
         ),
-      admin.from("plans").select("id, name, price_monthly, price_yearly, max_students"),
+      admin.from("plans").select("id, name, price_monthly, price_yearly, price_one_time, one_time_term_months, max_students"),
       admin.from("platform_settings").select("grace_days").eq("id", 1).maybeSingle(),
       admin
         .from("subscription_payments")
-        .select("amount")
+        .select("amount, billing_cycle, is_reversal")
         .gte("paid_on", monthStart),
       admin
         .from("audit_log")
@@ -75,14 +75,17 @@ export async function GET() {
     let mrr = 0;
     let expiringIn7Days = 0;
     let graceOrLockedCount = 0;
+    let lifetimeCollegesCount = 0;
 
     const rows = (colleges || []).map((c) => {
       const sub = subByCollege.get(c.id);
       const plan = sub ? planMap.get(sub.plan_id) : undefined;
+      const isLifetime = Boolean(sub?.is_lifetime);
       const access = computeCollegeAccessState({
         collegeStatus: c.status as "active" | "suspended",
         timezone: c.timezone || "Asia/Colombo",
         isComplimentary: Boolean(sub?.is_complimentary),
+        isLifetime,
         trialEndsOn: sub?.trial_ends_on ?? null,
         paidThrough: sub?.paid_through ?? null,
         graceDays,
@@ -90,18 +93,25 @@ export async function GET() {
       });
 
       const price = sub ? Number(sub.price) : 0;
-      const cycle = (sub?.billing_cycle || "monthly") as "monthly" | "yearly";
+      const cycle = (sub?.billing_cycle || "monthly") as "monthly" | "yearly" | "one_time";
 
       if (
         sub &&
         !sub.is_complimentary &&
+        !isLifetime &&
+        cycle !== "one_time" &&
         sub.status !== "cancelled" &&
         (access.state === "active" || access.state === "grace")
       ) {
         mrr += cycle === "yearly" ? price / 12 : price;
       }
 
+      if (isLifetime && access.state === "active") {
+        lifetimeCollegesCount += 1;
+      }
+
       if (
+        !isLifetime &&
         (access.state === "trial" || access.state === "active") &&
         access.daysLeft !== null &&
         access.daysLeft >= 0 &&
@@ -128,6 +138,7 @@ export async function GET() {
         price,
         subscriptionStatus: sub?.status ?? "trial",
         isComplimentary: Boolean(sub?.is_complimentary),
+        isLifetime,
         trialEndsOn: sub?.trial_ends_on ?? null,
         paidThrough: sub?.paid_through ?? null,
         accessState: access.state,
@@ -138,6 +149,11 @@ export async function GET() {
 
     const collectedThisMonth = (monthPayments || []).reduce(
       (sum, p) => sum + Number(p.amount || 0),
+      0
+    );
+    const oneTimeSalesThisMonth = (monthPayments || []).reduce(
+      (sum, p) =>
+        p.billing_cycle === "one_time" && !p.is_reversal ? sum + Number(p.amount || 0) : sum,
       0
     );
 
@@ -193,6 +209,8 @@ export async function GET() {
       metrics: {
         mrr: Math.round(mrr * 100) / 100,
         collectedThisMonth: Math.round(collectedThisMonth * 100) / 100,
+        oneTimeSalesThisMonth: Math.round(oneTimeSalesThisMonth * 100) / 100,
+        lifetimeCollegesCount,
         expiringIn7Days,
         graceOrLockedCount,
       },

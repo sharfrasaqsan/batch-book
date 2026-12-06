@@ -118,7 +118,7 @@ export async function fetchPlatformReceiptData(
   const { data: payment, error } = await adminClient
     .from("subscription_payments")
     .select(
-      "id, college_id, subscription_id, amount, method, reference, paid_on, periods_covered, period_from, period_to, receipt_no, is_reversal, note"
+      "id, college_id, subscription_id, amount, method, billing_cycle, reference, paid_on, periods_covered, period_from, period_to, receipt_no, is_reversal, note"
     )
     .eq("receipt_no", receiptNo)
     .maybeSingle();
@@ -154,7 +154,7 @@ export async function fetchPlatformReceiptData(
     collegeId: payment.college_id,
     collegeName: college?.name || "College",
     planName: (sub as any)?.plans?.name || "Subscription Plan",
-    billingCycle: sub?.billing_cycle || "monthly",
+    billingCycle: payment.billing_cycle || sub?.billing_cycle || "monthly",
     amount: Number(payment.amount),
     method: payment.method,
     reference: payment.reference || "",
@@ -175,8 +175,14 @@ export async function fetchPlatformReceiptData(
 }
 
 export async function renderPlatformReceiptPdf(data: PlatformReceiptData): Promise<Buffer> {
-  const periodLabel =
-    data.periodFrom && data.periodTo ? `${data.periodFrom} to ${data.periodTo}` : "-";
+  const isOneTime = data.billingCycle === "one_time";
+  const periodLabel = isOneTime
+    ? data.periodTo
+      ? `One-time payment (Valid until ${data.periodTo})`
+      : "One-time payment (Lifetime access)"
+    : data.periodFrom && data.periodTo
+    ? `${data.periodFrom} to ${data.periodTo}`
+    : "-";
 
   const doc = (
     <Document>

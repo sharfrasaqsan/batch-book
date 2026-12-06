@@ -220,11 +220,11 @@ export async function runDailyCron(deps: CronDeps): Promise<CollegeCronResult[]>
       // 5. Subscription reminders (idempotent via subscription_reminder_log)
       const { data: sub } = await deps.adminClient
         .from("subscriptions")
-        .select("id, is_complimentary, trial_ends_on, paid_through")
+        .select("id, is_complimentary, is_lifetime, trial_ends_on, paid_through")
         .eq("college_id", college.id)
         .maybeSingle();
 
-      if (sub && !sub.is_complimentary) {
+      if (sub && !sub.is_complimentary && !sub.is_lifetime) {
         const endDate: string | null = sub.paid_through || sub.trial_ends_on || null;
         if (endDate) {
           const access = computeCollegeAccessState({

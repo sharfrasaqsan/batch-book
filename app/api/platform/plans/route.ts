@@ -9,6 +9,8 @@ const CreatePlanSchema = z.object({
   name: z.string().trim().min(2, "Plan name is required."),
   priceMonthly: z.number().nonnegative(),
   priceYearly: z.number().nonnegative(),
+  priceOneTime: z.number().nonnegative().nullable().optional(),
+  oneTimeTermMonths: z.number().int().positive().nullable().optional(),
   maxStudents: z.number().int().positive().nullable().optional(),
   active: z.boolean().default(true),
   sort: z.number().int().default(0),
@@ -20,7 +22,9 @@ export async function GET() {
     const admin = createAdminSupabaseClient();
     const { data, error } = await admin
       .from("plans")
-      .select("id, name, price_monthly, price_yearly, max_students, active, sort, created_at")
+      .select(
+        "id, name, price_monthly, price_yearly, price_one_time, one_time_term_months, max_students, active, sort, created_at"
+      )
       .order("sort", { ascending: true })
       .order("created_at", { ascending: true });
 
@@ -34,6 +38,8 @@ export async function GET() {
         name: p.name,
         priceMonthly: Number(p.price_monthly),
         priceYearly: Number(p.price_yearly),
+        priceOneTime: p.price_one_time !== null ? Number(p.price_one_time) : null,
+        oneTimeTermMonths: p.one_time_term_months ?? null,
         maxStudents: p.max_students,
         active: p.active,
         sort: p.sort,
@@ -68,11 +74,15 @@ export async function POST(request: NextRequest) {
         name: d.name,
         price_monthly: d.priceMonthly,
         price_yearly: d.priceYearly,
+        price_one_time: d.priceOneTime ?? null,
+        one_time_term_months: d.oneTimeTermMonths ?? null,
         max_students: d.maxStudents ?? null,
         active: d.active,
         sort: d.sort,
       })
-      .select("id, name, price_monthly, price_yearly, max_students, active, sort")
+      .select(
+        "id, name, price_monthly, price_yearly, price_one_time, one_time_term_months, max_students, active, sort"
+      )
       .single();
 
     if (error || !created) {

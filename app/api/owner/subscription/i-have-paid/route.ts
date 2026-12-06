@@ -18,7 +18,7 @@ const ALLOWED_PROOF_TYPES = new Set([
 const IHavePaidSchema = z.object({
   planId: z.string().trim().max(80).optional().default(""),
   planName: z.string().trim().max(80).optional().default(""),
-  billingCycle: z.enum(["monthly", "yearly"]).optional(),
+  billingCycle: z.enum(["monthly", "yearly", "one_time"]).optional(),
   amount: z.coerce.number().finite().positive().optional(),
   paidOn: z.string().trim().max(20).optional().default(""),
   reference: z.string().trim().max(120).optional().default(""),

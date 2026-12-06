@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthError, requireSuperAdmin } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
-import { DEFAULT_BANK_DETAILS } from "@/content/pricing";
+import { getPlatformBankDetails } from "@/lib/subscriptions";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +71,7 @@ export async function GET() {
         email: row.email,
         logoPath: row.logo_path,
         logoUrl,
-        bankDetails: row.bank_details?.trim() || DEFAULT_BANK_DETAILS,
+        bankDetails: getPlatformBankDetails(row.bank_details),
         trialDays: row.trial_days,
         graceDays: row.grace_days,
         reminderDays: row.reminder_days,
