@@ -1,6 +1,10 @@
 import * as crypto from "crypto";
 import nodemailer from "nodemailer";
-import { getSiteConfig } from "@/content/site";
+
+function getEmailLogoUrl(): string {
+  const rawUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://tutorial-college-manager.vercel.app").trim();
+  return `${rawUrl.replace(/\/+$/, "")}/brand/logo-mark-email.png`;
+}
 
 export interface TeacherWelcomeEmailOptions {
   teacherEmail: string;
@@ -53,7 +57,7 @@ export function buildTeacherWelcomeEmailContent({
   collegeName = "Tutorial College",
   loginUrl = "https://tutorial-college-manager.vercel.app/login",
 }: TeacherWelcomeEmailOptions): { subject: string; html: string; text: string } {
-  const emailLogoUrl = `${getSiteConfig().siteUrl}/brand/logo-mark-email.png`;
+  const emailLogoUrl = getEmailLogoUrl();
   const subject = `Your Teacher Account has been created - ${collegeName}`;
 
   const text = `
@@ -327,7 +331,7 @@ export function buildPlatformNotificationEmail(opts: {
   ctaLabel?: string;
   ctaUrl?: string;
 }): { html: string; text: string } {
-  const emailLogoUrl = `${getSiteConfig().siteUrl}/brand/logo-mark-email.png`;
+  const emailLogoUrl = getEmailLogoUrl();
   const text = [
     opts.heading,
     "",
