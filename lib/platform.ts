@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { addDays, getTodayInTimezone } from "./subscriptions.ts";
+import { isReservedSubdomain } from "./tenant-domain.ts";
 
 export const CreateCollegeSchema = z.object({
   name: z.string().trim().min(2, "College name is required."),
@@ -8,7 +9,8 @@ export const CreateCollegeSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase letters, numbers, and hyphens."),
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase letters, numbers, and hyphens.")
+    .refine((val) => !isReservedSubdomain(val), "This slug is reserved by the platform."),
   timezone: z.string().trim().min(1).default("Asia/Colombo"),
   ownerFullName: z.string().trim().min(2, "Owner full name is required."),
   ownerEmail: z.string().trim().email("Valid owner email is required."),

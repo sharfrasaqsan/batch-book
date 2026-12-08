@@ -1,9 +1,10 @@
-import { cookies } from "next/headers.js";
+import { cookies, headers } from "next/headers.js";
 import { NextResponse, type NextRequest } from "next/server.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminSupabaseClient, createServerSupabaseClient } from "./supabase/server.ts";
 import type { AuthUser, UserRole } from "../types/index.ts";
 import type { AccessState } from "./subscriptions.ts";
+import { extractCollegeSlugFromHost } from "./tenant-domain.ts";
 
 export const ACTIVE_COLLEGE_COOKIE_NAME = "tcm_college";
 export const ACTIVE_COLLEGE_COOKIE_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
@@ -145,12 +146,27 @@ export async function requireCollegeRole(
       : supabase;
   const { data: college, error: colError } = await collegeReader
     .from("colleges")
-    .select("id, name, logo_path, status")
+    .select("id, name, slug, logo_path, status")
     .eq("id", activeCollegeId)
     .maybeSingle();
 
   if (colError || !college) {
     throw new AuthError(403, "College not found or inaccessible.");
+  }
+
+  // If accessed via a college subdomain, verify the active college matches the subdomain slug
+  try {
+    const hdrs = await headers();
+    const host = hdrs.get("x-forwarded-host") || hdrs.get("host");
+    const subdomainSlug = extractCollegeSlugFromHost(host);
+    if (subdomainSlug && college.slug && college.slug !== subdomainSlug) {
+      throw new AuthError(403, "Active college does not match this subdomain.");
+    }
+  } catch (hdrErr) {
+    if (hdrErr instanceof AuthError) {
+      throw hdrErr;
+    }
+    // Outside a Next.js request context (e.g. unit tests)
   }
 
   let accessState: AccessState | undefined;
