@@ -75,18 +75,18 @@ export function DemoRequestForm() {
   }
 
   return (
-    <Card className="p-5 bg-[#FFFFFF]">
-      <h3 className="font-serif text-lg font-semibold text-[#1C1F23]">
+    <Card className="p-5 bg-surface">
+      <h3 className="font-serif text-lg font-semibold text-text-main">
         Prefer a callback instead of WhatsApp?
       </h3>
-      <p className="text-xs text-[#5F6670] mt-1 mb-4">
+      <p className="text-xs text-text-muted mt-1 mb-4">
         Leave your college details and we will arrange a walkthrough.
       </p>
 
       {doneMsg ? (
         <div
           role="status"
-          className="p-4 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC] text-[#1F5C4D] text-xs flex items-start gap-2"
+          className="p-4 rounded-[6px] border border-primary/30 bg-primary-soft text-primary text-xs flex items-start gap-2"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} aria-hidden="true" />
           <span>{doneMsg}</span>
@@ -137,7 +137,7 @@ export function DemoRequestForm() {
               id="demo-students"
               value={studentCount}
               onChange={(e) => setStudentCount(e.target.value)}
-              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
             >
               <option value="Under 100">Under 100</option>
               <option value="100-300">100 – 300</option>
@@ -149,7 +149,7 @@ export function DemoRequestForm() {
               id="demo-channel"
               value={channel}
               onChange={(e) => setChannel(e.target.value)}
-              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
             >
               <option value="WhatsApp Screen Share">WhatsApp Call + Screen Share</option>
               <option value="Phone Call">Phone Call</option>
@@ -161,16 +161,16 @@ export function DemoRequestForm() {
               id="demo-time"
               value={timeSlot}
               onChange={(e) => setTimeSlot(e.target.value)}
-              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
             >
               <option value="Morning (9 AM – 12 PM)">Morning (9 AM – 12 PM)</option>
               <option value="Afternoon (12 PM – 4 PM)">Afternoon (12 PM – 4 PM)</option>
               <option value="Evening (4 PM – 8 PM)">Evening (4 PM – 8 PM)</option>
             </select>
           </Field>
-          <div className="sm:col-span-2 px-3 py-2 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC]/50 text-xs flex items-center justify-between gap-2">
-            <span className="text-[#5F6670]">Suggested plan for your college size:</span>
-            <span className="font-semibold text-[#1F5C4D] tabular-nums">{recommendedPlanLabel}</span>
+          <div className="sm:col-span-2 px-3 py-2 rounded-[6px] border border-primary/30 bg-primary-soft/50 text-xs flex items-center justify-between gap-2">
+            <span className="text-text-muted">Suggested plan for your college size:</span>
+            <span className="font-semibold text-primary tabular-nums">{recommendedPlanLabel}</span>
           </div>
           <div className="sm:col-span-2">
             <Field id="demo-note" label="Questions or Specific Requirements (optional)">
@@ -186,7 +186,7 @@ export function DemoRequestForm() {
             <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
           </div>
           {errMsg && (
-            <div className="sm:col-span-2 text-xs text-[#A32A2A]" role="alert">
+            <div className="sm:col-span-2 text-xs text-danger-text" role="alert">
               {errMsg}
             </div>
           )}

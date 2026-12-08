@@ -70,18 +70,18 @@ export function ContactForm() {
   }
 
   return (
-    <Card className="p-5 sm:p-6 bg-[#FFFFFF]">
-      <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#1C1F23]">
+    <Card className="p-5 sm:p-6 bg-surface">
+      <h2 className="font-serif text-lg sm:text-xl font-semibold text-text-main">
         Send us a message
       </h2>
-      <p className="text-xs text-[#5F6670] mt-1 mb-4">
+      <p className="text-xs text-text-muted mt-1 mb-4">
         Questions about pricing, onboarding, or migrating your existing college? Write to us below.
       </p>
 
       {doneMsg ? (
         <div
           role="status"
-          className="p-4 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC] text-[#1F5C4D] text-xs sm:text-sm flex items-start gap-2.5"
+          className="p-4 rounded-[6px] border border-primary/30 bg-primary-soft text-primary text-xs sm:text-sm flex items-start gap-2.5"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} aria-hidden="true" />
           <div className="space-y-2">
@@ -132,7 +132,7 @@ export function ContactForm() {
               id="contact-topic"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
             >
               {TOPIC_PRESETS.map((t) => (
                 <option key={t} value={t}>
@@ -171,7 +171,7 @@ export function ContactForm() {
                 required
               />
             </Field>
-            <div className="text-[11px] text-[#5F6670] text-right mt-1 tabular-nums">
+            <div className="text-[11px] text-text-muted text-right mt-1 tabular-nums">
               {message.length} / 1500
             </div>
           </div>
@@ -179,12 +179,12 @@ export function ContactForm() {
             <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
           </div>
           {errMsg && (
-            <div className="sm:col-span-2 text-xs text-[#A32A2A]" role="alert">
+            <div className="sm:col-span-2 text-xs text-danger-text" role="alert">
               {errMsg}
             </div>
           )}
           <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2">
-            <span className="text-[11px] text-[#5F6670]">
+            <span className="text-[11px] text-text-muted">
               Delivered directly to our Super Admin inbox.
             </span>
             <Button type="submit" loading={submitting}>

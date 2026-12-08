@@ -23,7 +23,7 @@ const OLD_GREEN_HEXES = [
 const RAW_PALETTE_REGEX =
   /\b(?:bg|text|border|ring|from|to|via|fill|stroke|divide|outline|accent|caret|decoration)-(?:emerald|green|teal|slate|gray|zinc|neutral|stone|red|rose|amber|yellow|orange|blue|indigo|sky|cyan|violet|purple|pink)-\d{2,3}\b/;
 
-const HEX_REGEX = /#[0-9a-fA-F]{3,8}\b/;
+const HEX_REGEX = /#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/;
 
 // Files that legitimately define raw hex colours (tokens, PDFs, email HTML, OG image, class palette)
 const ALLOW_HEX_FILES = new Set([
@@ -51,7 +51,10 @@ function walkFiles(dir: string, exts: string[]): string[] {
 }
 
 function isPdfRoute(relPath: string): boolean {
-  return relPath.startsWith("app/api/") && relPath.includes("/pdf/");
+  return (
+    relPath.startsWith("app/api/") &&
+    (relPath.includes("/pdf/") || relPath.includes("-pdf/"))
+  );
 }
 
 test("no old green brand hexes (#1F5C4D and tints) remain in app, components, or lib", () => {

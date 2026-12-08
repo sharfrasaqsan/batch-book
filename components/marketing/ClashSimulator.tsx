@@ -76,23 +76,23 @@ export function ClashSimulator() {
   }, [teacherId, timeKey]);
 
   return (
-    <Card className="p-5 bg-[#FFFFFF]">
+    <Card className="p-5 bg-surface">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-5 space-y-2.5">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Live Clash Rule Engine
           </div>
-          <h3 className="font-serif text-lg font-semibold text-[#1C1F23]">
+          <h3 className="font-serif text-lg font-semibold text-text-main">
             Existing Tuesday 4:00 – 5:00 pm Schedule (3 Halls Full)
           </h3>
-          <div className="divide-y divide-[#E4E1DA] border border-[#E4E1DA] rounded-[6px] bg-[#FAF9F6]">
+          <div className="divide-y divide-border border border-border rounded-[6px] bg-background">
             {EXISTING_SLOTS.map((s) => (
               <div key={s.id} className="px-3 py-2 flex items-center justify-between text-xs">
                 <div>
-                  <div className="font-medium text-[#1C1F23]">{s.className}</div>
-                  <div className="text-[#5F6670]">{s.teacherName}</div>
+                  <div className="font-medium text-text-main">{s.className}</div>
+                  <div className="text-text-muted">{s.teacherName}</div>
                 </div>
-                <span className="text-[#1F5C4D] font-medium tabular-nums">4:00 – 5:00 pm</span>
+                <span className="text-primary font-medium tabular-nums">4:00 – 5:00 pm</span>
               </div>
             ))}
           </div>
@@ -103,7 +103,7 @@ export function ClashSimulator() {
             <div>
               <label
                 htmlFor="sim-teacher"
-                className="block text-xs font-medium text-[#1C1F23] mb-1.5"
+                className="block text-xs font-medium text-text-main mb-1.5"
               >
                 Try scheduling Grade 9 History with
               </label>
@@ -111,7 +111,7 @@ export function ClashSimulator() {
                 id="sim-teacher"
                 value={teacherId}
                 onChange={(e) => setTeacherId(e.target.value)}
-                className="w-full min-h-[44px] h-[44px] px-3 py-2 text-xs sm:text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+                className="w-full min-h-[44px] h-[44px] px-3 py-2 text-xs sm:text-sm bg-surface text-text-main border border-border rounded-[6px]"
               >
                 {TEACHER_OPTIONS.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -123,7 +123,7 @@ export function ClashSimulator() {
             <div>
               <label
                 htmlFor="sim-time"
-                className="block text-xs font-medium text-[#1C1F23] mb-1.5"
+                className="block text-xs font-medium text-text-main mb-1.5"
               >
                 Time slot
               </label>
@@ -131,7 +131,7 @@ export function ClashSimulator() {
                 id="sim-time"
                 value={timeKey}
                 onChange={(e) => setTimeKey(e.target.value)}
-                className="w-full min-h-[44px] h-[44px] px-3 py-2 text-xs sm:text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+                className="w-full min-h-[44px] h-[44px] px-3 py-2 text-xs sm:text-sm bg-surface text-text-main border border-border rounded-[6px]"
               >
                 {TIME_OPTIONS.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -145,36 +145,36 @@ export function ClashSimulator() {
           {result.hasClash ? (
             <div
               role="status"
-              className="p-4 rounded-[6px] border border-[#F5C7C3] bg-[#FFF8F6] flex items-start gap-2.5"
+              className="p-4 rounded-[6px] border border-danger-border bg-danger-bg flex items-start gap-2.5"
             >
               <AlertCircle
-                className="w-4 h-4 text-[#A32A2A] shrink-0 mt-0.5"
+                className="w-4 h-4 text-danger-text shrink-0 mt-0.5"
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
               <div className="text-xs">
-                <div className="font-semibold uppercase tracking-wider text-[#A32A2A]">
+                <div className="font-semibold uppercase tracking-wider text-danger-text">
                   Refused by Clash Check
                 </div>
-                <p className="text-[#1C1F23] mt-1">{result.message}</p>
+                <p className="text-text-main mt-1">{result.message}</p>
               </div>
             </div>
           ) : (
             <div
               role="status"
-              className="p-4 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC] flex items-start gap-2.5"
+              className="p-4 rounded-[6px] border border-primary/30 bg-primary-soft flex items-start gap-2.5"
             >
               <CheckCircle2
-                className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5"
+                className="w-4 h-4 text-primary shrink-0 mt-0.5"
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
               <div className="text-xs">
-                <div className="font-semibold uppercase tracking-wider text-[#1F5C4D]">
+                <div className="font-semibold uppercase tracking-wider text-primary">
                   Slot Allowed
                 </div>
-                <p className="text-[#1C1F23] mt-1 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.5} aria-hidden="true" />
+                <p className="text-text-main mt-1 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} aria-hidden="true" />
                   No teacher conflict and hall capacity is available (touching end-to-start times are allowed).
                 </p>
               </div>

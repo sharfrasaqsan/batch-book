@@ -219,7 +219,7 @@ export function BankSubscribeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1C1F23]/50 p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-text-main/50 p-0 sm:p-4"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -229,16 +229,16 @@ export function BankSubscribeModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="bank-subscribe-title"
-        className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[10px] sm:rounded-[8px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23]"
+        className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[10px] sm:rounded-[8px] border border-border bg-surface text-text-main"
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 py-4 border-b border-[#E4E1DA] bg-[#FAF9F6]">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 py-4 border-b border-border bg-background">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               Bank Transfer Subscription
             </div>
             <h3
               id="bank-subscribe-title"
-              className="font-serif text-lg sm:text-xl font-semibold text-[#1C1F23] mt-0.5"
+              className="font-serif text-lg sm:text-xl font-semibold text-text-main mt-0.5"
             >
               Subscribe to {selectedPlan.name} ({formatLKR(expectedPrice)}
               {effectiveCycle === "one_time"
@@ -251,7 +251,7 @@ export function BankSubscribeModal({
             type="button"
             onClick={onClose}
             aria-label="Close bank transfer modal"
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#5F6670] hover:text-[#1C1F23] cursor-pointer"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[6px] border border-border bg-surface text-text-muted hover:text-text-main cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -262,7 +262,7 @@ export function BankSubscribeModal({
             <div className="space-y-4">
               <div
                 role="status"
-                className="p-4 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC] text-[#1F5C4D] text-xs sm:text-sm flex items-start gap-2.5"
+                className="p-4 rounded-[6px] border border-primary/30 bg-primary-soft text-primary text-xs sm:text-sm flex items-start gap-2.5"
               >
                 <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div className="space-y-1">
@@ -270,10 +270,10 @@ export function BankSubscribeModal({
                   <p>{successMsg}</p>
                 </div>
               </div>
-              <p className="text-xs text-[#5F6670]">
+              <p className="text-xs text-text-muted">
                 Already have an owner account? You can also manage renewals and download receipts
                 from{" "}
-                <Link href="/login" className="text-[#1F5C4D] font-medium hover:underline">
+                <Link href="/login" className="text-primary font-medium hover:underline">
                   Log in &rarr; Subscription &amp; Billing
                 </Link>
                 .
@@ -287,13 +287,13 @@ export function BankSubscribeModal({
           ) : (
             <>
               {/* Step 1: Plan & Cycle Selector */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-[6px] border border-border bg-background">
                 <Field id="sub-plan-select" label="Selected Plan">
                   <select
                     id="sub-plan-select"
                     value={planId}
                     onChange={(e) => handlePlanChange(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-sm text-[#1C1F23] focus:outline-none focus:border-[#1F5C4D]"
+                    className="w-full min-h-[42px] px-3 rounded-[6px] border border-border bg-surface text-sm text-text-main focus:outline-none focus:border-primary"
                   >
                     {plans.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -307,7 +307,7 @@ export function BankSubscribeModal({
 
                 <Field id="sub-cycle-select" label="Billing Cycle">
                   <div
-                    className={`grid gap-1.5 p-1 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] ${
+                    className={`grid gap-1.5 p-1 rounded-[6px] border border-border bg-surface ${
                       hasOneTime ? "grid-cols-3" : "grid-cols-2"
                     }`}
                   >
@@ -316,8 +316,8 @@ export function BankSubscribeModal({
                       onClick={() => handleCycleChange("monthly")}
                       className={`min-h-[34px] rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
                         effectiveCycle === "monthly"
-                          ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                          : "text-[#5F6670] hover:text-[#1C1F23]"
+                          ? "bg-primary text-on-primary"
+                          : "text-text-muted hover:text-text-main"
                       }`}
                     >
                       Monthly ({formatLKR(selectedPlan.monthlyPrice)})
@@ -327,8 +327,8 @@ export function BankSubscribeModal({
                       onClick={() => handleCycleChange("yearly")}
                       className={`min-h-[34px] rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
                         effectiveCycle === "yearly"
-                          ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                          : "text-[#5F6670] hover:text-[#1C1F23]"
+                          ? "bg-primary text-on-primary"
+                          : "text-text-muted hover:text-text-main"
                       }`}
                     >
                       Yearly ({formatLKR(selectedPlan.yearlyPrice)})
@@ -339,8 +339,8 @@ export function BankSubscribeModal({
                         onClick={() => handleCycleChange("one_time")}
                         className={`min-h-[34px] rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
                           effectiveCycle === "one_time"
-                            ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                            : "text-[#5F6670] hover:text-[#1C1F23]"
+                            ? "bg-primary text-on-primary"
+                            : "text-text-muted hover:text-text-main"
                         }`}
                       >
                         One-time ({formatLKR(selectedPlan.oneTimePrice)})
@@ -351,10 +351,10 @@ export function BankSubscribeModal({
               </div>
 
               {/* Step 2: Bank Account Details */}
-              <div className="p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] space-y-3">
+              <div className="p-4 rounded-[6px] border border-border bg-background space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#1C1F23]">
-                    <Building2 className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.5} />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-text-main">
+                    <Building2 className="w-4 h-4 text-primary" strokeWidth={1.5} />
                     <span>1. Transfer {formatLKR(expectedPrice)} to our bank account</span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -362,11 +362,11 @@ export function BankSubscribeModal({
                       <button
                         type="button"
                         onClick={handleCopyBankDetails}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] hover:border-[#1F5C4D] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-border bg-surface text-[11px] font-medium text-text-main hover:border-primary cursor-pointer"
                       >
                         {copied ? (
                           <>
-                            <Check className="w-3 h-3 text-[#1F5C4D]" strokeWidth={1.75} />
+                            <Check className="w-3 h-3 text-primary" strokeWidth={1.75} />
                             Copied Bank
                           </>
                         ) : (
@@ -381,13 +381,13 @@ export function BankSubscribeModal({
                 </div>
 
                 {loadingBank ? (
-                  <div className="text-xs text-[#5F6670]">Loading bank details...</div>
+                  <div className="text-xs text-text-muted">Loading bank details...</div>
                 ) : bankInfo?.bankDetails ? (
-                  <pre className="whitespace-pre-wrap text-xs bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-3 text-[#1C1F23] font-mono">
+                  <pre className="whitespace-pre-wrap text-xs bg-surface border border-border rounded-[6px] p-3 text-text-main font-mono">
                     {bankInfo.bankDetails}
                   </pre>
                 ) : (
-                  <div className="text-xs text-[#5F6670] bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-3">
+                  <div className="text-xs text-text-muted bg-surface border border-border rounded-[6px] p-3">
                     Contact {bankInfo?.businessName || "our team"}
                     {bankInfo?.phone || bankInfo?.email
                       ? ` (${[bankInfo.phone, bankInfo.email].filter(Boolean).join(" • ")})`
@@ -396,15 +396,15 @@ export function BankSubscribeModal({
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC]/70 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[6px] border border-primary/30 bg-primary-soft/70 text-xs">
                   <div>
-                    <span className="text-[#5F6670]">Use transfer remark: </span>
-                    <span className="font-mono font-semibold text-[#1F5C4D]">{generatedRef}</span>
+                    <span className="text-text-muted">Use transfer remark: </span>
+                    <span className="font-mono font-semibold text-primary">{generatedRef}</span>
                   </div>
                   <button
                     type="button"
                     onClick={handleCopyReference}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-[#C2DDD4] bg-[#FFFFFF] text-[11px] font-medium text-[#1F5C4D] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-primary/30 bg-surface text-[11px] font-medium text-primary cursor-pointer"
                   >
                     {copiedRef ? (
                       <>
@@ -423,7 +423,7 @@ export function BankSubscribeModal({
 
               {/* Step 3: Submit Bank Transaction Details */}
               <form onSubmit={handleSubmit} className="space-y-3">
-                <div className="text-xs font-semibold text-[#1C1F23]">
+                <div className="text-xs font-semibold text-text-main">
                   2. Enter your college &amp; bank transfer details
                 </div>
 
@@ -494,21 +494,21 @@ export function BankSubscribeModal({
                   required
                 >
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-3 min-h-[44px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] transition-colors text-xs">
+                    <div className="flex items-center justify-between gap-3 min-h-[44px] px-3 py-2 rounded-[6px] border border-dashed border-border bg-background hover:border-primary transition-colors text-xs">
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         className="flex-1 flex items-center justify-between gap-3 text-left min-w-0 cursor-pointer"
                       >
-                        <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
-                          <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.5} />
+                        <span className="flex items-center gap-2 min-w-0 text-text-main">
+                          <FileUp className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
                           <span className="truncate">
                             {proofFile
                               ? `${proofFile.name} (${(proofFile.size / 1024).toFixed(0)} KB)`
                               : "Choose bank slip / receipt (PDF, JPG, PNG, WEBP)"}
                           </span>
                         </span>
-                        <span className="px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] shrink-0">
+                        <span className="px-2.5 py-1 rounded-[4px] border border-border bg-surface text-[11px] font-medium text-text-main shrink-0">
                           {proofFile ? "Change" : "Browse"}
                         </span>
                       </button>
@@ -520,7 +520,7 @@ export function BankSubscribeModal({
                             if (fileInputRef.current) fileInputRef.current.value = "";
                           }}
                           aria-label="Remove proof file"
-                          className="p-1.5 rounded-[4px] text-[#A32A2A] hover:bg-[#FBE9E7] cursor-pointer shrink-0"
+                          className="p-1.5 rounded-[4px] text-danger-text hover:bg-danger-bg cursor-pointer shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
@@ -535,22 +535,22 @@ export function BankSubscribeModal({
                       />
                     </div>
                     {proofFile && (
-                      <div className="flex items-center gap-3 p-2.5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6]">
+                      <div className="flex items-center gap-3 p-2.5 rounded-[6px] border border-border bg-background">
                         {proofPreviewUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={proofPreviewUrl}
                             alt="Bank slip preview"
-                            className="w-12 h-12 rounded-[4px] object-cover border border-[#E4E1DA] shrink-0"
+                            className="w-12 h-12 rounded-[4px] object-cover border border-border shrink-0"
                           />
                         ) : (
-                          <div className="w-12 h-12 rounded-[4px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0">
+                          <div className="w-12 h-12 rounded-[4px] bg-primary-soft text-primary flex items-center justify-center shrink-0">
                             <FileText className="w-5 h-5" strokeWidth={1.5} />
                           </div>
                         )}
                         <div className="min-w-0 text-xs">
-                          <div className="font-medium text-[#1C1F23] truncate">{proofFile.name}</div>
-                          <div className="text-[#5F6670] tabular-nums">
+                          <div className="font-medium text-text-main truncate">{proofFile.name}</div>
+                          <div className="text-text-muted tabular-nums">
                             {(proofFile.size / 1024).toFixed(0)} KB &bull; Ready to upload
                           </div>
                         </div>
@@ -559,20 +559,20 @@ export function BankSubscribeModal({
                   </div>
                 </Field>
 
-                <div className="p-3 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="p-3 rounded-[6px] border border-border bg-background flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div>
-                    <span className="font-semibold text-[#1C1F23]">{selectedPlan.name}</span>
-                    <span className="text-[#5F6670] capitalize">
+                    <span className="font-semibold text-text-main">{selectedPlan.name}</span>
+                    <span className="text-text-muted capitalize">
                       {" "}
                       &bull; {effectiveCycle === "one_time" ? "One-time (Pay once, no renewals)" : `${effectiveCycle} billing`}
                     </span>
                     {effectiveCycle === "yearly" && yearlySaving > 0 && (
-                      <span className="ml-2 px-1.5 py-0.5 rounded bg-[#E6F0EC] text-[#1F5C4D] text-[10px] font-semibold">
+                      <span className="ml-2 px-1.5 py-0.5 rounded bg-primary-soft text-primary text-[10px] font-semibold">
                         10% off (Save {formatLKR(yearlySaving)})
                       </span>
                     )}
                   </div>
-                  <div className="font-semibold text-[#1F5C4D] tabular-nums">
+                  <div className="font-semibold text-primary tabular-nums">
                     Total: {formatLKR(expectedPrice)}
                   </div>
                 </div>
@@ -582,16 +582,16 @@ export function BankSubscribeModal({
                 {errMsg && (
                   <div
                     role="alert"
-                    className="p-3 rounded-[6px] border border-[#F2C7C2] bg-[#FBE9E7] text-[#A32A2A] text-xs"
+                    className="p-3 rounded-[6px] border border-danger-border bg-danger-bg text-danger-text text-xs"
                   >
                     {errMsg}
                   </div>
                 )}
 
                 <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2">
-                  <p className="text-[11px] text-[#5F6670]">
+                  <p className="text-[11px] text-text-muted">
                     Already registered?{" "}
-                    <Link href="/login" className="text-[#1F5C4D] font-medium hover:underline">
+                    <Link href="/login" className="text-primary font-medium hover:underline">
                       Log in to pay from your dashboard
                     </Link>
                   </p>

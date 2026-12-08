@@ -28,10 +28,10 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
     return (
       <Card className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-serif text-xl font-semibold text-[#1C1F23]">
+          <h3 className="font-serif text-xl font-semibold text-text-main">
             Pricing on request
           </h3>
-          <p className="text-sm text-[#5F6670] mt-1">
+          <p className="text-sm text-text-muted mt-1">
             Plans are tailored to your student count and billing cycle.
           </p>
         </div>
@@ -40,7 +40,7 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
             href={demoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-colors shrink-0"
+            className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors shrink-0"
           >
             Book a demo
           </a>
@@ -69,13 +69,13 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
   return (
     <div>
       {/* Plan & Capacity Estimator */}
-      <div className="mb-6 p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mb-6 p-4 rounded-[6px] border border-border bg-background flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <label htmlFor="student-estimator" className="text-xs font-semibold text-[#1C1F23]">
+            <label htmlFor="student-estimator" className="text-xs font-semibold text-text-main">
               How many students do you have?
             </label>
-            <span className="text-xs font-semibold text-[#1F5C4D] tabular-nums">
+            <span className="text-xs font-semibold text-primary tabular-nums">
               {studentCount >= 500 ? "500+" : studentCount} students
             </span>
           </div>
@@ -87,12 +87,12 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
             step={10}
             value={studentCount}
             onChange={(e) => setStudentCount(Number(e.target.value))}
-            className="w-full accent-[#1F5C4D] cursor-pointer"
+            className="w-full accent-primary cursor-pointer"
           />
         </div>
         <div className="text-xs sm:text-right shrink-0">
-          <div className="text-[#5F6670]">Recommended plan</div>
-          <div className="font-semibold text-[#1F5C4D] mt-0.5 tabular-nums">
+          <div className="text-text-muted">Recommended plan</div>
+          <div className="font-semibold text-primary mt-0.5 tabular-nums">
             {recommendedPlan.name} ({formatLKR(recPrice)}
             {cycle === "one_time" ? " once" : cycle === "yearly" ? "/yr" : "/mo"})
           </div>
@@ -103,15 +103,15 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
         <div
           role="group"
           aria-label="Billing cycle"
-          className="inline-flex p-1 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF]"
+          className="inline-flex p-1 rounded-[6px] border border-border bg-surface"
         >
           <button
             type="button"
             onClick={() => setCycle("monthly")}
             className={`px-3.5 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
               cycle === "monthly"
-                ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "bg-primary text-on-primary"
+                : "text-text-muted hover:text-text-main"
             }`}
           >
             Monthly
@@ -121,8 +121,8 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
             onClick={() => setCycle("yearly")}
             className={`px-3.5 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
               cycle === "yearly"
-                ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "bg-primary text-on-primary"
+                : "text-text-muted hover:text-text-main"
             }`}
           >
             Yearly
@@ -133,8 +133,8 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
               onClick={() => setCycle("one_time")}
               className={`px-3.5 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
                 cycle === "one_time"
-                  ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                  : "text-[#5F6670] hover:text-[#1C1F23]"
+                  ? "bg-primary text-on-primary"
+                  : "text-text-muted hover:text-text-main"
               }`}
             >
               One-time
@@ -142,12 +142,12 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
           )}
         </div>
         {cycle === "yearly" && (
-          <span className="text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2.5 py-1 rounded-[6px]">
+          <span className="text-xs font-medium text-primary bg-primary-soft px-2.5 py-1 rounded-[6px]">
             Save 10% on yearly billing
           </span>
         )}
         {cycle === "one_time" && (
-          <span className="text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2.5 py-1 rounded-[6px]">
+          <span className="text-xs font-medium text-primary bg-primary-soft px-2.5 py-1 rounded-[6px]">
             Pay once, no renewals
           </span>
         )}
@@ -177,23 +177,23 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
               key={plan.id}
               className={`p-5 flex flex-col justify-between gap-5 transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 ${
                 isRecommended
-                  ? "border-[#1F5C4D] border-t-4 border-t-[#1F5C4D] shadow-[0_10px_28px_-12px_rgba(31,92,77,0.22)]"
-                  : "hover:border-[#1F5C4D]/50"
+                  ? "border-primary border-t-4 border-t-primary shadow-[0_10px_28px_-12px_rgba(31,92,77,0.22)]"
+                  : "hover:border-primary/50"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-serif text-lg font-semibold text-[#1C1F23]">
+                    <h3 className="font-serif text-lg font-semibold text-text-main">
                       {plan.name}
                     </h3>
                     {isRecommended && (
-                      <span className="px-2 py-0.5 rounded-[4px] bg-[#E6F0EC] text-[#1F5C4D] text-[10px] font-semibold uppercase">
+                      <span className="px-2 py-0.5 rounded-[4px] bg-primary-soft text-primary text-[10px] font-semibold uppercase">
                         Best fit
                       </span>
                     )}
                   </div>
-                  <span className="text-xs text-[#5F6670] tabular-nums">
+                  <span className="text-xs text-text-muted tabular-nums">
                     {plan.studentLimit !== null
                       ? `Up to ${plan.studentLimit} students`
                       : "Unlimited students"}
@@ -201,9 +201,9 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                 </div>
 
                 <div className="mt-4">
-                  <div className="text-2xl font-semibold text-[#1C1F23] tabular-nums">
+                  <div className="text-2xl font-semibold text-text-main tabular-nums">
                     {formatLKR(price)}
-                    <span className="text-xs font-normal text-[#5F6670]">
+                    <span className="text-xs font-normal text-text-muted">
                       {" "}
                       {cycle === "one_time"
                         ? "one-time"
@@ -211,14 +211,14 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                     </span>
                   </div>
                   {cycle === "yearly" && yearlySaving > 0 && (
-                    <div className="text-xs text-[#1F5C4D] mt-1 tabular-nums">
+                    <div className="text-xs text-primary mt-1 tabular-nums">
                       Save {formatLKR(yearlySaving)} per year
                     </div>
                   )}
                   {cycle === "one_time" && (
-                    <div className="text-xs text-[#1F5C4D] mt-1 space-y-0.5">
+                    <div className="text-xs text-primary mt-1 space-y-0.5">
                       <div className="font-medium">Pay once, no renewals</div>
-                      <div className="text-[#5F6670]">
+                      <div className="text-text-muted">
                         {plan.oneTimeTermMonths !== null
                           ? `Includes hosting and support for ${plan.oneTimeTermMonths} months`
                           : "Includes hosting and support for as long as the service operates"}
@@ -227,11 +227,11 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                   )}
                 </div>
 
-                <ul className="mt-5 space-y-2.5 text-xs text-[#5F6670]">
+                <ul className="mt-5 space-y-2.5 text-xs text-text-muted">
                   {plan.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
                       <Check
-                        className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5"
+                        className="w-4 h-4 text-primary shrink-0 mt-0.5"
                         strokeWidth={1.5}
                         aria-hidden="true"
                       />
@@ -241,7 +241,7 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                   {(plan.excludedFeatures || []).map((feat) => (
                     <li key={feat} className="flex items-start gap-2 opacity-60">
                       <X
-                        className="w-4 h-4 text-[#A32A2A] shrink-0 mt-0.5"
+                        className="w-4 h-4 text-danger-text shrink-0 mt-0.5"
                         strokeWidth={1.5}
                         aria-hidden="true"
                       />
@@ -255,7 +255,7 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                 <button
                   type="button"
                   onClick={() => setSubscribePlanId(plan.id)}
-                  className="w-full min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium hover:bg-[#17473B] transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 rounded-[6px] bg-primary text-on-primary text-xs font-medium hover:bg-primary-hover transition-colors cursor-pointer"
                 >
                   <Landmark className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                   Subscribe via Bank Transfer
@@ -265,7 +265,7 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                     href={demoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full min-h-[40px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors"
+                    className="w-full min-h-[40px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] border border-border bg-background text-xs font-medium text-text-main hover:border-primary hover:text-primary transition-colors"
                   >
                     Book a demo
                   </a>

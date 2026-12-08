@@ -13,7 +13,7 @@ export default function MarketingLayout({
   const demoUrl = getDemoWhatsAppUrl(config);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#1C1F23] pb-16 md:pb-0">
+    <div className="min-h-screen flex flex-col bg-background text-text-main pb-16 md:pb-0">
       <MarketingHeader productName={config.productName} demoUrl={demoUrl} />
       <main id="main-content" className="flex-1">
         {children}
@@ -21,10 +21,10 @@ export default function MarketingLayout({
       <MarketingFooter config={config} demoUrl={demoUrl} />
 
       {/* Sticky Mobile Action Bar (< 768px) */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFFFF] border-t border-[#E4E1DA] px-4 py-2 flex items-center gap-2">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-border px-4 py-2 flex items-center gap-2">
         <Link
           href="/login"
-          className="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23]"
+          className="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-[6px] border border-border bg-background text-xs font-medium text-text-main"
         >
           Log in
         </Link>
@@ -33,14 +33,14 @@ export default function MarketingLayout({
             href={demoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium"
+            className="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-[6px] bg-primary text-on-primary text-xs font-medium"
           >
             Book a demo
           </a>
         ) : (
           <Link
             href="/demo"
-            className="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium"
+            className="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-[6px] bg-primary text-on-primary text-xs font-medium"
           >
             Book a demo
           </Link>

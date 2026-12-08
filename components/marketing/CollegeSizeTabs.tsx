@@ -59,7 +59,7 @@ export function CollegeSizeTabs() {
       <div
         role="tablist"
         aria-label="College sizes"
-        className="inline-flex flex-wrap p-1 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] gap-1"
+        className="inline-flex flex-wrap p-1 rounded-[6px] border border-border bg-surface gap-1"
       >
         {(Object.keys(SIZE_PROFILES) as SizeKey[]).map((key) => (
           <button
@@ -70,8 +70,8 @@ export function CollegeSizeTabs() {
             onClick={() => setSize(key)}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
               size === key
-                ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "bg-primary text-on-primary"
+                : "text-text-muted hover:text-text-main"
             }`}
           >
             {SIZE_PROFILES[key].label}
@@ -79,21 +79,21 @@ export function CollegeSizeTabs() {
         ))}
       </div>
 
-      <Card className="p-6 bg-[#FFFFFF]">
+      <Card className="p-6 bg-surface">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-6">
-            <h3 className="font-serif text-xl font-semibold text-[#1C1F23]">
+            <h3 className="font-serif text-xl font-semibold text-text-main">
               {active.title}
             </h3>
-            <p className="text-sm text-[#5F6670] mt-2 leading-relaxed">
+            <p className="text-sm text-text-muted mt-2 leading-relaxed">
               {active.summary}
             </p>
           </div>
-          <ul className="md:col-span-6 space-y-2.5 text-sm text-[#1C1F23]">
+          <ul className="md:col-span-6 space-y-2.5 text-sm text-text-main">
             {active.bullets.map((b) => (
               <li key={b} className="flex items-start gap-2.5">
                 <CheckCircle2
-                  className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5"
+                  className="w-4 h-4 text-primary shrink-0 mt-0.5"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />

@@ -55,7 +55,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#FAF9F6] text-[#1C1F23] font-sans">
+      <body className="min-h-full flex flex-col bg-background text-text-main font-sans">
         {children}
       </body>
     </html>

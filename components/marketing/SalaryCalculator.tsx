@@ -17,14 +17,14 @@ export function SalaryCalculator() {
   const proratedPayout = Math.round((fullMonthlyShare * sessionsMarked) / totalSessions);
 
   return (
-    <Card className="p-5 bg-[#FFFFFF]">
+    <Card className="p-5 bg-surface">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-7 space-y-4">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               Live Salary Estimator
             </div>
-            <h3 className="font-serif text-lg font-semibold text-[#1C1F23] mt-1">
+            <h3 className="font-serif text-lg font-semibold text-text-main mt-1">
               See how teacher payouts work out automatically
             </h3>
           </div>
@@ -32,10 +32,10 @@ export function SalaryCalculator() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
               <div className="flex justify-between mb-1">
-                <label htmlFor="calc-students" className="font-medium text-[#1C1F23]">
+                <label htmlFor="calc-students" className="font-medium text-text-main">
                   Paid Students
                 </label>
-                <span className="font-semibold text-[#1F5C4D] tabular-nums">{students}</span>
+                <span className="font-semibold text-primary tabular-nums">{students}</span>
               </div>
               <input
                 id="calc-students"
@@ -45,16 +45,16 @@ export function SalaryCalculator() {
                 step={1}
                 value={students}
                 onChange={(e) => setStudents(Number(e.target.value))}
-                className="w-full accent-[#1F5C4D] cursor-pointer"
+                className="w-full accent-primary cursor-pointer"
               />
             </div>
 
             <div>
               <div className="flex justify-between mb-1">
-                <label htmlFor="calc-fee" className="font-medium text-[#1C1F23]">
+                <label htmlFor="calc-fee" className="font-medium text-text-main">
                   Monthly Class Fee
                 </label>
-                <span className="font-semibold text-[#1F5C4D] tabular-nums">
+                <span className="font-semibold text-primary tabular-nums">
                   {formatLKR(fee)}
                 </span>
               </div>
@@ -66,16 +66,16 @@ export function SalaryCalculator() {
                 step={250}
                 value={fee}
                 onChange={(e) => setFee(Number(e.target.value))}
-                className="w-full accent-[#1F5C4D] cursor-pointer"
+                className="w-full accent-primary cursor-pointer"
               />
             </div>
 
             <div>
               <div className="flex justify-between mb-1">
-                <label htmlFor="calc-split" className="font-medium text-[#1C1F23]">
+                <label htmlFor="calc-split" className="font-medium text-text-main">
                   Teacher Split %
                 </label>
-                <span className="font-semibold text-[#1F5C4D] tabular-nums">{splitPct}%</span>
+                <span className="font-semibold text-primary tabular-nums">{splitPct}%</span>
               </div>
               <input
                 id="calc-split"
@@ -85,16 +85,16 @@ export function SalaryCalculator() {
                 step={5}
                 value={splitPct}
                 onChange={(e) => setSplitPct(Number(e.target.value))}
-                className="w-full accent-[#1F5C4D] cursor-pointer"
+                className="w-full accent-primary cursor-pointer"
               />
             </div>
 
             <div>
               <div className="flex justify-between mb-1">
-                <label htmlFor="calc-sessions" className="font-medium text-[#1C1F23]">
+                <label htmlFor="calc-sessions" className="font-medium text-text-main">
                   Sessions Marked
                 </label>
-                <span className="font-semibold text-[#1F5C4D] tabular-nums">
+                <span className="font-semibold text-primary tabular-nums">
                   {sessionsMarked} / {totalSessions}
                 </span>
               </div>
@@ -106,34 +106,34 @@ export function SalaryCalculator() {
                 step={1}
                 value={sessionsMarked}
                 onChange={(e) => setSessionsMarked(Number(e.target.value))}
-                className="w-full accent-[#1F5C4D] cursor-pointer"
+                className="w-full accent-primary cursor-pointer"
               />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-4 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC] space-y-2.5 text-xs">
-          <div className="flex items-center gap-2 font-semibold text-[#1F5C4D]">
+        <div className="lg:col-span-5 p-4 rounded-[6px] border border-primary/30 bg-primary-soft space-y-2.5 text-xs">
+          <div className="flex items-center gap-2 font-semibold text-primary">
             <Wallet className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
             <span>Calculated Monthly Payout</span>
           </div>
-          <div className="flex justify-between text-[#5F6670] tabular-nums pt-2 border-t border-[#C2DDD4]">
+          <div className="flex justify-between text-text-muted tabular-nums pt-2 border-t border-primary/30">
             <span>Fees collected ({students} × {formatLKR(fee)})</span>
-            <span className="font-medium text-[#1C1F23]">{formatLKR(totalFeesCollected)}</span>
+            <span className="font-medium text-text-main">{formatLKR(totalFeesCollected)}</span>
           </div>
-          <div className="flex justify-between text-[#5F6670] tabular-nums">
+          <div className="flex justify-between text-text-muted tabular-nums">
             <span>Teacher share ({splitPct}%)</span>
-            <span className="font-medium text-[#1C1F23]">{formatLKR(fullMonthlyShare)}</span>
+            <span className="font-medium text-text-main">{formatLKR(fullMonthlyShare)}</span>
           </div>
-          <div className="flex justify-between text-[#5F6670] tabular-nums">
+          <div className="flex justify-between text-text-muted tabular-nums">
             <span>Attendance ratio</span>
-            <span className="font-medium text-[#1C1F23]">
+            <span className="font-medium text-text-main">
               {sessionsMarked} of {totalSessions} sessions
             </span>
           </div>
-          <div className="flex justify-between items-baseline pt-2 border-t border-[#C2DDD4]">
-            <span className="font-semibold text-[#1C1F23]">Net Teacher Salary</span>
-            <span className="text-lg font-semibold text-[#1F5C4D] tabular-nums">
+          <div className="flex justify-between items-baseline pt-2 border-t border-primary/30">
+            <span className="font-semibold text-text-main">Net Teacher Salary</span>
+            <span className="text-lg font-semibold text-primary tabular-nums">
               {formatLKR(proratedPayout)}
             </span>
           </div>

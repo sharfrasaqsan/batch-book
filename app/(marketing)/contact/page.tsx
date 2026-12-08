@@ -24,16 +24,16 @@ export default function ContactPage() {
 
   return (
     <>
-      <section className="border-b border-[#E4E1DA] bg-[#FAF9F6] bg-editorial-grid">
+      <section className="border-b border-border bg-background bg-editorial-grid">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <div className="lg:col-span-5 space-y-5">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Contact Us
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1C1F23]">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-text-main">
             Talk directly with our team
           </h1>
-          <p className="text-sm sm:text-base text-[#5F6670] leading-relaxed">
+          <p className="text-sm sm:text-base text-text-muted leading-relaxed">
             Every message sent here goes straight to our platform console so we can reply quickly.
           </p>
 
@@ -43,7 +43,7 @@ export default function ContactPage() {
                 href={demoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3.5 rounded-[6px] border border-[#C2DDD4] bg-[#E6F0EC]/70 text-xs font-medium text-[#1F5C4D] hover:bg-[#E6F0EC]"
+                className="flex items-center gap-3 p-3.5 rounded-[6px] border border-primary/30 bg-primary-soft/70 text-xs font-medium text-primary hover:bg-primary-soft"
               >
                 <MessageSquare className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span>Chat on WhatsApp (Fastest reply)</span>
@@ -52,29 +52,29 @@ export default function ContactPage() {
             {config.contactPhone && (
               <a
                 href={`tel:${config.contactPhone}`}
-                className="flex items-center gap-3 p-3.5 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D]"
+                className="flex items-center gap-3 p-3.5 rounded-[6px] border border-border bg-surface text-xs font-medium text-text-main hover:border-primary"
               >
-                <Phone className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.5} />
+                <Phone className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
                 <span className="tabular-nums">{config.contactPhone}</span>
               </a>
             )}
             {config.contactEmail && (
               <a
                 href={`mailto:${config.contactEmail}`}
-                className="flex items-center gap-3 p-3.5 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D]"
+                className="flex items-center gap-3 p-3.5 rounded-[6px] border border-border bg-surface text-xs font-medium text-text-main hover:border-primary"
               >
-                <Mail className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.5} />
+                <Mail className="w-4 h-4 text-primary shrink-0" strokeWidth={1.5} />
                 <span>{config.contactEmail}</span>
               </a>
             )}
           </div>
 
-          <div className="p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] space-y-2.5 text-xs">
-            <div className="flex items-center gap-2 font-semibold text-[#1C1F23]">
-              <Clock className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.5} aria-hidden="true" />
+          <div className="p-4 rounded-[6px] border border-border bg-surface space-y-2.5 text-xs">
+            <div className="flex items-center gap-2 font-semibold text-text-main">
+              <Clock className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} aria-hidden="true" />
               <span>Support Hours (Sri Lanka)</span>
             </div>
-            <p className="text-[#5F6670]">
+            <p className="text-text-muted">
               Monday &ndash; Saturday, 9:00 AM &ndash; 8:00 PM SLST. Messages submitted here go straight to our team inbox for same-day follow-up.
             </p>
           </div>
@@ -87,13 +87,13 @@ export default function ContactPage() {
     </section>
 
     {/* Quick Help Paths */}
-    <section className="border-b border-[#E4E1DA] bg-[#FFFFFF]">
+    <section className="border-b border-border bg-surface">
       <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="max-w-2xl mb-8">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Quick Shortcuts
           </div>
-          <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
+          <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-text-main">
             Choose the fastest way to get started
           </h2>
         </div>
@@ -127,18 +127,18 @@ export default function ContactPage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="group p-5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] hover:border-[#1F5C4D] transition-colors flex flex-col justify-between gap-4"
+                className="group p-5 rounded-[6px] border border-border bg-background hover:border-primary transition-colors flex flex-col justify-between gap-4"
               >
                 <div className="space-y-2">
-                  <div className="w-9 h-9 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center">
                     <Icon className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                   </div>
-                  <h3 className="font-serif text-base font-semibold text-[#1C1F23]">
+                  <h3 className="font-serif text-base font-semibold text-text-main">
                     {item.title}
                   </h3>
-                  <p className="text-xs text-[#5F6670] leading-relaxed">{item.desc}</p>
+                  <p className="text-xs text-text-muted leading-relaxed">{item.desc}</p>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F5C4D] group-hover:underline">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary group-hover:underline">
                   {item.cta}
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                 </span>
@@ -150,13 +150,13 @@ export default function ContactPage() {
     </section>
 
     {/* Contact FAQ */}
-    <section className="border-b border-[#E4E1DA] bg-[#FAF9F6]">
+    <section className="border-b border-border bg-background">
       <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="max-w-2xl mb-8">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Common Questions
           </div>
-          <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
+          <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-text-main">
             Before you write in
           </h2>
         </div>
@@ -182,17 +182,17 @@ export default function ContactPage() {
           ].map((faq) => (
             <details
               key={faq.q}
-              className="group rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] p-4"
+              className="group rounded-[6px] border border-border bg-surface p-4"
             >
-              <summary className="list-none flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold text-[#1C1F23] min-h-[32px]">
+              <summary className="list-none flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold text-text-main min-h-[32px]">
                 <span>{faq.q}</span>
                 <ChevronDown
-                  className="w-4 h-4 text-[#5F6670] shrink-0 transition-transform group-open:rotate-180"
+                  className="w-4 h-4 text-text-muted shrink-0 transition-transform group-open:rotate-180"
                   strokeWidth={1.5}
                   aria-hidden="true"
                 />
               </summary>
-              <p className="text-xs sm:text-sm text-[#5F6670] mt-2.5 pt-2.5 border-t border-[#E4E1DA] leading-relaxed">
+              <p className="text-xs sm:text-sm text-text-muted mt-2.5 pt-2.5 border-t border-border leading-relaxed">
                 {faq.a}
               </p>
             </details>

@@ -24,16 +24,16 @@ export default function DemoPage() {
 
   return (
     <>
-      <section className="border-b border-[#E4E1DA] bg-[#FAF9F6] bg-editorial-grid">
+      <section className="border-b border-border bg-background bg-editorial-grid">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               Get Started
             </div>
-            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1C1F23]">
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-text-main">
               Book a walkthrough for your college
             </h1>
-            <p className="text-sm sm:text-base text-[#5F6670] leading-relaxed">
+            <p className="text-sm sm:text-base text-text-muted leading-relaxed">
               We provision your isolated college workspace with Grades 1–13 and walk you through timetables, fees, and teacher salaries.
             </p>
 
@@ -43,43 +43,43 @@ export default function DemoPage() {
                   href={demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B]"
+                  className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover"
                 >
                   Chat on WhatsApp
                 </a>
               )}
               <Link
                 href="/pricing"
-                className="min-h-[44px] px-4 py-2.5 inline-flex items-center gap-1.5 justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-sm font-medium text-[#1C1F23] hover:border-[#1F5C4D]"
+                className="min-h-[44px] px-4 py-2.5 inline-flex items-center gap-1.5 justify-center rounded-[6px] border border-border bg-surface text-sm font-medium text-text-main hover:border-primary"
               >
-                <Landmark className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.5} aria-hidden="true" />
+                <Landmark className="w-4 h-4 text-primary" strokeWidth={1.5} aria-hidden="true" />
                 Subscribe via Bank Transfer
               </Link>
               <Link
                 href="/login"
-                className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-sm font-medium text-[#1C1F23]"
+                className="min-h-[44px] px-4 py-2.5 inline-flex items-center justify-center rounded-[6px] border border-border bg-surface text-sm font-medium text-text-main"
               >
                 Log in
               </Link>
             </div>
 
             {(config.contactPhone || config.contactEmail) && (
-              <div className="flex flex-wrap gap-4 text-xs text-[#5F6670]">
+              <div className="flex flex-wrap gap-4 text-xs text-text-muted">
                 {config.contactPhone && (
                   <a
                     href={`tel:${config.contactPhone}`}
-                    className="inline-flex items-center gap-1.5 hover:text-[#1F5C4D]"
+                    className="inline-flex items-center gap-1.5 hover:text-primary"
                   >
-                    <Phone className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.5} aria-hidden="true" />
+                    <Phone className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} aria-hidden="true" />
                     <span className="tabular-nums">{config.contactPhone}</span>
                   </a>
                 )}
                 {config.contactEmail && (
                   <a
                     href={`mailto:${config.contactEmail}`}
-                    className="inline-flex items-center gap-1.5 hover:text-[#1F5C4D]"
+                    className="inline-flex items-center gap-1.5 hover:text-primary"
                   >
-                    <Mail className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.5} aria-hidden="true" />
+                    <Mail className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} aria-hidden="true" />
                     <span>{config.contactEmail}</span>
                   </a>
                 )}
@@ -87,8 +87,8 @@ export default function DemoPage() {
             )}
 
             {/* Day 1 Setup Checklist */}
-            <div className="p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] space-y-2.5">
-              <div className="text-xs font-semibold text-[#1C1F23]">
+            <div className="p-4 rounded-[6px] border border-border bg-surface space-y-2.5">
+              <div className="text-xs font-semibold text-text-main">
                 Day 1 Setup Checklist
               </div>
               {[
@@ -97,8 +97,8 @@ export default function DemoPage() {
                 "3. Create classes & clash-checked weekly timetable slots",
                 "4. Record your first fee receipt & teacher salary payout",
               ].map((step) => (
-                <div key={step} className="flex items-start gap-2 text-xs text-[#5F6670]">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1F5C4D] shrink-0 mt-0.5" strokeWidth={1.5} aria-hidden="true" />
+                <div key={step} className="flex items-start gap-2 text-xs text-text-muted">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" strokeWidth={1.5} aria-hidden="true" />
                   <span>{step}</span>
                 </div>
               ))}
@@ -112,13 +112,13 @@ export default function DemoPage() {
       </section>
 
       {/* What we cover in 15 minutes */}
-      <section className="border-b border-[#E4E1DA] bg-[#FFFFFF]">
+      <section className="border-b border-border bg-surface">
         <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="max-w-2xl mb-8">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               15-Minute Walkthrough Agenda
             </div>
-            <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
+            <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-text-main">
               What you will see in the live demo
             </h2>
           </div>
@@ -148,15 +148,15 @@ export default function DemoPage() {
             ].map((item) => (
               <div
                 key={item.step}
-                className="p-5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] space-y-2"
+                className="p-5 rounded-[6px] border border-border bg-background space-y-2"
               >
-                <div className="font-mono text-xs font-semibold text-[#1F5C4D] tabular-nums">
+                <div className="font-mono text-xs font-semibold text-primary tabular-nums">
                   {item.step}
                 </div>
-                <h3 className="font-serif text-base font-semibold text-[#1C1F23]">
+                <h3 className="font-serif text-base font-semibold text-text-main">
                   {item.title}
                 </h3>
-                <p className="text-xs text-[#5F6670] leading-relaxed">{item.desc}</p>
+                <p className="text-xs text-text-muted leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -164,16 +164,16 @@ export default function DemoPage() {
       </section>
 
       {/* Sample A4 PDF Previews */}
-      <section className="border-b border-[#E4E1DA] bg-[#FAF9F6]">
+      <section className="border-b border-border bg-background">
         <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-xl">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               Preview Real Output
             </div>
-            <h2 className="mt-2 font-serif text-2xl font-semibold text-[#1C1F23]">
+            <h2 className="mt-2 font-serif text-2xl font-semibold text-text-main">
               Download sample A4 PDFs before you book
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-[#5F6670]">
+            <p className="mt-2 text-xs sm:text-sm text-text-muted">
               Inspect the exact PDF layout your college gets for student fee receipts, teacher salary invoices, and monthly reports.
             </p>
           </div>
@@ -188,9 +188,9 @@ export default function DemoPage() {
                 href={`/api/public/sample-pdf?type=${pdf.type}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-2 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D]"
+                className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-2 rounded-[6px] border border-border bg-surface text-xs font-medium text-text-main hover:border-primary hover:text-primary"
               >
-                <FileText className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.5} aria-hidden="true" />
+                <FileText className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} aria-hidden="true" />
                 {pdf.label}
               </a>
             ))}

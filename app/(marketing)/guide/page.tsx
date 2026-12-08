@@ -84,15 +84,15 @@ const GUIDE_SECTIONS = [
 export default function GuidePage() {
   return (
     <>
-      <section className="border-b border-[#E4E1DA] bg-[#FAF9F6] bg-editorial-grid">
+      <section className="border-b border-border bg-background bg-editorial-grid">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Visual Guidance
           </div>
-          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-[#1C1F23]">
+          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-text-main">
             How to run your college step by step
           </h1>
-          <p className="mt-3 text-base text-[#5F6670] max-w-2xl">
+          <p className="mt-3 text-base text-text-muted max-w-2xl">
             From setting up your account on Day 1 to generating monthly fee receipts, teacher salary invoices, and renewing your plan.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
@@ -100,7 +100,7 @@ export default function GuidePage() {
               <a
                 key={sec.id}
                 href={`#${sec.id}`}
-                className="px-3 py-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D]"
+                className="px-3 py-1.5 rounded-[6px] border border-border bg-surface text-xs font-medium text-text-main hover:border-primary hover:text-primary"
               >
                 {sec.badge}: {sec.title.split(",")[0]}
               </a>
@@ -113,24 +113,24 @@ export default function GuidePage() {
         <section
           key={sec.id}
           id={sec.id}
-          className={`border-b border-[#E4E1DA] ${
-            idx % 2 === 0 ? "bg-[#FFFFFF]" : "bg-[#FAF9F6]"
+          className={`border-b border-border ${
+            idx % 2 === 0 ? "bg-surface" : "bg-background"
           }`}
         >
           <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className={`lg:col-span-6 space-y-4 ${idx % 2 === 1 ? "lg:order-2" : ""}`}>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                 {sec.badge}
               </div>
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1C1F23]">
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-text-main">
                 {sec.title}
               </h2>
-              <p className="text-sm text-[#5F6670] leading-relaxed">{sec.summary}</p>
+              <p className="text-sm text-text-muted leading-relaxed">{sec.summary}</p>
               <ul className="space-y-2.5 pt-1">
                 {sec.steps.map((step) => (
-                  <li key={step} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#1C1F23]">
+                  <li key={step} className="flex items-start gap-2.5 text-xs sm:text-sm text-text-main">
                     <CheckCircle2
-                      className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5"
+                      className="w-4 h-4 text-primary shrink-0 mt-0.5"
                       strokeWidth={1.5}
                       aria-hidden="true"
                     />
@@ -141,7 +141,7 @@ export default function GuidePage() {
             </div>
 
             <div className={`lg:col-span-6 ${idx % 2 === 1 ? "lg:order-1" : ""}`}>
-              <div className="rounded-[8px] border border-[#E4E1DA] bg-[#FAF9F6] overflow-hidden">
+              <div className="rounded-[8px] border border-border bg-background overflow-hidden">
                 <Image
                   src={sec.image}
                   alt={sec.imageAlt}
@@ -157,25 +157,25 @@ export default function GuidePage() {
         </section>
       ))}
 
-      <section className="bg-[#1F5C4D] text-[#FFFFFF]">
+      <section className="bg-primary text-on-primary">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="font-serif text-2xl font-semibold">Need help getting started?</h2>
-            <p className="text-xs sm:text-sm text-[#E6F0EC] mt-1">
+            <p className="text-xs sm:text-sm text-primary-soft mt-1">
               Book a guided 15-minute walkthrough or send us a message anytime.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link
               href="/pricing"
-              className="min-h-[44px] px-5 py-2.5 inline-flex items-center gap-1.5 rounded-[6px] bg-[#FFFFFF] text-[#1F5C4D] text-xs sm:text-sm font-semibold hover:bg-[#FAF9F6]"
+              className="min-h-[44px] px-5 py-2.5 inline-flex items-center gap-1.5 rounded-[6px] bg-surface text-primary text-xs sm:text-sm font-semibold hover:bg-background"
             >
               View Plans
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </Link>
             <Link
               href="/contact"
-              className="min-h-[44px] px-4 py-2.5 inline-flex items-center rounded-[6px] border border-[#FFFFFF]/40 text-[#FFFFFF] text-xs sm:text-sm font-medium hover:bg-[#17473B]"
+              className="min-h-[44px] px-4 py-2.5 inline-flex items-center rounded-[6px] border border-surface/40 text-surface text-xs sm:text-sm font-medium hover:bg-primary-hover"
             >
               Contact Us
             </Link>

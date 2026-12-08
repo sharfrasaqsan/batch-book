@@ -20,16 +20,16 @@ export const metadata: Metadata = {
 export default function SecurityPage() {
   return (
     <>
-      <section className="border-b border-[#164439] bg-[#1F5C4D] text-[#FFFFFF]">
+      <section className="border-b border-primary-hover bg-primary text-on-primary">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#D5E6DF]">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary-soft-hover">
             <Lock className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
             Database-Enforced Security
           </div>
-          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-[#FFFFFF]">
+          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-surface">
             {MARKETING_COPY.security.heading}
           </h1>
-          <p className="text-base text-[#E6F0EC] mt-2 max-w-2xl">
+          <p className="text-base text-primary-soft mt-2 max-w-2xl">
             {MARKETING_COPY.security.subheading}
           </p>
 
@@ -37,10 +37,10 @@ export default function SecurityPage() {
             {MARKETING_COPY.security.items.map((item) => (
               <div
                 key={item.title}
-                className="p-5 rounded-[6px] border border-[#2D806D] bg-[#164439]"
+                className="p-5 rounded-[6px] border border-primary bg-primary-hover"
               >
-                <h2 className="text-sm font-semibold text-[#FFFFFF]">{item.title}</h2>
-                <p className="text-xs sm:text-sm text-[#E6F0EC] mt-1.5 leading-relaxed">
+                <h2 className="text-sm font-semibold text-surface">{item.title}</h2>
+                <p className="text-xs sm:text-sm text-primary-soft mt-1.5 leading-relaxed">
                   {item.detail}
                 </p>
               </div>
@@ -49,14 +49,14 @@ export default function SecurityPage() {
         </div>
       </section>
 
-      <section className="border-b border-[#E4E1DA] bg-[#FAF9F6]">
+      <section className="border-b border-border bg-background">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <h2 className="font-serif text-2xl font-semibold text-[#1C1F23] mb-6">
+          <h2 className="font-serif text-2xl font-semibold text-text-main mb-6">
             Role Access Matrix
           </h2>
-          <div className="rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] overflow-x-auto">
+          <div className="rounded-[6px] border border-border bg-surface overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="border-b border-[#E4E1DA] bg-[#FAF9F6] text-[#5F6670]">
+              <thead className="border-b border-border bg-background text-text-muted">
                 <tr>
                   <th className="py-3 px-4 font-semibold">Data Area</th>
                   <th className="py-3 px-4 font-semibold text-center">College Owner</th>
@@ -64,7 +64,7 @@ export default function SecurityPage() {
                   <th className="py-3 px-4 font-semibold text-center">Platform Operator</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E1DA] text-[#1C1F23]">
+              <tbody className="divide-y divide-border text-text-main">
                 {[
                   { area: "Own Timetable & Session Marking", owner: true, teacher: true, operator: false },
                   { area: "Own College Student & Fee Records", owner: true, teacher: false, operator: false },
@@ -76,9 +76,9 @@ export default function SecurityPage() {
                     {[row.owner, row.teacher, row.operator].map((allowed, i) => (
                       <td key={i} className="py-3 px-4 text-center">
                         {allowed ? (
-                          <Check className="w-4 h-4 text-[#1F5C4D] inline" strokeWidth={2} aria-label="Allowed" />
+                          <Check className="w-4 h-4 text-primary inline" strokeWidth={2} aria-label="Allowed" />
                         ) : (
-                          <X className="w-4 h-4 text-[#9CA3AF] inline" strokeWidth={1.5} aria-label="Blocked" />
+                          <X className="w-4 h-4 text-text-muted inline" strokeWidth={1.5} aria-label="Blocked" />
                         )}
                       </td>
                     ))}
@@ -89,10 +89,10 @@ export default function SecurityPage() {
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3 text-xs">
-            <Link href="/privacy" className="text-[#1F5C4D] font-medium hover:underline">
+            <Link href="/privacy" className="text-primary font-medium hover:underline">
               Read Privacy Policy →
             </Link>
-            <Link href="/terms" className="text-[#1F5C4D] font-medium hover:underline">
+            <Link href="/terms" className="text-primary font-medium hover:underline">
               Read Terms of Service →
             </Link>
           </div>

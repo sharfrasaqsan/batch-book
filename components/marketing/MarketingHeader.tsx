@@ -34,10 +34,10 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-[#E4E1DA]">
+    <header className="sticky top-0 z-40 bg-surface border-b border-border">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-[6px] focus:bg-[#1F5C4D] focus:text-[#FFFFFF] focus:text-xs focus:font-medium"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-[6px] focus:bg-primary focus:text-surface focus:text-xs focus:font-medium"
       >
         Skip to main content
       </a>
@@ -45,7 +45,7 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <Link
           href="/"
-          className="inline-flex items-center focus-visible:outline-2 focus-visible:outline-[#1F5C4D] focus-visible:outline-offset-2 rounded-[4px]"
+          className="inline-flex items-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 rounded-[4px]"
         >
           <Logo variant="lockup" size="sm" productName={productName} />
         </Link>
@@ -60,8 +60,8 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
                 href={item.href}
                 className={`transition-colors ${
                   active
-                    ? "text-[#1F5C4D] font-semibold"
-                    : "text-[#5F6670] hover:text-[#1C1F23]"
+                    ? "text-primary font-semibold"
+                    : "text-text-muted hover:text-text-main"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
@@ -75,7 +75,7 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
           <ThemeToggle />
           <Link
             href="/login"
-            className="min-h-[40px] px-3 py-2 inline-flex items-center text-sm font-medium text-[#1C1F23] hover:text-[#1F5C4D] transition-colors"
+            className="min-h-[40px] px-3 py-2 inline-flex items-center text-sm font-medium text-text-main hover:text-primary transition-colors"
           >
             Log in
           </Link>
@@ -84,14 +84,14 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
               href={demoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[40px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-colors"
+              className="min-h-[40px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors"
             >
               Book a demo
             </a>
           ) : (
             <Link
               href="/demo"
-              className="min-h-[40px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-colors"
+              className="min-h-[40px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors"
             >
               Book a demo
             </Link>
@@ -107,7 +107,7 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
             aria-expanded={menuOpen}
             aria-controls="mobile-marketing-nav"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] text-[#1C1F23]"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[6px] border border-border text-text-main"
           >
             {menuOpen ? (
               <X className="w-5 h-5" strokeWidth={1.5} />
@@ -123,7 +123,7 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
         <nav
           id="mobile-marketing-nav"
           aria-label="Mobile navigation"
-          className="md:hidden border-t border-[#E4E1DA] bg-[#FFFFFF] px-4 py-4 flex flex-col gap-3 text-sm"
+          className="md:hidden border-t border-border bg-surface px-4 py-4 flex flex-col gap-3 text-sm"
         >
           {navLinks.map((item) => {
             const active = pathname === item.href;
@@ -132,17 +132,17 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className={`py-2 font-medium ${active ? "text-[#1F5C4D]" : "text-[#1C1F23]"}`}
+                className={`py-2 font-medium ${active ? "text-primary" : "text-text-main"}`}
               >
                 {item.label}
               </Link>
             );
           })}
-          <div className="pt-2 border-t border-[#E4E1DA] flex flex-col gap-2">
+          <div className="pt-2 border-t border-border flex flex-col gap-2">
             <Link
               href="/login"
               onClick={() => setMenuOpen(false)}
-              className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] border border-[#E4E1DA] text-[#1C1F23] font-medium"
+              className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] border border-border text-text-main font-medium"
             >
               Log in
             </Link>
@@ -152,7 +152,7 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setMenuOpen(false)}
-                className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] font-medium"
+                className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center rounded-[6px] bg-primary text-on-primary font-medium"
               >
                 Book a demo
               </a>
