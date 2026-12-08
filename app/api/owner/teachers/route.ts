@@ -3,6 +3,7 @@ import { AuthError, requireCollegeRole } from "@/lib/auth";
 import { createAdminSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { CreateTeacherSchema } from "@/lib/teachers";
 import { getSignedAssetUrl, logDbQuery } from "@/lib/db";
+import { getTeacherSubjectsMap, syncTeacherSubjects } from "@/lib/db/teacher-subjects";
 
 /**
  * GET /api/owner/teachers
@@ -32,7 +33,11 @@ export async function GET(request: NextRequest) {
     if (yearId) {
       classesQuery = classesQuery.eq("year_id", yearId);
     }
-    const { data: classes } = await classesQuery;
+    const [classesRes, subjectsMap] = await Promise.all([
+      classesQuery,
+      getTeacherSubjectsMap(supabase, ctx.collegeId),
+    ]);
+    const { data: classes } = classesRes;
 
     const classesMap = new Map<string, Array<{ id: string; name: string }>>();
     for (const c of classes || []) {
@@ -57,6 +62,7 @@ export async function GET(request: NextRequest) {
           active: t.active,
           createdAt: t.created_at,
           updatedAt: t.updated_at,
+          subjects: subjectsMap.get(t.id) || [],
           assignedClasses: assigned,
           assignedClassesCount: assigned.length,
         };
@@ -91,7 +97,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: firstIssue }, { status: 400 });
     }
 
-    const { name, email, phone, bio } = parsed.data;
+    const { name, email, phone, bio, subjects } = parsed.data;
     const normalizedEmail = email.trim().toLowerCase();
     const adminClient = createAdminSupabaseClient();
 
@@ -177,6 +183,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: teacherErr.message }, { status: 500 });
     }
 
+    const syncedSubjects = await syncTeacherSubjects(
+      adminClient,
+      ctx.collegeId,
+      teacherRow.id,
+      subjects
+    );
+
     // Neutral response: never disclose whether the email already had an account elsewhere
     return NextResponse.json(
       {
@@ -188,6 +201,7 @@ export async function POST(request: NextRequest) {
           email: teacherRow.email,
           phone: teacherRow.phone,
           bio: teacherRow.bio,
+          subjects: syncedSubjects,
           active: teacherRow.active,
         },
       },

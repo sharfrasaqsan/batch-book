@@ -3,6 +3,7 @@ import { AuthError, requireCollegeRole } from "@/lib/auth";
 import { createAdminSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { UpdateTeacherSchema } from "@/lib/teachers";
 import { getSignedAssetUrl, logDbQuery } from "@/lib/db";
+import { getTeacherSubjectsMap, syncTeacherSubjects } from "@/lib/db/teacher-subjects";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -26,7 +27,10 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Teacher not found." }, { status: 404 });
     }
 
-    const photoUrl = await getSignedAssetUrl(supabase, row.photo_path);
+    const [photoUrl, subjectsMap] = await Promise.all([
+      getSignedAssetUrl(supabase, row.photo_path),
+      getTeacherSubjectsMap(supabase, ctx.collegeId, row.id),
+    ]);
 
     return NextResponse.json({
       teacher: {
@@ -38,6 +42,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         bio: row.bio,
         photoPath: row.photo_path,
         photoUrl: photoUrl ?? undefined,
+        subjects: subjectsMap.get(row.id) || [],
         active: row.active,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
@@ -66,7 +71,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const { name, phone, bio } = parsed.data;
+    const { name, phone, bio, subjects } = parsed.data;
     const photoPath = typeof body.photoPath === "string" ? body.photoPath : undefined;
 
     const updateFields: Record<string, unknown> = {
@@ -90,7 +95,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: error?.message || "Teacher not found." }, { status: 404 });
     }
 
-    const photoUrl = await getSignedAssetUrl(supabase, updated.photo_path);
+    const [photoUrl, syncedSubjects] = await Promise.all([
+      getSignedAssetUrl(supabase, updated.photo_path),
+      syncTeacherSubjects(supabase, ctx.collegeId, updated.id, subjects),
+    ]);
 
     return NextResponse.json({
       success: true,
@@ -102,6 +110,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         bio: updated.bio,
         photoPath: updated.photo_path,
         photoUrl: photoUrl ?? undefined,
+        subjects: syncedSubjects,
         active: updated.active,
       },
     });
