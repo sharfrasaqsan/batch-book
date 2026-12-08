@@ -135,8 +135,8 @@ export default function MarketingHomePage() {
             { label: "Zero Fee Leaks", sub: "Teachers never see fees" },
           ].map((stat) => (
             <div key={stat.label} className="border-l-2 border-accent pl-3">
-              <div className="font-semibold text-sm text-on-primary">{stat.label}</div>
-              <div className="text-on-primary/80 mt-0.5">{stat.sub}</div>
+              <div className="font-semibold text-sm text-surface">{stat.label}</div>
+              <div className="text-primary-soft-hover mt-0.5">{stat.sub}</div>
             </div>
           ))}
         </div>
