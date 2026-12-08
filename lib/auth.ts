@@ -119,15 +119,38 @@ export async function requireCollegeRole(
     throw new AuthError(403, "No active college selected.");
   }
 
-  // Verify membership for this exact user + college + allowed roles
-  const { data: memberships, error: memError } = await supabase
-    .from("memberships")
-    .select("id, role, active, college_id")
-    .eq("user_id", sessionUser.userId)
-    .eq("college_id", activeCollegeId)
-    .eq("active", true)
-    .in("role", roles);
+  const collegeReader =
+    options?.allowLockedOrSuspended && !options?.supabase
+      ? createAdminSupabaseClient()
+      : supabase;
 
+  // Run membership, college status, subscription access state, and teacher lookup in parallel
+  const [memRes, colRes, accessStateRes, teacherRes] = await Promise.all([
+    supabase
+      .from("memberships")
+      .select("id, role, active, college_id")
+      .eq("user_id", sessionUser.userId)
+      .eq("college_id", activeCollegeId)
+      .eq("active", true)
+      .in("role", roles),
+    collegeReader
+      .from("colleges")
+      .select("id, name, slug, logo_path, status")
+      .eq("id", activeCollegeId)
+      .maybeSingle(),
+    typeof (supabase as any).rpc === "function"
+      ? (supabase as any).rpc("college_access_state", { p_college_id: activeCollegeId })
+      : Promise.resolve({ data: undefined }),
+    supabase
+      .from("teachers")
+      .select("id")
+      .eq("college_id", activeCollegeId)
+      .eq("user_id", sessionUser.userId)
+      .eq("active", true)
+      .maybeSingle(),
+  ]);
+
+  const { data: memberships, error: memError } = memRes;
   if (memError || !memberships || memberships.length === 0) {
     throw new AuthError(
       403,
@@ -139,17 +162,7 @@ export async function requireCollegeRole(
   const chosenMembership =
     memberships.find((m) => m.role === "owner") || memberships[0];
 
-  // Check college status on EVERY request (suspended colleges are refused)
-  const collegeReader =
-    options?.allowLockedOrSuspended && !options?.supabase
-      ? createAdminSupabaseClient()
-      : supabase;
-  const { data: college, error: colError } = await collegeReader
-    .from("colleges")
-    .select("id, name, slug, logo_path, status")
-    .eq("id", activeCollegeId)
-    .maybeSingle();
-
+  const { data: college, error: colError } = colRes;
   if (colError || !college) {
     throw new AuthError(403, "College not found or inaccessible.");
   }
@@ -169,15 +182,10 @@ export async function requireCollegeRole(
     // Outside a Next.js request context (e.g. unit tests)
   }
 
-  let accessState: AccessState | undefined;
-  if (typeof (supabase as any).rpc === "function") {
-    const { data: state } = await (supabase as any).rpc("college_access_state", {
-      p_college_id: activeCollegeId,
-    });
-    if (typeof state === "string") {
-      accessState = state as AccessState;
-    }
-  }
+  const accessState: AccessState | undefined =
+    typeof accessStateRes?.data === "string"
+      ? (accessStateRes.data as AccessState)
+      : undefined;
 
   if (!options?.allowLockedOrSuspended) {
     if (college.status !== "active" || accessState === "suspended") {
@@ -191,19 +199,7 @@ export async function requireCollegeRole(
     }
   }
 
-  // Resolve teacherId if the user has a teacher record in this college
-  let teacherId: string | null = null;
-  const { data: teacherRow } = await supabase
-    .from("teachers")
-    .select("id")
-    .eq("college_id", activeCollegeId)
-    .eq("user_id", sessionUser.userId)
-    .eq("active", true)
-    .maybeSingle();
-
-  if (teacherRow?.id) {
-    teacherId = teacherRow.id;
-  }
+  const teacherId: string | null = teacherRes?.data?.id ?? null;
 
   return {
     userId: sessionUser.userId,

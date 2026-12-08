@@ -483,31 +483,49 @@ export default function OwnerSubscriptionPage() {
                   >
                     Yearly
                   </button>
-                  {plans.some((p) => p.oneTimePrice !== null) && (
                     <button
                       type="button"
                       onClick={() => setPlanCycle("one_time")}
-                      className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer ${
+                      className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer inline-flex items-center gap-1 ${
                         planCycle === "one_time"
                           ? "bg-primary text-on-primary"
                           : "text-text-muted hover:text-text-main"
                       }`}
                     >
+                      <Lock className="w-3 h-3" />
                       One-time
                     </button>
-                  )}
                 </div>
               </div>
+              {planCycle === "one_time" ? (
+                <div className="p-5 rounded-[6px] border border-border bg-background space-y-3">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-warning-bg text-warning-text border border-warning-border text-xs font-semibold">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>One-time Payment Locked</span>
+                  </div>
+                  <p className="text-sm text-text-main font-medium">
+                    Please contact our team directly for one-time licensing and custom pricing.
+                  </p>
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    <a
+                      href="tel:0751230001"
+                      className="px-3.5 py-2 rounded-[6px] bg-primary text-on-primary font-medium hover:bg-primary-hover"
+                    >
+                      Call / WhatsApp: 0751230001
+                    </a>
+                    <a
+                      href="mailto:sharfrasaqsan@gmail.com"
+                      className="px-3.5 py-2 rounded-[6px] border border-border bg-surface text-text-main font-medium hover:border-primary"
+                    >
+                      Email: sharfrasaqsan@gmail.com
+                    </a>
+                  </div>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {plans
-                  .filter((pl) => planCycle !== "one_time" || pl.oneTimePrice !== null)
-                  .map((pl) => {
+                {plans.map((pl) => {
                   const price =
-                    planCycle === "one_time"
-                      ? pl.oneTimePrice ?? pl.monthlyPrice
-                      : planCycle === "yearly"
-                      ? pl.yearlyPrice
-                      : pl.monthlyPrice;
+                    planCycle === "yearly" ? pl.yearlyPrice : pl.monthlyPrice;
                   const isCurrent = sub?.planId === pl.id && sub?.billingCycle === planCycle;
                   return (
                     <div
@@ -537,9 +555,7 @@ export default function OwnerSubscriptionPage() {
                         <div className="text-lg font-semibold text-text-main tabular-nums mt-2">
                           {formatLKR(price)}{" "}
                           <span className="text-xs font-normal text-text-muted">
-                            {planCycle === "one_time"
-                              ? "one-time"
-                              : `/ ${planCycle === "yearly" ? "year" : "month"}`}
+                            {`/ ${planCycle === "yearly" ? "year" : "month"}`}
                           </span>
                         </div>
                       </div>
@@ -556,6 +572,7 @@ export default function OwnerSubscriptionPage() {
                   );
                 })}
               </div>
+              )}
             </Card>
           )}
 

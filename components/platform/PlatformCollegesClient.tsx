@@ -12,6 +12,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { Pagination } from "@/components/ui/Pagination";
+import { buildCollegePublicUrl } from "@/lib/tenant-domain";
 import {
   Building2,
   Plus,
@@ -22,6 +23,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Clock,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 interface CollegeSummary {
@@ -67,6 +70,8 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
   const [timezone, setTimezone] = useState("Asia/Colombo");
   const [ownerFullName, setOwnerFullName] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
+  const [showOwnerPassword, setShowOwnerPassword] = useState(false);
   const [plans, setPlans] = useState<Array<{ id: string; name: string; priceMonthly: number; priceYearly: number; active: boolean }>>([]);
   const [planId, setPlanId] = useState("");
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
@@ -128,6 +133,7 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
           timezone,
           ownerFullName,
           ownerEmail,
+          ...(ownerPassword.trim() ? { ownerPassword: ownerPassword.trim() } : {}),
           ...(planId ? { planId } : {}),
           billingCycle,
           startMode,
@@ -141,6 +147,8 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
       setSlug("");
       setOwnerFullName("");
       setOwnerEmail("");
+      setOwnerPassword("");
+      setShowOwnerPassword(false);
       await loadColleges(search);
     } catch (err: any) {
       setToast({ text: err?.message || "Failed to create college.", variant: "danger" });
@@ -290,7 +298,7 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
                         {c.name}
                       </span>
                       <span className="text-xs font-mono text-text-muted">
-                        /{c.slug}
+                        {buildCollegePublicUrl(c.slug).replace(/^https?:\/\//, "")}
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
@@ -396,6 +404,35 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
               placeholder="owner@college.lk"
               required
             />
+          </Field>
+          <Field
+            id="owner-password"
+            label="Initial Owner Password (optional)"
+            hint="Leave blank to send an email setup link instead. Minimum 8 characters if set."
+          >
+            <div className="relative">
+              <Input
+                id="owner-password"
+                type={showOwnerPassword ? "text" : "password"}
+                value={ownerPassword}
+                onChange={(e) => setOwnerPassword(e.target.value)}
+                placeholder="Set password directly (skips email)"
+                minLength={8}
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowOwnerPassword((v) => !v)}
+                aria-label={showOwnerPassword ? "Hide password" : "Show password"}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text-main"
+              >
+                {showOwnerPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </Field>
           {plans.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

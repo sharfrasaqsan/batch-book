@@ -24,20 +24,32 @@ export async function GET(request: NextRequest) {
       )
       .eq("college_id", ctx.collegeId);
 
+    let classesQuery = supabase
+      .from("classes")
+      .select("id, name, teacher_id, grades(name), subjects(name), teachers(full_name)")
+      .eq("college_id", ctx.collegeId)
+      .order("name", { ascending: true });
+
     if (yearRec) {
       query = query.eq("classes.year_id", yearRec.id);
+      classesQuery = classesQuery.eq("year_id", yearRec.id);
     }
 
-    const [{ data, error }, { data: collegeRow }] = await Promise.all([
-      query,
-      supabase
-        .from("colleges")
-        .select("room_count")
-        .eq("id", ctx.collegeId)
-        .maybeSingle(),
-    ]);
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    const [{ data, error }, { data: classRows, error: classErr }, { data: collegeRow }] =
+      await Promise.all([
+        query,
+        classesQuery,
+        supabase
+          .from("colleges")
+          .select("room_count")
+          .eq("id", ctx.collegeId)
+          .maybeSingle(),
+      ]);
+    if (error || classErr) {
+      return NextResponse.json(
+        { error: error?.message || classErr?.message || "Failed to load timetable." },
+        { status: 500 }
+      );
     }
 
     const slots = (data || []).map((s: any) => ({
@@ -55,7 +67,21 @@ export async function GET(request: NextRequest) {
       validTo: s.valid_to,
     }));
 
-    return NextResponse.json({ slots, roomCount: collegeRow?.room_count ?? 3 });
+    const classes = (classRows || []).map((c: any) => ({
+      id: c.id,
+      name: c.name,
+      grade: c.grades?.name || "",
+      subject: c.subjects?.name || "",
+      teacherId: c.teacher_id,
+      teacherName: c.teachers?.full_name || "",
+    }));
+
+    return NextResponse.json({
+      slots,
+      classes,
+      yearId: yearRec?.label || null,
+      roomCount: collegeRow?.room_count ?? 3,
+    });
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

@@ -12,7 +12,9 @@ const ClashCheckSchema = z.object({
   validFrom: z.string().regex(DateRegex).optional(),
   validTo: z.string().regex(DateRegex).optional(),
   sessionDate: z.string().regex(DateRegex).optional(),
+  specificDate: z.string().regex(DateRegex).optional(),
   excludeSlotId: z.string().uuid().optional(),
+  slotId: z.string().uuid().optional(),
   excludeSessionId: z.string().uuid().optional(),
 });
 
@@ -42,9 +44,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Class not found." }, { status: 404 });
     }
 
+    const sessionDate = d.sessionDate ?? d.specificDate ?? null;
+    const excludeSlotId = d.excludeSlotId ?? d.slotId ?? null;
     const weekday =
       d.weekday ??
-      (d.sessionDate ? new Date(`${d.sessionDate}T00:00:00Z`).getUTCDay() : 0);
+      (sessionDate ? new Date(`${sessionDate}T00:00:00Z`).getUTCDay() : 0);
 
     const { data: clash, error } = await supabase.rpc("check_schedule_clash", {
       p_college_id: ctx.collegeId,
@@ -55,8 +59,8 @@ export async function POST(request: NextRequest) {
       p_end_time: d.endTime,
       p_valid_from: d.validFrom ?? null,
       p_valid_to: d.validTo ?? null,
-      p_session_date: d.sessionDate ?? null,
-      p_exclude_slot_id: d.excludeSlotId ?? null,
+      p_session_date: sessionDate,
+      p_exclude_slot_id: excludeSlotId,
       p_exclude_session_id: d.excludeSessionId ?? null,
     });
 

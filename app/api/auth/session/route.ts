@@ -5,7 +5,11 @@ import {
   ACTIVE_COLLEGE_COOKIE_NAME,
   getSessionUser,
 } from "@/lib/auth";
-import { extractCollegeSlugFromHost } from "@/lib/tenant-domain";
+import {
+  buildCollegePublicUrl,
+  extractCollegeSlugFromHost,
+  isRootDomainHost,
+} from "@/lib/tenant-domain";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +66,30 @@ export async function POST(request: NextRequest) {
   }
 
   const activeList = memberships || [];
+
+  // If NEXT_PUBLIC_ROOT_DOMAIN is configured and the user signs in on the main root domain,
+  // only Platform Super Admins are allowed here; owners & teachers must use their college subdomain.
+  if (!subdomainSlug && isRootDomainHost(host)) {
+    const uniqueSlugs = Array.from(
+      new Set(
+        activeList
+          .map((m) => (Array.isArray(m.colleges) ? m.colleges[0]?.slug : (m.colleges as any)?.slug))
+          .filter((s): s is string => Boolean(s))
+      )
+    );
+    await supabase.auth.signOut();
+    const hint =
+      uniqueSlugs.length === 1
+        ? ` Please sign in at ${buildCollegePublicUrl(uniqueSlugs[0])}/login`
+        : " Please sign in through your college's subdomain URL.";
+    return NextResponse.json(
+      {
+        error: `Main portal login is reserved for Platform Super Admins.${hint}`,
+      },
+      { status: 403 }
+    );
+  }
+
   const scopedList = subdomainSlug
     ? activeList.filter((m) => {
         const col = Array.isArray(m.colleges) ? m.colleges[0] : m.colleges;

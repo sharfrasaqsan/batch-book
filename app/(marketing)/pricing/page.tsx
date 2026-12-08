@@ -58,23 +58,29 @@ export default function PricingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-            {MARKETING_COPY.faq.items.map((item) => (
-              <details
-                key={item.q}
-                className="group rounded-[6px] border border-border bg-surface p-4"
-              >
-                <summary className="list-none flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold text-text-main min-h-[32px]">
-                  <span>{item.q}</span>
-                  <ChevronDown
-                    className="w-4 h-4 text-text-muted shrink-0 transition-transform group-open:rotate-180"
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p className="text-xs sm:text-sm text-text-muted mt-2.5 pt-2.5 border-t border-border leading-relaxed">
-                  {item.a}
-                </p>
-              </details>
+            {[0, 1].map((col) => (
+              <div key={col} className="flex flex-col gap-4">
+                {MARKETING_COPY.faq.items
+                  .filter((_, idx) => idx % 2 === col)
+                  .map((item) => (
+                    <details
+                      key={item.q}
+                      className="group rounded-[6px] border border-border bg-surface p-4"
+                    >
+                      <summary className="list-none flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold text-text-main min-h-[32px] rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                        <span>{item.q}</span>
+                        <ChevronDown
+                          className="w-4 h-4 text-text-muted shrink-0 transition-transform group-open:rotate-180"
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <p className="text-xs sm:text-sm text-text-muted mt-2.5 pt-2.5 border-t border-border leading-relaxed">
+                        {item.a}
+                      </p>
+                    </details>
+                  ))}
+              </div>
             ))}
           </div>
 

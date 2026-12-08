@@ -28,9 +28,20 @@ import {
   Mail,
   Info,
   Sparkles,
+  Building2,
 } from "lucide-react";
 
-function LoginForm() {
+interface TenantBranding {
+  isSubdomain: boolean;
+  isRootDomain: boolean;
+  college: {
+    name: string;
+    slug: string;
+    logoUrl: string | null;
+  } | null;
+}
+
+function LoginForm({ branding }: { branding: TenantBranding | null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromParam = searchParams.get("from");
@@ -192,13 +203,19 @@ function LoginForm() {
       <div className="hidden lg:block">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary-soft text-primary mb-2 border border-primary/15">
           <Sparkles className="w-3 h-3" />
-          <span>Institutional Portal</span>
+          <span>
+            {branding?.isSubdomain && branding.college
+              ? `${branding.college.name} · Institutional Portal`
+              : "Institutional Portal"}
+          </span>
         </span>
         <h1 className="text-3xl font-serif font-bold text-text-main tracking-tight">
           Welcome Back
         </h1>
         <p className="text-xs text-text-muted mt-1.5 leading-relaxed">
-          Please enter your credentials to access your administrative dashboard.
+          {branding?.isRootDomain && !branding.isSubdomain
+            ? "Platform Super Admin sign-in. College owners & teachers should sign in via their college's subdomain URL."
+            : "Please enter your credentials to access your administrative dashboard."}
         </p>
       </div>
 
@@ -207,9 +224,13 @@ function LoginForm() {
         <div className="flex items-center gap-2">
           <span className="font-semibold text-text-main flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-primary inline-block animate-pulse"></span>
-            Unified Access:
+            {branding?.isRootDomain && !branding.isSubdomain ? "Root Portal:" : "Unified Access:"}
           </span>
-          <span className="text-text-muted text-[11px]">Owner &amp; Teacher</span>
+          <span className="text-text-muted text-[11px]">
+            {branding?.isRootDomain && !branding.isSubdomain
+              ? "Platform Super Admin"
+              : "Owner & Teacher"}
+          </span>
         </div>
         <span className="text-[10.5px] font-medium text-primary bg-white px-2 py-0.5 rounded border border-border">
           Auto-Detected Role
@@ -376,6 +397,20 @@ function LoginForm() {
 
 export default function LoginPage() {
   const currentYear = new Date().getFullYear();
+  const [branding, setBranding] = useState<TenantBranding | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/tenant-branding")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setBranding(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen grid lg:grid-cols-12 bg-background text-text-main selection:bg-primary selection:text-white">
@@ -386,21 +421,40 @@ export default function LoginPage() {
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-black/25 rounded-full blur-3xl pointer-events-none" />
 
         {/* Top Branding & Return Link */}
-        <div className="relative z-10 flex items-center justify-between">
+        <div className="relative z-10 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="flex items-center gap-2.5 group"
+            className="flex items-center gap-2.5 group min-w-0"
             title="Return to public college website"
           >
-            <Logo variant="lockup" size="md" color="white" />
+            {branding?.isSubdomain && branding.college ? (
+              <>
+                {branding.college.logoUrl ? (
+                  <img
+                    src={branding.college.logoUrl}
+                    alt={branding.college.name}
+                    className="w-8 h-8 rounded-[6px] object-cover border border-white/20 shrink-0"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-[6px] bg-white/15 flex items-center justify-center shrink-0">
+                    <Building2 className="w-4 h-4 text-white" />
+                  </div>
+                )}
+                <span className="font-serif font-semibold text-lg text-white truncate">
+                  {branding.college.name}
+                </span>
+              </>
+            ) : (
+              <Logo variant="lockup" size="md" color="white" />
+            )}
           </Link>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-white/85 hover:text-white bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 rounded-full transition-all text-[11.5px] font-medium"
+            className="inline-flex items-center gap-1.5 text-xs text-white/85 hover:text-white bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 rounded-full transition-all text-[11.5px] font-medium shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Public Site</span>
+            <span>{branding?.isSubdomain ? "College Site" : "Public Site"}</span>
           </Link>
         </div>
 
@@ -505,7 +559,7 @@ export default function LoginPage() {
               </div>
             }
           >
-            <LoginForm />
+            <LoginForm branding={branding} />
           </Suspense>
         </div>
 

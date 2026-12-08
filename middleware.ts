@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createMiddlewareSupabaseClient } from "@/lib/supabase/server";
-import { extractCollegeSlugFromHost } from "@/lib/tenant-domain";
+import { extractCollegeSlugFromHost, isRootDomainHost } from "@/lib/tenant-domain";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -17,6 +17,18 @@ export async function middleware(request: NextRequest) {
   // Platform super-admin routes are only accessible on the root domain
   if (collegeSlug && pathname.startsWith("/platform")) {
     return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  // When NEXT_PUBLIC_ROOT_DOMAIN is configured, college owner/teacher portals must be
+  // accessed via their college subdomain rather than the main root domain.
+  if (
+    !collegeSlug &&
+    isRootDomainHost(host) &&
+    (pathname.startsWith("/owner") ||
+      pathname.startsWith("/teacher") ||
+      pathname === "/choose-college")
+  ) {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
   // Rewrite root path on a college subdomain (e.g. smartacademy.localhost:3000/) to /c/[slug]

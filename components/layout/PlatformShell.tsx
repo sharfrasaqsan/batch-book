@@ -103,6 +103,24 @@ export function PlatformShell({
     };
   }, [pathname]);
 
+  useEffect(() => {
+    function onCountsUpdate(e: Event) {
+      const detail = (e as CustomEvent<{ pendingBankCount?: number }>).detail;
+      if (typeof detail?.pendingBankCount === "number") {
+        setPendingBankCount(detail.pendingBankCount);
+        if (cachedPlatformCounts) {
+          cachedPlatformCounts = {
+            ...cachedPlatformCounts,
+            pendingBankCount: detail.pendingBankCount,
+            fetchedAt: Date.now(),
+          };
+        }
+      }
+    }
+    window.addEventListener("tcm:platform-counts", onCountsUpdate);
+    return () => window.removeEventListener("tcm:platform-counts", onCountsUpdate);
+  }, []);
+
   async function handleSignOut() {
     if (signingOut) return;
     setSigningOut(true);
@@ -132,7 +150,7 @@ export function PlatformShell({
         <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
           {navItems.map((item) => {
             const active = item.exact
-              ? pathname === item.href || pathname.startsWith("/platform/colleges")
+              ? pathname === item.href
               : pathname.startsWith(item.href);
             const Icon = item.icon;
             return (
@@ -234,7 +252,7 @@ export function PlatformShell({
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-border flex justify-around py-1.5 overflow-x-auto no-scrollbar">
         {navItems.map((item) => {
           const active = item.exact
-            ? pathname === item.href || pathname.startsWith("/platform/colleges")
+            ? pathname === item.href
             : pathname.startsWith(item.href);
           const Icon = item.icon;
           return (

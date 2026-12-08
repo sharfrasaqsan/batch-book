@@ -14,9 +14,9 @@ export function getSiteConfig(): SiteConfig {
   return {
     siteUrl,
     productName: (process.env.NEXT_PUBLIC_PRODUCT_NAME || "Tutorial College Manager").trim(),
-    contactWhatsapp: (process.env.NEXT_PUBLIC_CONTACT_WHATSAPP || "").trim(),
-    contactPhone: (process.env.NEXT_PUBLIC_CONTACT_PHONE || "").trim(),
-    contactEmail: (process.env.NEXT_PUBLIC_CONTACT_EMAIL || "").trim(),
+    contactWhatsapp: (process.env.NEXT_PUBLIC_CONTACT_WHATSAPP || "94751230001").trim(),
+    contactPhone: (process.env.NEXT_PUBLIC_CONTACT_PHONE || "0751230001").trim(),
+    contactEmail: (process.env.NEXT_PUBLIC_CONTACT_EMAIL || "sharfrasaqsan@gmail.com").trim(),
     supabaseRegion: (process.env.NEXT_PUBLIC_SUPABASE_REGION || "Asia Pacific (Singapore / Mumbai)").trim(),
   };
 }

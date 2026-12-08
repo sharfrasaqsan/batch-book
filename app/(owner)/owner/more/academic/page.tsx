@@ -64,50 +64,10 @@ export default function AcademicSettingsPage() {
   }, []);
 
   async function handleAction(payload: any, successText: string) {
-    // 1. Snapshot previous state for rollback on error
-    const previousGrades = grades;
-    const previousSubjects = subjects;
-
-    // 2. Instant Optimistic UI Update (<16ms, 0 latency)
-    if (payload.action === "deleteGrade") {
-      setGrades((prev) => {
-        const next = prev.filter((g) => g.id !== payload.id);
-        return next.map((g, idx) => ({ ...g, order: idx + 1 }));
-      });
-    } else if (payload.action === "deleteSubject") {
-      setSubjects((prev) => prev.filter((s) => s.id !== payload.id));
-    } else if (payload.action === "toggleGradeHidden") {
-      setGrades((prev) =>
-        prev.map((g) => (g.id === payload.id ? { ...g, hidden: payload.hidden } : g))
-      );
-    } else if (payload.action === "toggleSubjectHidden") {
-      setSubjects((prev) =>
-        prev.map((s) => (s.id === payload.id ? { ...s, hidden: payload.hidden } : s))
-      );
-    } else if (payload.action === "renameGrade") {
-      setGrades((prev) =>
-        prev.map((g) => (g.id === payload.id ? { ...g, name: payload.name.trim() } : g))
-      );
-    } else if (payload.action === "renameSubject") {
-      setSubjects((prev) =>
-        prev.map((s) => (s.id === payload.id ? { ...s, name: payload.name.trim() } : s))
-      );
-    }
-
-    // Instantly close modals and reset input fields
-    setAddGradeModal(false);
-    setRenameGradeModal(false);
-    setAddSubjectModal(false);
-    setRenameSubjectModal(false);
-    setDeleteGradeTarget(null);
-    setDeleteSubjectTarget(null);
-    setNewGradeName("");
-    setNewSubjectName("");
-
-    setSuccessMessage(successText);
+    setSaving(true);
+    setSuccessMessage("");
     setErrorMessage("");
 
-    // 3. Asynchronous Database Persistence
     try {
       const res = await fetch("/api/owner/settings/academic", {
         method: "POST",
@@ -120,15 +80,22 @@ export default function AcademicSettingsPage() {
         throw new Error(data.error || "Action failed.");
       }
 
-      // Reconcile with verified server state
       if (Array.isArray(data.grades)) setGrades(data.grades);
       if (Array.isArray(data.subjects)) setSubjects(data.subjects);
+
+      setAddGradeModal(false);
+      setRenameGradeModal(false);
+      setAddSubjectModal(false);
+      setRenameSubjectModal(false);
+      setDeleteGradeTarget(null);
+      setDeleteSubjectTarget(null);
+      setNewGradeName("");
+      setNewSubjectName("");
+      setSuccessMessage(successText);
     } catch (err: any) {
-      // Revert optimistic updates if server errors
-      setGrades(previousGrades);
-      setSubjects(previousSubjects);
-      setSuccessMessage("");
-      setErrorMessage(err.message || "Failed to update settings. Changes reverted.");
+      setDeleteGradeTarget(null);
+      setDeleteSubjectTarget(null);
+      setErrorMessage(err?.message || "Failed to update settings.");
     } finally {
       setSaving(false);
     }

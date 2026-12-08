@@ -6,6 +6,7 @@ import { OwnerShell } from "@/components/layout/OwnerShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -65,6 +66,10 @@ export default function OwnerHomePage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<OverviewSubscription | null>(null);
   const [subPaidOn, setSubPaidOn] = useState<string | null>(null);
+  const currentYearNum = new Date().getFullYear();
+  const [setupYear, setSetupYear] = useState(String(currentYearNum));
+  const [creatingYear, setCreatingYear] = useState(false);
+  const [yearSetupError, setYearSetupError] = useState("");
   const [data, setData] = useState<DashboardData>({
     selectedYear: "",
     studentCount: 0,
@@ -89,7 +94,13 @@ export default function OwnerHomePage() {
       if (!res.ok) {
         throw new Error(json.error || "Failed to load dashboard statistics.");
       }
-      setData(json);
+      setData({
+        ...json,
+        selectedYear: json.selectedYear || json.yearId || "",
+        studentCount: json.studentCount ?? json.studentsCount ?? 0,
+        teacherCount: json.teacherCount ?? json.teachersCount ?? 0,
+        pendingRequestCount: json.pendingRequestCount ?? json.pendingRequestsCount ?? 0,
+      });
       if (subRes && subRes.ok) {
         const subJson = await subRes.json();
         setSubscription(subJson.subscription || null);
@@ -116,6 +127,32 @@ export default function OwnerHomePage() {
     window.addEventListener("tcm-year-changed", onYearChanged);
     return () => window.removeEventListener("tcm-year-changed", onYearChanged);
   }, [loadDashboard]);
+
+  async function handleCreateFirstYear(e: React.FormEvent) {
+    e.preventDefault();
+    setYearSetupError("");
+    const trimmed = setupYear.trim();
+    if (!/^\d{4}$/.test(trimmed)) {
+      setYearSetupError("Please enter a valid 4-digit academic year (e.g. 2026).");
+      return;
+    }
+    setCreatingYear(true);
+    try {
+      const res = await fetch("/api/owner/years", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ year: trimmed }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to create academic year.");
+      }
+      window.location.reload();
+    } catch (err: any) {
+      setYearSetupError(err?.message || "Failed to create academic year.");
+      setCreatingYear(false);
+    }
+  }
 
   const todayName = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
@@ -181,6 +218,74 @@ export default function OwnerHomePage() {
           message={loadError}
           onRetry={() => loadDashboard()}
         />
+      ) : (data.onboarding ? !data.onboarding.hasYear : !selectedYear) ? (
+        <div className="max-w-lg mx-auto py-8">
+          <Card className="p-6 space-y-5">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                <Calendar className="w-5 h-5" strokeWidth={1.75} />
+              </div>
+              <div>
+                <h1 className="font-serif text-xl font-bold text-text-main">
+                  Select Starting Academic Year
+                </h1>
+                <p className="text-xs text-text-muted mt-1 leading-relaxed">
+                  Before creating classes, enrolling students, or building timetables, choose your college&apos;s active academic year.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleCreateFirstYear} className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {[currentYearNum - 1, currentYearNum, currentYearNum + 1].map((yr) => {
+                  const str = String(yr);
+                  const active = setupYear === str;
+                  return (
+                    <button
+                      key={str}
+                      type="button"
+                      onClick={() => setSetupYear(str)}
+                      className={`px-3.5 py-2 rounded-[6px] border text-xs font-medium tabular-nums transition-colors ${
+                        active
+                          ? "bg-primary text-on-primary border-primary"
+                          : "bg-surface text-text-main border-border hover:border-primary"
+                      }`}
+                    >
+                      {str}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="first-academic-year"
+                  className="block text-xs font-medium text-text-main mb-1.5"
+                >
+                  Academic Year
+                </label>
+                <Input
+                  id="first-academic-year"
+                  value={setupYear}
+                  onChange={(e) => setSetupYear(e.target.value)}
+                  placeholder="2026"
+                  maxLength={4}
+                  required
+                />
+              </div>
+
+              {yearSetupError && (
+                <div className="p-2.5 rounded-[6px] bg-danger-bg border border-danger-border text-danger-text text-xs">
+                  {yearSetupError}
+                </div>
+              )}
+
+              <Button type="submit" fullWidth loading={creatingYear}>
+                Start Academic Year {setupYear || ""}
+              </Button>
+            </form>
+          </Card>
+        </div>
       ) : (
         <>
           <PageHeader

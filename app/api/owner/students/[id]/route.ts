@@ -5,6 +5,7 @@ import { UpdateStudentSchema } from "@/lib/students";
 import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { logDbQuery } from "@/lib/db";
+import { friendlyDbError } from "@/lib/db/errors";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -186,7 +187,10 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
       .eq("id", id);
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json(
+        { error: friendlyDbError(error) },
+        { status: error.code === "23503" ? 409 : 400 }
+      );
     }
 
     return NextResponse.json({ success: true });

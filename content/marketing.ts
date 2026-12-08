@@ -169,7 +169,7 @@ export const MARKETING_COPY = {
       },
       {
         q: "What does the one-time payment include?",
-        a: "When offered on a plan, the one-time payment covers a single upfront bank transfer with no recurring monthly or yearly renewals. You receive the exact features and student limit of that plan, including hosting and support for the stated term or for as long as the service operates.",
+        a: "One-time licensing is available by direct consultation. Contact our team on 0751230001 or sharfrasaqsan@gmail.com to discuss custom one-time pricing and setup for your college.",
       },
     ],
   },

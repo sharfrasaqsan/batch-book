@@ -184,7 +184,7 @@ export default function ContactPage() {
               key={faq.q}
               className="group rounded-[6px] border border-border bg-surface p-4"
             >
-              <summary className="list-none flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold text-text-main min-h-[32px]">
+              <summary className="list-none flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold text-text-main min-h-[32px] rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                 <span>{faq.q}</span>
                 <ChevronDown
                   className="w-4 h-4 text-text-muted shrink-0 transition-transform group-open:rotate-180"

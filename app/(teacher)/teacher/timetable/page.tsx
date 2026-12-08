@@ -209,7 +209,7 @@ export default function TeacherTimetablePage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            slotId: editingSlot?.id,
+            excludeSlotId: editingSlot?.id,
             classId: formClassId,
             className: selectedClass.name,
             grade: selectedClass.grade,

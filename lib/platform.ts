@@ -14,6 +14,11 @@ export const CreateCollegeSchema = z.object({
   timezone: z.string().trim().min(1).default("Asia/Colombo"),
   ownerFullName: z.string().trim().min(2, "Owner full name is required."),
   ownerEmail: z.string().trim().email("Valid owner email is required."),
+  ownerPassword: z
+    .string()
+    .min(8, "Owner password must be at least 8 characters.")
+    .optional()
+    .or(z.literal("")),
   planId: z.string().uuid().optional(),
   billingCycle: z.enum(["monthly", "yearly", "one_time"]).default("monthly"),
   startMode: z.enum(["trial", "complimentary"]).default("trial"),
@@ -30,7 +35,8 @@ export async function findOrCreateAuthUser(
   adminClient: SupabaseClient,
   email: string,
   fullName: string,
-  redirectOrigin: string
+  redirectOrigin: string,
+  password?: string
 ): Promise<{ userId: string; isNewUser: boolean }> {
   const normalizedEmail = email.trim().toLowerCase();
 
@@ -50,9 +56,11 @@ export async function findOrCreateAuthUser(
     return { userId: existing.id, isNewUser: false };
   }
 
+  const trimmedPassword = password?.trim() || "";
   const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
     email: normalizedEmail,
     email_confirm: true,
+    ...(trimmedPassword ? { password: trimmedPassword } : {}),
     user_metadata: { full_name: fullName.trim() },
   });
 
@@ -70,16 +78,18 @@ export async function findOrCreateAuthUser(
     throw new Error(`Failed to create user profile: ${profileErr.message}`);
   }
 
-  await adminClient.auth.resetPasswordForEmail(normalizedEmail, {
-    redirectTo: `${redirectOrigin}/reset-password`,
-  });
+  if (!trimmedPassword) {
+    await adminClient.auth.resetPasswordForEmail(normalizedEmail, {
+      redirectTo: `${redirectOrigin}/reset-password`,
+    });
+  }
 
   return { userId, isNewUser: true };
 }
 
 /**
- * Creates a college, seeds grades 1-13 and first academic year, provisions/reuses
- * the initial owner account, adds the owner membership, and logs the action.
+ * Creates a college, provisions/reuses the initial owner account,
+ * adds the owner membership, and logs the action.
  * Cleans up the college row on any failure so a half-created college never remains.
  */
 export async function createCollegeWithOwner(
@@ -108,20 +118,13 @@ export async function createCollegeWithOwner(
     }
     createdCollegeId = college.id;
 
-    // 1. Seed grades 1..13
-    const { error: gradesErr } = await adminClient.rpc("create_college_defaults", {
-      p_college_id: college.id,
-    });
-    if (gradesErr) {
-      throw new Error(`Failed to seed grades: ${gradesErr.message}`);
-    }
-
-    // 2. Provision or reuse owner user
+    // 1. Provision or reuse owner user (grades & academic years start empty for the owner to configure)
     const { userId: ownerUserId, isNewUser } = await findOrCreateAuthUser(
       adminClient,
       parsed.ownerEmail,
       parsed.ownerFullName,
-      redirectOrigin
+      redirectOrigin,
+      parsed.ownerPassword
     );
 
     // 4. Create owner membership

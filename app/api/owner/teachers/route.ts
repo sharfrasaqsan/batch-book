@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: firstIssue }, { status: 400 });
     }
 
-    const { name, email, phone, bio, subjects } = parsed.data;
+    const { name, email, phone, bio, subjects, password } = parsed.data;
     const normalizedEmail = email.trim().toLowerCase();
     const adminClient = createAdminSupabaseClient();
 
@@ -114,9 +114,11 @@ export async function POST(request: NextRequest) {
     if (existingAuthUser) {
       userId = existingAuthUser.id;
     } else {
+      const trimmedPassword = password?.trim() || "";
       const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
         email: normalizedEmail,
         email_confirm: true,
+        ...(trimmedPassword ? { password: trimmedPassword } : {}),
         user_metadata: { full_name: name.trim() },
       });
 
@@ -134,16 +136,18 @@ export async function POST(request: NextRequest) {
         full_name: name.trim(),
       });
 
-      // Send password-setup email via Supabase Auth recovery flow
-      const requestOrigin = new URL(request.url).origin;
-      const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
-      const siteUrl =
-        configuredUrl && !configuredUrl.includes("localhost")
-          ? configuredUrl
-          : requestOrigin;
-      await adminClient.auth.resetPasswordForEmail(normalizedEmail, {
-        redirectTo: `${siteUrl}/reset-password`,
-      });
+      if (!trimmedPassword) {
+        // Send password-setup email via Supabase Auth recovery flow
+        const requestOrigin = new URL(request.url).origin;
+        const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
+        const siteUrl =
+          configuredUrl && !configuredUrl.includes("localhost")
+            ? configuredUrl
+            : requestOrigin;
+        await adminClient.auth.resetPasswordForEmail(normalizedEmail, {
+          redirectTo: `${siteUrl}/reset-password`,
+        });
+      }
     }
 
     // 2. Add or reactivate membership for THIS college only

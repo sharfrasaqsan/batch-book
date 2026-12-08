@@ -12,7 +12,8 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { ArrowLeft, Upload, Building2 } from "lucide-react";
+import { ArrowLeft, Upload, Building2, ExternalLink, Globe, Copy, Check } from "lucide-react";
+import { buildCollegePublicUrl } from "@/lib/tenant-domain";
 import type { CollegeProfile } from "@/types";
 
 export default function CollegeProfilePage() {
@@ -27,6 +28,8 @@ export default function CollegeProfilePage() {
     updatedAt: "",
   });
 
+  const [collegeSlug, setCollegeSlug] = useState("");
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -41,6 +44,7 @@ export default function CollegeProfilePage() {
           const data = await res.json();
           if (data.profile) {
             setProfile(data.profile);
+            if (data.profile.slug) setCollegeSlug(data.profile.slug);
           }
         }
       } catch (err) {
@@ -160,6 +164,57 @@ export default function CollegeProfilePage() {
         <div className="mb-4">
           <Toast message={errorMessage} variant="danger" onDismiss={() => setErrorMessage("")} />
         </div>
+      )}
+
+      {!loading && collegeSlug && (
+        <Card className="mb-4 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-primary/30 bg-primary-soft/30">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center shrink-0">
+              <Globe className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-text-main">
+                Public College Website
+              </div>
+              <div className="text-xs font-mono text-primary truncate">
+                {buildCollegePublicUrl(collegeSlug)}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                navigator.clipboard?.writeText(buildCollegePublicUrl(collegeSlug));
+                setCopiedUrl(true);
+                setTimeout(() => setCopiedUrl(false), 2000);
+              }}
+            >
+              {copiedUrl ? (
+                <>
+                  <Check className="w-3.5 h-3.5 mr-1 text-success" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 mr-1" />
+                  Copy URL
+                </>
+              )}
+            </Button>
+            <a
+              href={buildCollegePublicUrl(collegeSlug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[6px] bg-primary text-on-primary text-xs font-medium hover:bg-primary-hover transition-colors"
+            >
+              Open Public Site
+              <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
+            </a>
+          </div>
+        </Card>
       )}
 
       {loading ? (

@@ -14,6 +14,11 @@ const AddOwnerSchema = z.object({
   action: z.enum(["add", "resend_invite", "reset_password"]).default("add"),
   fullName: z.string().trim().min(2).optional(),
   email: z.string().trim().email("Valid email is required."),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters.")
+    .optional()
+    .or(z.literal("")),
 });
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
@@ -70,11 +75,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Owner full name is required." }, { status: 400 });
     }
 
+    const hasPassword = Boolean(parsed.data.password?.trim());
     const { userId, isNewUser } = await findOrCreateAuthUser(
       admin,
       email,
       parsed.data.fullName,
-      origin
+      origin,
+      parsed.data.password
     );
 
     const { error: memErr } = await admin.from("memberships").upsert(
@@ -103,7 +110,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       userId,
       invited: isNewUser,
       message: isNewUser
-        ? `Owner added and invite sent to ${email}.`
+        ? hasPassword
+          ? `Owner added with password for ${email}.`
+          : `Owner added and invite sent to ${email}.`
         : `Owner membership added for ${email}.`,
     });
   } catch (err: any) {

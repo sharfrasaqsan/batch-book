@@ -9,6 +9,7 @@ import {
 import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
 import { dateToMonthKey, logDbQuery, monthKeyToDate } from "@/lib/db";
+import { friendlyDbError } from "@/lib/db/errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -191,8 +192,8 @@ export async function POST(request: NextRequest) {
 
     if (clsErr || !createdClass) {
       return NextResponse.json(
-        { error: clsErr?.message || "Failed to create class." },
-        { status: 400 }
+        { error: clsErr ? friendlyDbError(clsErr) : "Failed to create class." },
+        { status: clsErr?.code === "23505" ? 409 : 400 }
       );
     }
 
@@ -211,7 +212,46 @@ export async function POST(request: NextRequest) {
         .delete()
         .eq("college_id", ctx.collegeId)
         .eq("id", createdClass.id);
-      return NextResponse.json({ error: termErr.message }, { status: 400 });
+      return NextResponse.json({ error: friendlyDbError(termErr) }, { status: 400 });
+    }
+
+    // Create any weekly timetable slots submitted with the class
+    if (Array.isArray(d.schedules) && d.schedules.length > 0) {
+      const today = new Date().toISOString().slice(0, 10);
+      const yearEnd =
+        yearRec.label && /^\d{4}$/.test(yearRec.label)
+          ? `${yearRec.label}-12-31`
+          : `${today.slice(0, 4)}-12-31`;
+      const defaultValidTo = yearEnd >= today ? yearEnd : today;
+
+      for (const s of d.schedules) {
+        const { data: rpcRes, error: rpcErr } = await supabase.rpc("create_slot", {
+          p_college_id: ctx.collegeId,
+          p_class_id: createdClass.id,
+          p_weekday: s.weekday,
+          p_start_time: s.startTime,
+          p_end_time: s.endTime,
+          p_valid_from: s.validFrom || today,
+          p_valid_to: s.validTo || defaultValidTo,
+        });
+        if (rpcErr || (rpcRes && !rpcRes.ok)) {
+          // Roll back created class (cascades class_terms & any slots created so far)
+          await supabase
+            .from("classes")
+            .delete()
+            .eq("college_id", ctx.collegeId)
+            .eq("id", createdClass.id);
+          return NextResponse.json(
+            {
+              error:
+                rpcErr
+                  ? friendlyDbError(rpcErr)
+                  : rpcRes?.message || "Schedule clash detected.",
+            },
+            { status: rpcErr ? 400 : 409 }
+          );
+        }
+      }
     }
 
     return NextResponse.json(

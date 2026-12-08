@@ -95,9 +95,15 @@ export default function PlatformSubscriptionsPage() {
       const res = await fetch("/api/platform/subscriptions");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load subscriptions.");
+      const nextPending = data.pendingRequests || [];
       setRows(data.subscriptions || []);
-      setPendingRequests(data.pendingRequests || []);
+      setPendingRequests(nextPending);
       setMetrics(data.metrics || null);
+      window.dispatchEvent(
+        new CustomEvent("tcm:platform-counts", {
+          detail: { pendingBankCount: nextPending.length },
+        })
+      );
     } catch (err: any) {
       setToast({ text: err?.message || "Failed to load subscriptions.", variant: "danger" });
     } finally {

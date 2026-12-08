@@ -3,6 +3,7 @@ import { AuthError, requireCollegeRole } from "@/lib/auth";
 import { createAdminSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { UpdateTeacherSchema } from "@/lib/teachers";
 import { getSignedAssetUrl, logDbQuery } from "@/lib/db";
+import { friendlyDbError } from "@/lib/db/errors";
 import { getTeacherSubjectsMap, syncTeacherSubjects } from "@/lib/db/teacher-subjects";
 
 interface RouteParams {
@@ -92,7 +93,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       .maybeSingle();
 
     if (error || !updated) {
-      return NextResponse.json({ error: error?.message || "Teacher not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: error ? friendlyDbError(error) : "Teacher not found." },
+        { status: error ? 400 : 404 }
+      );
     }
 
     const [photoUrl, syncedSubjects] = await Promise.all([
@@ -146,7 +150,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
       .eq("id", id);
 
     if (delErr) {
-      return NextResponse.json({ error: delErr.message }, { status: 400 });
+      return NextResponse.json({ error: friendlyDbError(delErr) }, { status: 400 });
     }
 
     if (teacher.user_id) {

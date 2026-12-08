@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import { Card } from "@/components/ui/Card";
-import { Check, Landmark, X } from "lucide-react";
+import { Check, Landmark, Lock, Mail, Phone, X } from "lucide-react";
 import { formatLKR } from "@/lib/money";
+import { getSiteConfig } from "@/content/site";
 import type { PricingPlan } from "@/content/pricing";
 
 const BankSubscribeModal = dynamic(
@@ -49,10 +50,11 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
     );
   }
 
-  const visiblePlans =
-    cycle === "one_time"
-      ? plans.filter((p) => p.oneTimePrice !== null && p.oneTimePrice !== undefined)
-      : plans;
+  const siteConfig = getSiteConfig();
+  const contactPhone = siteConfig.contactPhone || "0751230001";
+  const contactEmail = siteConfig.contactEmail || "sharfrasaqsan@gmail.com";
+
+  const visiblePlans = plans;
 
   const recommendedPlan =
     visiblePlans.find((p) => p.studentLimit === null || studentCount <= p.studentLimit) ||
@@ -93,8 +95,14 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
         <div className="text-xs sm:text-right shrink-0">
           <div className="text-text-muted">Recommended plan</div>
           <div className="font-semibold text-primary mt-0.5 tabular-nums">
-            {recommendedPlan.name} ({formatLKR(recPrice)}
-            {cycle === "one_time" ? " once" : cycle === "yearly" ? "/yr" : "/mo"})
+            {cycle === "one_time" ? (
+              <>{recommendedPlan.name} (Contact team)</>
+            ) : (
+              <>
+                {recommendedPlan.name} ({formatLKR(recPrice)}
+                {cycle === "yearly" ? "/yr" : "/mo"})
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -127,19 +135,18 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
           >
             Yearly
           </button>
-          {hasOneTimePlans && (
             <button
               type="button"
               onClick={() => setCycle("one_time")}
-              className={`px-3.5 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                 cycle === "one_time"
                   ? "bg-primary text-on-primary"
                   : "text-text-muted hover:text-text-main"
               }`}
             >
+              <Lock className="w-3 h-3" aria-hidden="true" />
               One-time
             </button>
-          )}
         </div>
         {cycle === "yearly" && (
           <span className="text-xs font-medium text-primary bg-primary-soft px-2.5 py-1 rounded-[6px]">
@@ -147,12 +154,45 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
           </span>
         )}
         {cycle === "one_time" && (
-          <span className="text-xs font-medium text-primary bg-primary-soft px-2.5 py-1 rounded-[6px]">
-            Pay once, no renewals
+          <span className="text-xs font-medium text-warning-text bg-warning-bg border border-warning-border px-2.5 py-1 rounded-[6px] inline-flex items-center gap-1.5">
+            <Lock className="w-3 h-3" aria-hidden="true" />
+            Contact team for one-time licensing
           </span>
         )}
       </div>
 
+      {cycle === "one_time" ? (
+        <Card className="p-6 sm:p-8 border-border bg-surface">
+          <div className="max-w-2xl space-y-4">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[4px] bg-warning-bg text-warning-text border border-warning-border text-xs font-semibold">
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>One-time Payment Locked</span>
+            </div>
+            <h3 className="font-serif text-xl sm:text-2xl font-semibold text-text-main">
+              Contact our team for one-time licensing
+            </h3>
+            <p className="text-sm text-text-muted leading-relaxed">
+              Self-serve one-time checkout is currently locked. Please contact our team directly to discuss one-time licensing and custom setup for your college.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <a
+                href={`tel:${contactPhone}`}
+                className="min-h-[44px] px-4 py-2 inline-flex items-center gap-2 rounded-[6px] bg-primary text-on-primary text-xs font-medium hover:bg-primary-hover transition-colors"
+              >
+                <Phone className="w-4 h-4" aria-hidden="true" />
+                <span className="tabular-nums">{contactPhone}</span>
+              </a>
+              <a
+                href={`mailto:${contactEmail}`}
+                className="min-h-[44px] px-4 py-2 inline-flex items-center gap-2 rounded-[6px] border border-border bg-background text-xs font-medium text-text-main hover:border-primary hover:text-primary transition-colors"
+              >
+                <Mail className="w-4 h-4 text-primary" aria-hidden="true" />
+                <span>{contactEmail}</span>
+              </a>
+            </div>
+          </div>
+        </Card>
+      ) : (
       <div
         className={`grid grid-cols-1 gap-4 ${
           visiblePlans.length === 1
@@ -163,12 +203,7 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
         }`}
       >
         {visiblePlans.map((plan) => {
-          const price =
-            cycle === "one_time"
-              ? plan.oneTimePrice ?? plan.monthlyPrice
-              : cycle === "yearly"
-              ? plan.yearlyPrice
-              : plan.monthlyPrice;
+          const price = cycle === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
           const yearlySaving = plan.monthlyPrice * 12 - plan.yearlyPrice;
           const isRecommended = recommendedPlan.id === plan.id;
 
@@ -205,24 +240,12 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
                     {formatLKR(price)}
                     <span className="text-xs font-normal text-text-muted">
                       {" "}
-                      {cycle === "one_time"
-                        ? "one-time"
-                        : `/ ${cycle === "yearly" ? "year" : "month"}`}
+                      {`/ ${cycle === "yearly" ? "year" : "month"}`}
                     </span>
                   </div>
                   {cycle === "yearly" && yearlySaving > 0 && (
                     <div className="text-xs text-primary mt-1 tabular-nums">
                       Save {formatLKR(yearlySaving)} per year
-                    </div>
-                  )}
-                  {cycle === "one_time" && (
-                    <div className="text-xs text-primary mt-1 space-y-0.5">
-                      <div className="font-medium">Pay once, no renewals</div>
-                      <div className="text-text-muted">
-                        {plan.oneTimeTermMonths !== null
-                          ? `Includes hosting and support for ${plan.oneTimeTermMonths} months`
-                          : "Includes hosting and support for as long as the service operates"}
-                      </div>
                     </div>
                   )}
                 </div>
@@ -275,6 +298,7 @@ export function PricingSection({ plans, demoUrl }: PricingSectionProps) {
           );
         })}
       </div>
+      )}
 
       {subscribePlanId !== null && (
         <BankSubscribeModal

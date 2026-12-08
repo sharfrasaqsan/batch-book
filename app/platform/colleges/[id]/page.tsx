@@ -24,7 +24,11 @@ import {
   Trash2,
   UserX,
   UserCheck,
+  Eye,
+  EyeOff,
+  ExternalLink,
 } from "lucide-react";
+import { buildCollegePublicUrl } from "@/lib/tenant-domain";
 
 interface CollegeDetail {
   id: string;
@@ -80,6 +84,8 @@ export default function PlatformCollegeDetailPage() {
 
   const [newOwnerName, setNewOwnerName] = useState("");
   const [newOwnerEmail, setNewOwnerEmail] = useState("");
+  const [newOwnerPassword, setNewOwnerPassword] = useState("");
+  const [showNewOwnerPassword, setShowNewOwnerPassword] = useState(false);
   const [addingOwner, setAddingOwner] = useState(false);
 
   const [toast, setToast] = useState<{ text: string; variant: "success" | "danger" } | null>(null);
@@ -171,6 +177,7 @@ export default function PlatformCollegeDetailPage() {
           action: "add",
           fullName: newOwnerName,
           email: newOwnerEmail,
+          ...(newOwnerPassword.trim() ? { password: newOwnerPassword.trim() } : {}),
         }),
       });
       const data = await res.json();
@@ -178,6 +185,8 @@ export default function PlatformCollegeDetailPage() {
       setToast({ text: data.message || "Owner added.", variant: "success" });
       setNewOwnerName("");
       setNewOwnerEmail("");
+      setNewOwnerPassword("");
+      setShowNewOwnerPassword(false);
       await loadDetail();
     } catch (err: any) {
       setToast({ text: err?.message || "Failed to add owner.", variant: "danger" });
@@ -312,7 +321,20 @@ export default function PlatformCollegeDetailPage() {
           />
 
           <Card className="p-5">
-            <h2 className="font-serif font-bold text-lg mb-4">College Profile</h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <h2 className="font-serif font-bold text-lg">College Profile</h2>
+              {college?.slug && (
+                <a
+                  href={buildCollegePublicUrl(college.slug)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                >
+                  <span>{buildCollegePublicUrl(college.slug)}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </div>
             <form onSubmit={handleSaveProfile} className="grid sm:grid-cols-2 gap-4">
               <Field id="edit-name" label="College Name" required>
                 <Input id="edit-name" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -427,7 +449,7 @@ export default function PlatformCollegeDetailPage() {
               )}
             </div>
 
-            <form onSubmit={handleAddOwner} className="grid sm:grid-cols-3 gap-3 items-end pt-3 border-t border-border">
+            <form onSubmit={handleAddOwner} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end pt-3 border-t border-border">
               <Field id="new-owner-name" label="Owner Full Name" required>
                 <Input
                   id="new-owner-name"
@@ -446,6 +468,31 @@ export default function PlatformCollegeDetailPage() {
                   placeholder="owner@college.lk"
                   required
                 />
+              </Field>
+              <Field id="new-owner-password" label="Password (optional)">
+                <div className="relative">
+                  <Input
+                    id="new-owner-password"
+                    type={showNewOwnerPassword ? "text" : "password"}
+                    value={newOwnerPassword}
+                    onChange={(e) => setNewOwnerPassword(e.target.value)}
+                    placeholder="Min 8 chars (skips email)"
+                    minLength={8}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewOwnerPassword((v) => !v)}
+                    aria-label={showNewOwnerPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text-main"
+                  >
+                    {showNewOwnerPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </Field>
               <Button type="submit" disabled={addingOwner}>
                 <UserPlus className="w-4 h-4 mr-1.5" />

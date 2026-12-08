@@ -96,6 +96,9 @@ function createInMemoryAdmin(store: Store): any {
       };
 
       async function exec() {
+        if (store.failRpc && op === "insert" && table === "memberships") {
+          return { data: null, error: { message: "Simulated membership failure" } };
+        }
         const arr = ((store as any)[table] || []) as any[];
         if (op === "insert") {
           const row = { id: `${table}-${arr.length + 1}`, created_at: new Date().toISOString(), ...payload };
@@ -162,7 +165,7 @@ describe("Step G Platform Super Admin & Multi-College Provisioning", () => {
     );
 
     assert.equal(store.colleges.length, 2);
-    assert.equal(store.grades.length, 26);
+    assert.equal(store.grades.length, 0);
     assert.equal(store.academic_years.length, 0);
     assert.equal(store.audit_log.length, 2);
 

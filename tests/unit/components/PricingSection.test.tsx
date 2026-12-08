@@ -23,15 +23,16 @@ describe("PricingSection (Step W)", () => {
     expect(screen.getByText(/LKR 10,800/)).toBeInTheDocument();
     expect(screen.getByText(/Save LKR 1,200 per year/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "One-time" }));
-    expect(screen.getAllByText(/LKR 60,000/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Pay once, no renewals/).length).toBeGreaterThan(0);
-    expect(screen.queryByText("Growth")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /one-time/i }));
+    expect(screen.getByText(/contact our team for one-time licensing/i)).toBeInTheDocument();
+    expect(screen.getByText("0751230001")).toBeInTheDocument();
+    expect(screen.getByText("sharfrasaqsan@gmail.com")).toBeInTheDocument();
+    expect(screen.queryByText(/LKR 60,000/)).not.toBeInTheDocument();
   });
 
-  it("hides One-time toggle when no plan has a oneTimePrice", () => {
+  it("keeps One-time tab visible as locked even when no plan has a oneTimePrice", () => {
     const noOneTime = MARKETING_PLANS.map((p) => ({ ...p, oneTimePrice: null }));
     render(<PricingSection plans={noOneTime} demoUrl="https://wa.me/94771234567" />);
-    expect(screen.queryByRole("button", { name: "One-time" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /one-time/i })).toBeInTheDocument();
   });
 });

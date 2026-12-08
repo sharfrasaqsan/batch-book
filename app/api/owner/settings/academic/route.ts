@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AuthError, requireCollegeRole } from "@/lib/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { logDbQuery } from "@/lib/db";
+import { friendlyDbError } from "@/lib/db/errors";
 
 export async function GET() {
   try {
@@ -140,7 +141,7 @@ export async function POST(request: NextRequest) {
           name: payload.name.trim(),
           hidden: false,
         });
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: friendlyDbError(error) }, { status: 400 });
         break;
       }
       case "renameGrade": {
@@ -149,7 +150,7 @@ export async function POST(request: NextRequest) {
           .update({ name: payload.name.trim() })
           .eq("college_id", ctx.collegeId)
           .eq("id", payload.id);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: friendlyDbError(error) }, { status: 400 });
         break;
       }
       case "toggleGradeHidden": {
@@ -158,7 +159,7 @@ export async function POST(request: NextRequest) {
           .update({ hidden: payload.hidden })
           .eq("college_id", ctx.collegeId)
           .eq("id", payload.id);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: friendlyDbError(error) }, { status: 400 });
         break;
       }
       case "deleteGrade": {
@@ -167,7 +168,7 @@ export async function POST(request: NextRequest) {
           .delete()
           .eq("college_id", ctx.collegeId)
           .eq("id", payload.id);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: friendlyDbError(error) }, { status: error.code === "23503" ? 409 : 400 });
         break;
       }
       case "addSubject": {
@@ -176,7 +177,7 @@ export async function POST(request: NextRequest) {
           name: payload.name.trim(),
           hidden: false,
         });
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: friendlyDbError(error) }, { status: 400 });
         break;
       }
       case "renameSubject": {
@@ -185,7 +186,7 @@ export async function POST(request: NextRequest) {
           .update({ name: payload.name.trim() })
           .eq("college_id", ctx.collegeId)
           .eq("id", payload.id);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: friendlyDbError(error) }, { status: 400 });
         break;
       }
       case "toggleSubjectHidden": {
@@ -194,7 +195,7 @@ export async function POST(request: NextRequest) {
           .update({ hidden: payload.hidden })
           .eq("college_id", ctx.collegeId)
           .eq("id", payload.id);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: friendlyDbError(error) }, { status: 400 });
         break;
       }
       case "deleteSubject": {
@@ -203,7 +204,7 @@ export async function POST(request: NextRequest) {
           .delete()
           .eq("college_id", ctx.collegeId)
           .eq("id", payload.id);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        if (error) return NextResponse.json({ error: friendlyDbError(error) }, { status: error.code === "23503" ? 409 : 400 });
         break;
       }
     }

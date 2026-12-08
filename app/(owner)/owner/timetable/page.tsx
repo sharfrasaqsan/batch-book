@@ -133,7 +133,7 @@ export default function OwnerTimetablePage() {
     try {
       setLoading(true);
       setLoadError(null);
-      const res = await fetch("/api/owner/timetable/slots");
+      const res = await fetch("/api/owner/timetable/slots", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load timetable slots.");
       setSlots(data.slots || []);
@@ -161,6 +161,11 @@ export default function OwnerTimetablePage() {
     if (typeof window !== "undefined" && window.innerWidth < 768) {
       setViewMode("day");
     }
+    const onYearChanged = () => {
+      loadTimetableData();
+    };
+    window.addEventListener("tcm:year-changed", onYearChanged);
+    return () => window.removeEventListener("tcm:year-changed", onYearChanged);
   }, [loadTimetableData]);
 
   // Unique teachers and grades for filter dropdowns
@@ -329,7 +334,7 @@ export default function OwnerTimetablePage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             yearId: activeYear,
-            slotId: editingSlot?.id,
+            excludeSlotId: editingSlot?.id,
             classId: formClassId,
             className: selectedClass.name,
             grade: selectedClass.grade,
@@ -338,7 +343,9 @@ export default function OwnerTimetablePage() {
             weekday: formWeekday,
             startTime: formStartTime,
             endTime: formEndTime,
-            specificDate: formSlotType === "extra" ? formSpecificDate : undefined,
+            validFrom: formSlotType === "extra" ? formSpecificDate : formValidFrom || undefined,
+            validTo: formSlotType === "extra" ? formSpecificDate : formValidTo || undefined,
+            sessionDate: formSlotType === "extra" ? formSpecificDate : undefined,
             isTemporary: formSlotType === "extra",
           }),
         });
@@ -454,7 +461,7 @@ export default function OwnerTimetablePage() {
           ? "Timetable slot and future scheduled sessions updated."
           : formSlotType === "extra"
             ? "Temporary / Extra class scheduled successfully (Countable towards monthly sessions)."
-            : `Timetable slot created (${data.sessionsCount || 0} sessions scheduled).`,
+            : `Timetable slot created (${data.sessionsCreated ?? data.sessionsCount ?? 0} sessions scheduled).`,
         variant: "success",
       });
 
