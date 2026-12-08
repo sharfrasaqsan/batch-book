@@ -80,4 +80,32 @@ describe("Class Color Domain & Palette Helpers", () => {
     const c3 = getClassColor(null as any);
     assert.ok(c3);
   });
+
+  it("ensures all 24 palette colours are distinct, avoid semantic collision, and meet 4.5:1 contrast", () => {
+    const lum = (hex: string) => {
+      const c = hex.replace("#", "");
+      const rgb = [0, 2, 4].map((i) => {
+        const v = parseInt(c.slice(i, i + 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    };
+    const ratio = (a: string, b: string) => {
+      const l1 = lum(a);
+      const l2 = lum(b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+
+    const uniqueHexes = new Set(CLASS_COLOR_PALETTE.map((c) => c.hex.toUpperCase()));
+    assert.equal(uniqueHexes.size, 24, "All 24 class colours must have unique hexes");
+
+    const semanticHexes = new Set(["#25683F", "#E4F3EA", "#9A5B00", "#FBF1DE", "#B3261E", "#FBE9E7"]);
+    for (const c of CLASS_COLOR_PALETTE) {
+      assert.ok(!semanticHexes.has(c.hex.toUpperCase()), `${c.id} hex collides with semantic colour`);
+      assert.ok(!semanticHexes.has(c.bg.toUpperCase()), `${c.id} bg collides with semantic bg`);
+      assert.ok(ratio("#FFFFFF", c.hex) >= 4.5, `${c.id} white-on-hex contrast < 4.5`);
+      assert.ok(ratio(c.text, c.bg) >= 4.5, `${c.id} text-on-bg contrast < 4.5`);
+      assert.ok(ratio(c.badgeText, c.badgeBg) >= 4.5, `${c.id} badgeText-on-badgeBg contrast < 4.5`);
+    }
+  });
 });

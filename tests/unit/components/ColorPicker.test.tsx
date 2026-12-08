@@ -14,7 +14,7 @@ describe("ColorPicker Component", () => {
 
   it("marks the selected color with check indicator", () => {
     render(<ColorPicker value="purple" onChange={() => {}} />);
-    const violetBtn = screen.getByRole("button", { name: /select violet purple color/i });
+    const violetBtn = screen.getByRole("button", { name: /select byzantine violet color/i });
     expect(violetBtn.className).toContain("ring-2");
     expect(violetBtn.querySelector("svg")).toBeInTheDocument();
   });
@@ -22,7 +22,7 @@ describe("ColorPicker Component", () => {
   it("calls onChange with the selected color id", () => {
     const handleChange = vi.fn();
     render(<ColorPicker value="emerald" onChange={handleChange} />);
-    const amberBtn = screen.getByRole("button", { name: /select amber gold color/i });
+    const amberBtn = screen.getByRole("button", { name: /select spiced turmeric color/i });
     fireEvent.click(amberBtn);
     expect(handleChange).toHaveBeenCalledWith("amber");
   });
@@ -42,11 +42,11 @@ describe("ColorPicker Component", () => {
     );
 
     // Blue and Indigo should NOT be rendered
-    expect(screen.queryByRole("button", { name: /select royal blue color/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /select deep indigo color/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /select cobalt ink color/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /select indigo dye color/i })).not.toBeInTheDocument();
 
-    // Emerald is selected so it remains visible
-    const emeraldBtn = screen.getByRole("button", { name: /select emerald green color$/i });
+    // Emerald (Seafoam Jade) is selected so it remains visible
+    const emeraldBtn = screen.getByRole("button", { name: /select seafoam jade color$/i });
     expect(emeraldBtn).toBeInTheDocument();
 
     // Total buttons should be palette length minus 2 used colors
