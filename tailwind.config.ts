@@ -26,17 +26,17 @@ const config: Config = {
           text: "var(--accent-text)",
         },
         success: {
-          text: "var(--success-text)",
+          DEFAULT: "var(--success)",
           bg: "var(--success-bg)",
           border: "var(--success-border)",
         },
         warning: {
-          text: "var(--warning-text)",
+          DEFAULT: "var(--warning)",
           bg: "var(--warning-bg)",
           border: "var(--warning-border)",
         },
         danger: {
-          text: "var(--danger-text)",
+          DEFAULT: "var(--danger)",
           bg: "var(--danger-bg)",
           border: "var(--danger-border)",
         },

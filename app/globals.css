@@ -1,28 +1,29 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
+@theme inline {
   --color-background: var(--bg-app);
   --color-surface: var(--surface);
   --color-border: var(--border);
   --color-text-main: var(--text-main);
   --color-text-muted: var(--text-muted);
   --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-hover: var(--primary-soft-hover);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
-  --color-success-text: var(--success-text);
+  --color-success: var(--success);
   --color-success-bg: var(--success-bg);
   --color-success-border: var(--success-border);
-  --color-warning-text: var(--warning-text);
+  --color-warning: var(--warning);
   --color-warning-bg: var(--warning-bg);
   --color-warning-border: var(--warning-border);
-  --color-danger-text: var(--danger-text);
+  --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-danger-border: var(--danger-border);
+  --color-focus-ring: var(--focus-ring);
 
   --font-sans: var(--font-ibm-plex-sans), "Noto Sans Sinhala", "Iskoola Pota", "Noto Sans Tamil", "Latha", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: var(--font-newsreader), "Noto Serif Sinhala", "Noto Serif Tamil", Georgia, serif;
@@ -35,21 +36,22 @@
   --text-main: #1B1D2A;
   --text-muted: #5E6070;
   --primary: #28307A;
-  --primary-hover: #1F2661;
   --on-primary: #FFFFFF;
+  --primary-hover: #1F2662;
   --primary-soft: #E8EAF6;
   --primary-soft-hover: #DCE0F2;
   --accent: #B87A0A;
   --accent-text: #8A5A00;
-  --success-text: #25683F;
+  --success: #25683F;
   --success-bg: #E4F3EA;
-  --success-border: #B8DFC7;
-  --warning-text: #9A5B00;
+  --success-border: #B8DEC7;
+  --warning: #9A5B00;
   --warning-bg: #FBF1DE;
   --warning-border: #F3DCB1;
-  --danger-text: #B3261E;
+  --danger: #B3261E;
   --danger-bg: #FBE9E7;
   --danger-border: #F5C7C3;
+  --focus-ring: rgba(40, 48, 122, 0.4);
 }
 
 * {
@@ -94,26 +96,27 @@ html.dark {
   --text-main: #ECEDF5;
   --text-muted: #A3A6BC;
   --primary: #9AA5F5;
-  --primary-hover: #B0B9F8;
   --on-primary: #10132B;
+  --primary-hover: #B0B9F8;
   --primary-soft: #232850;
-  --primary-soft-hover: #2C3263;
+  --primary-soft-hover: #2C3366;
   --accent: #E3A93A;
   --accent-text: #E3A93A;
-  --success-text: #6BCB8F;
-  --success-bg: #142E20;
-  --success-border: #214D33;
-  --warning-text: #E3B25B;
+  --success: #6BCB8F;
+  --success-bg: #152E22;
+  --success-border: #24503B;
+  --warning: #E3B25B;
   --warning-bg: #2E2211;
   --warning-border: #5C431C;
-  --danger-text: #F2827A;
-  --danger-bg: #321818;
-  --danger-border: #5E2825;
+  --danger: #F2827A;
+  --danger-bg: #34191A;
+  --danger-border: #662C2D;
+  --focus-ring: rgba(154, 165, 245, 0.4);
 }
 
 html.dark body {
-  background-color: var(--bg-app);
-  color: var(--text-main);
+  background-color: var(--bg-app) !important;
+  color: var(--text-main) !important;
 }
 
 /* Background mappings */
