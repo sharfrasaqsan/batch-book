@@ -9,26 +9,36 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#FAF9F6",
-        surface: "#FFFFFF",
-        border: "#E4E1DA",
-        "text-main": "#1C1F23",
-        "text-muted": "#5F6670",
+        background: "var(--bg-app)",
+        surface: "var(--surface)",
+        border: "var(--border)",
+        "text-main": "var(--text-main)",
+        "text-muted": "var(--text-muted)",
+        primary: {
+          DEFAULT: "var(--primary)",
+          hover: "var(--primary-hover)",
+          soft: "var(--primary-soft)",
+          "soft-hover": "var(--primary-soft-hover)",
+        },
+        "on-primary": "var(--on-primary)",
         accent: {
-          DEFAULT: "#1F5C4D",
-          hover: "#17473B",
-          soft: "#E6F0EC",
-          "soft-hover": "#D8E8E1",
+          DEFAULT: "var(--accent)",
+          text: "var(--accent-text)",
+        },
+        success: {
+          text: "var(--success-text)",
+          bg: "var(--success-bg)",
+          border: "var(--success-border)",
         },
         warning: {
-          text: "#9A5B00",
-          bg: "#FBF1DE",
-          border: "#F3DCB1",
+          text: "var(--warning-text)",
+          bg: "var(--warning-bg)",
+          border: "var(--warning-border)",
         },
         danger: {
-          text: "#A32A2A",
-          bg: "#FBE9E7",
-          border: "#F5C7C3",
+          text: "var(--danger-text)",
+          bg: "var(--danger-bg)",
+          border: "var(--danger-border)",
         },
       },
       borderRadius: {
