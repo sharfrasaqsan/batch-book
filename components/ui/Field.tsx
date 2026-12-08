@@ -47,21 +47,21 @@ export function Field({
     <div className={`flex flex-col gap-1.5 h-full ${className}`}>
       <label
         htmlFor={id}
-        className="text-xs font-semibold uppercase tracking-wider text-[#1C1F23]"
+        className="text-xs font-semibold uppercase tracking-wider text-text-main"
       >
         {label}
-        {required && <span className="text-[#A32A2A] ml-1">*</span>}
+        {required && <span className="text-danger-text ml-1">*</span>}
       </label>
       <div className="flex-1 flex flex-col justify-end">
         {childWithProps}
       </div>
       {hint && !error && (
-        <p id={hintId} className="text-xs text-[#5F6670] mt-0.5">
+        <p id={hintId} className="text-xs text-text-muted mt-0.5">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-xs text-[#A32A2A] font-medium mt-0.5">
+        <p id={errorId} role="alert" className="text-xs text-danger-text font-medium mt-0.5">
           {error}
         </p>
       )}

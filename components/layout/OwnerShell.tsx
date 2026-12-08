@@ -514,13 +514,13 @@ export function OwnerShell({
   }[maxWidth] || "max-w-6xl";
 
   return (
-    <div className="min-h-screen flex bg-[#FAF9F6] text-[#1C1F23]">
+    <div className="min-h-screen flex bg-background text-text-main">
       {/* 1. TABLET ICON RAIL (768px - 1023px) */}
       <aside
         aria-label="Tablet navigation rail"
-        className="hidden md:flex lg:hidden w-16 bg-[#FFFFFF] border-r border-[#E4E1DA] flex-col items-center py-4 shrink-0 z-30 sticky top-0 h-screen"
+        className="hidden md:flex lg:hidden w-16 bg-surface border-r border-border flex-col items-center py-4 shrink-0 z-30 sticky top-0 h-screen"
       >
-        <Link href="/owner" className="mb-6 p-2 rounded-[6px] hover:bg-[#FAF9F6]">
+        <Link href="/owner" className="mb-6 p-2 rounded-[6px] hover:bg-background">
           {collegeLogo ? (
             <img src={collegeLogo} alt={collegeName} className="w-8 h-8 object-contain rounded" />
           ) : (
@@ -542,14 +542,14 @@ export function OwnerShell({
                 title={item.label}
                 className={`relative w-11 h-11 flex items-center justify-center rounded-[6px] transition-colors ${
                   isActive
-                    ? "bg-[#E6F0EC] text-[#1F5C4D]"
-                    : "text-[#5F6670] hover:text-[#1C1F23] hover:bg-[#FAF9F6]"
+                    ? "bg-primary-soft text-primary"
+                    : "text-text-muted hover:text-text-main hover:bg-background"
                 }`}
                 aria-current={isActive ? "page" : undefined}
               >
                 <Icon className="w-5 h-5" strokeWidth={isActive ? 2 : 1.75} />
                 {item.badge && item.badge > 0 ? (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#A32A2A]" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-danger-text" />
                 ) : null}
               </Link>
             );
@@ -561,11 +561,11 @@ export function OwnerShell({
           onClick={handleSignOut}
           disabled={signingOut}
           title={signingOut ? "Signing out..." : "Sign Out"}
-          className="mt-auto w-11 h-11 flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] rounded-[6px] transition-colors disabled:opacity-50"
+          className="mt-auto w-11 h-11 flex items-center justify-center text-text-muted hover:text-danger-text rounded-[6px] transition-colors disabled:opacity-50"
           aria-label="Sign Out"
         >
           {signingOut ? (
-            <Loader2 className="w-5 h-5 animate-spin text-[#A32A2A]" strokeWidth={1.75} />
+            <Loader2 className="w-5 h-5 animate-spin text-danger-text" strokeWidth={1.75} />
           ) : (
             <LogOut className="w-5 h-5" strokeWidth={1.75} />
           )}
@@ -575,10 +575,10 @@ export function OwnerShell({
       {/* 2. DESKTOP SIDEBAR (1024px+) */}
       <aside
         aria-label="Desktop sidebar"
-        className="hidden lg:flex w-60 bg-[#FFFFFF] border-r border-[#E4E1DA] flex-col shrink-0 z-30 sticky top-0 h-screen select-none"
+        className="hidden lg:flex w-60 bg-surface border-r border-border flex-col shrink-0 z-30 sticky top-0 h-screen select-none"
       >
         {/* Brand Header */}
-        <div className="p-4 border-b border-[#E4E1DA] flex items-center gap-2.5">
+        <div className="p-4 border-b border-border flex items-center gap-2.5">
           {!shellLoaded ? (
             <>
               <Skeleton className="w-8 h-8 shrink-0" />
@@ -595,10 +595,10 @@ export function OwnerShell({
                 <Logo variant="mark" size={24} label={collegeName || "Tutorial College"} />
               )}
               <div className="min-w-0 flex-1">
-                <h1 className="font-serif font-semibold text-sm text-[#1C1F23] truncate leading-tight">
+                <h1 className="font-serif font-semibold text-sm text-text-main truncate leading-tight">
                   {collegeName || "Tutorial College"}
                 </h1>
-                <span className="text-[10px] text-[#5F6670] uppercase tracking-wider font-medium">
+                <span className="text-[10px] text-text-muted uppercase tracking-wider font-medium">
                   Administrator Portal
                 </span>
               </div>
@@ -610,7 +610,7 @@ export function OwnerShell({
         <div className="flex-1 overflow-y-auto p-3 space-y-5">
           {sidebarNavGroups.map((group) => (
             <div key={group.group}>
-              <div className="px-2.5 mb-1.5 text-[10px] font-semibold text-[#5F6670] uppercase tracking-wider">
+              <div className="px-2.5 mb-1.5 text-[10px] font-semibold text-text-muted uppercase tracking-wider">
                 {group.group}
               </div>
               <nav className="space-y-0.5">
@@ -626,8 +626,8 @@ export function OwnerShell({
                       href={item.href}
                       className={`flex items-center justify-between px-2.5 py-2 rounded-[6px] text-xs transition-colors ${
                         isActive
-                          ? "bg-[#E6F0EC] text-[#1F5C4D] font-medium"
-                          : "text-[#5F6670] hover:text-[#1C1F23] hover:bg-[#FAF9F6]"
+                          ? "bg-primary-soft text-primary font-medium"
+                          : "text-text-muted hover:text-text-main hover:bg-background"
                       }`}
                       aria-current={isActive ? "page" : undefined}
                     >
@@ -636,7 +636,7 @@ export function OwnerShell({
                         <span>{item.label}</span>
                       </div>
                       {item.badge && item.badge > 0 ? (
-                        <span className="min-w-[18px] h-4 px-1 rounded-full bg-[#A32A2A] text-[#FFFFFF] text-[10px] font-bold flex items-center justify-center">
+                        <span className="min-w-[18px] h-4 px-1 rounded-full bg-danger-text text-on-primary text-[10px] font-bold flex items-center justify-center">
                           {item.badge > 9 ? "9+" : item.badge}
                         </span>
                       ) : null}
@@ -649,14 +649,14 @@ export function OwnerShell({
         </div>
 
         {/* Sidebar Footer with Sign Out */}
-        <div className="p-3 border-t border-[#E4E1DA] space-y-1">
+        <div className="p-3 border-t border-border space-y-1">
           {isTeacher && (
             <Link
               href="/teacher"
-              className="flex items-center justify-between px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC]/70 hover:bg-[#E6F0EC] transition-colors"
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-primary bg-primary-soft/70 hover:bg-primary-soft transition-colors"
             >
               <div className="flex items-center gap-2">
-                <GraduationCap className="w-3.5 h-3.5 text-[#1F5C4D]" />
+                <GraduationCap className="w-3.5 h-3.5 text-primary" />
                 <span>Switch to Teacher View</span>
               </div>
             </Link>
@@ -666,12 +666,12 @@ export function OwnerShell({
             type="button"
             onClick={handleSignOut}
             disabled={signingOut}
-            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-[6px] text-xs text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7]/50 transition-colors disabled:opacity-50"
+            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-[6px] text-xs text-text-muted hover:text-danger-text hover:bg-danger-bg/50 transition-colors disabled:opacity-50"
           >
             {signingOut ? (
-              <Loader2 className="w-4 h-4 text-[#A32A2A] animate-spin" strokeWidth={1.75} />
+              <Loader2 className="w-4 h-4 text-danger-text animate-spin" strokeWidth={1.75} />
             ) : (
-              <LogOut className="w-4 h-4 text-[#A32A2A]" strokeWidth={1.75} />
+              <LogOut className="w-4 h-4 text-danger-text" strokeWidth={1.75} />
             )}
             <span className="font-medium">{signingOut ? "Signing out..." : "Sign Out"}</span>
           </button>
@@ -681,10 +681,10 @@ export function OwnerShell({
       {/* 3. MAIN APP AREA (Top Bar + Content) */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Responsive Top Bar */}
-        <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-[#E4E1DA] px-4 md:px-6 lg:px-8 py-2.5 flex items-center justify-between min-h-[56px]">
+        <header className="sticky top-0 z-40 bg-surface border-b border-border px-4 md:px-6 lg:px-8 py-2.5 flex items-center justify-between min-h-[56px]">
           {/* Left: Page Title / Mobile Brand */}
           <div className="flex items-center gap-3 min-w-0">
-            <span className="font-serif font-semibold text-base md:text-xl text-[#1C1F23] truncate">
+            <span className="font-serif font-semibold text-base md:text-xl text-text-main truncate">
               {pageTitle}
             </span>
           </div>
@@ -698,17 +698,17 @@ export function OwnerShell({
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
-              className="min-h-[44px] px-3 py-1.5 flex items-center gap-1.5 text-xs font-medium text-[#1C1F23] bg-[#FAF9F6] hover:bg-[#E6F0EC] border border-[#E4E1DA] rounded-[6px] transition-colors cursor-pointer"
+              className="min-h-[44px] px-3 py-1.5 flex items-center gap-1.5 text-xs font-medium text-text-main bg-background hover:bg-primary-soft border border-border rounded-[6px] transition-colors cursor-pointer"
               aria-label={selectedYear ? `Academic year ${selectedYear}. Click to change.` : "Select academic year"}
               title="Change Academic Year"
             >
-              <span className="text-[11px] text-[#5F6670] hidden sm:inline">Year:</span>
+              <span className="text-[11px] text-text-muted hidden sm:inline">Year:</span>
               {selectedYear ? (
-                <span className="font-semibold tabular-nums text-[#1F5C4D]">{selectedYear}</span>
+                <span className="font-semibold tabular-nums text-primary">{selectedYear}</span>
               ) : (
                 <Skeleton className="h-3.5 w-9" />
               )}
-              <ChevronDown className="w-3.5 h-3.5 text-[#5F6670]" strokeWidth={1.75} />
+              <ChevronDown className="w-3.5 h-3.5 text-text-muted" strokeWidth={1.75} />
             </button>
 
             {/* Notifications Modal */}
@@ -723,7 +723,7 @@ export function OwnerShell({
             {isTeacher && (
               <Link
                 href="/teacher"
-                className="min-h-[36px] px-2.5 py-1 flex items-center gap-1.5 rounded-[6px] border border-[#1F5C4D]/30 bg-[#E6F0EC]/70 hover:bg-[#E6F0EC] text-[#1F5C4D] text-xs font-medium transition-colors"
+                className="min-h-[36px] px-2.5 py-1 flex items-center gap-1.5 rounded-[6px] border border-primary/30 bg-primary-soft/70 hover:bg-primary-soft text-primary text-xs font-medium transition-colors"
                 title="Switch to Teacher Portal"
               >
                 <GraduationCap className="w-3.5 h-3.5 shrink-0" />
@@ -735,7 +735,7 @@ export function OwnerShell({
             <Link
               href="/owner/more/profile"
               title="Owner Profile & Settings"
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F0EC] hover:bg-[#D5E6DF] text-[#1F5C4D] text-xs font-medium transition-colors"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-soft hover:bg-primary-soft-hover text-primary text-xs font-medium transition-colors"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Owner</span>
@@ -746,7 +746,7 @@ export function OwnerShell({
         {/* Content Body: Responsive width container */}
         <main className={`flex-1 w-full mx-auto p-4 md:p-6 lg:p-8 pb-24 md:pb-10 ${maxWClass}`}>
           {subBanner && subBanner.accessState === "grace" && (
-            <div className="mb-4 p-3 rounded-[6px] border border-[#F3DCB1] bg-[#FBF1DE] text-[#9A5B00] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="mb-4 p-3 rounded-[6px] border border-warning-border bg-warning-bg text-warning-text text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span>
                 <strong>Grace Period:</strong> Your subscription expired and access will lock after{" "}
                 <span className="font-semibold tabular-nums">{subBanner.effectiveEndDate}</span>
@@ -762,7 +762,7 @@ export function OwnerShell({
             subBanner.daysLeft !== null &&
             subBanner.daysLeft <= 7 &&
             subBanner.paidThrough && (
-              <div className="mb-4 p-3 rounded-[6px] border border-[#F3DCB1] bg-[#FBF1DE] text-[#9A5B00] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="mb-4 p-3 rounded-[6px] border border-warning-border bg-warning-bg text-warning-text text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span>
                   <strong>Renewal Due Soon:</strong> Your subscription expires on{" "}
                   <span className="font-semibold tabular-nums">{subBanner.paidThrough}</span>
@@ -774,19 +774,19 @@ export function OwnerShell({
               </div>
             )}
           {subBanner && subBanner.accessState === "trial" && subBanner.trialEndsOn && (
-            <div className="mb-4 px-3 py-2 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#5F6670] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="mb-4 px-3 py-2 rounded-[6px] border border-border bg-surface text-text-muted text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span>
                 Free Trial ends on{" "}
-                <strong className="text-[#1C1F23] tabular-nums">{subBanner.trialEndsOn}</strong>
+                <strong className="text-text-main tabular-nums">{subBanner.trialEndsOn}</strong>
                 {subBanner.daysLeft !== null ? ` (${subBanner.daysLeft}d left)` : ""}.
               </span>
-              <Link href="/owner/more/subscription" className="font-medium text-[#1F5C4D] hover:underline shrink-0">
+              <Link href="/owner/more/subscription" className="font-medium text-primary hover:underline shrink-0">
                 View Plan & Payment Details →
               </Link>
             </div>
           )}
           {subBanner && (subBanner.accessState === "locked" || subBanner.accessState === "suspended") && (
-            <div className="mb-4 p-3 rounded-[6px] border border-[#F5C7C3] bg-[#FBE9E7] text-[#A32A2A] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="mb-4 p-3 rounded-[6px] border border-danger-border bg-danger-bg text-danger-text text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span>
                 <strong>
                   {subBanner.accessState === "suspended" ? "College Suspended:" : "Subscription Locked:"}
@@ -805,7 +805,7 @@ export function OwnerShell({
       {/* 4. MOBILE BOTTOM BAR NAVIGATION (Hidden on md & lg) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF] border-t border-[#E4E1DA]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-border"
       >
         <div className="max-w-md mx-auto flex items-center justify-around px-1 py-1">
           {mobileNavItems.map((item) => {
@@ -821,8 +821,8 @@ export function OwnerShell({
                 href={item.href}
                 className={`min-h-[44px] flex-1 flex flex-col items-center justify-center py-1 select-none transition-colors rounded-[4px] ${
                   isActive
-                    ? "text-[#1F5C4D] font-semibold"
-                    : "text-[#5F6670] hover:text-[#1C1F23]"
+                    ? "text-primary font-semibold"
+                    : "text-text-muted hover:text-text-main"
                 }`}
                 aria-current={isActive ? "page" : undefined}
               >
@@ -849,7 +849,7 @@ export function OwnerShell({
           {errorMessage && <Toast message={errorMessage} variant="danger" />}
 
           {/* List of Years */}
-          <div className="flex flex-col divide-y divide-[#E4E1DA] border border-[#E4E1DA] rounded-[6px] overflow-hidden">
+          <div className="flex flex-col divide-y divide-border border border-border rounded-[6px] overflow-hidden">
             {years.map((yearItem) => {
               const isCurrent = yearItem.id === selectedYear;
               const isOnlyYear = years.length <= 1;
@@ -859,8 +859,8 @@ export function OwnerShell({
                   key={yearItem.id}
                   className={`min-h-[48px] w-full px-3 py-2 flex items-center justify-between gap-2 text-xs transition-colors ${
                     isCurrent
-                      ? "bg-[#E6F0EC] text-[#1F5C4D]"
-                      : "bg-[#FFFFFF] text-[#1C1F23] hover:bg-[#FAF9F6]"
+                      ? "bg-primary-soft text-primary"
+                      : "bg-surface text-text-main hover:bg-background"
                   }`}
                 >
                   <button
@@ -872,20 +872,20 @@ export function OwnerShell({
                       {yearItem.name || yearItem.id}
                     </span>
                     {yearItem.name && yearItem.name !== yearItem.id && (
-                      <span className="text-[10px] text-[#5F6670] tabular-nums">
+                      <span className="text-[10px] text-text-muted tabular-nums">
                         ({yearItem.id})
                       </span>
                     )}
                     <span
                       className={`text-[10px] px-1.5 py-0.5 rounded border ${
                         yearItem.status === "archived"
-                          ? "bg-[#F0EFEB] border-[#E4E1DA] text-[#5F6670]"
-                          : "bg-[#FAF9F6] border-[#E4E1DA] text-[#1F5C4D]"
+                          ? "bg-background border-border text-text-muted"
+                          : "bg-background border-border text-primary"
                       }`}
                     >
                       {yearItem.status === "archived" ? "Archived" : "Active"}
                     </span>
-                    {isCurrent && <Check className="w-4 h-4 text-[#1F5C4D] shrink-0" />}
+                    {isCurrent && <Check className="w-4 h-4 text-primary shrink-0" />}
                   </button>
 
                   <div className="flex items-center gap-1 shrink-0">
@@ -897,7 +897,7 @@ export function OwnerShell({
                       }}
                       title={`Edit ${yearItem.id}`}
                       aria-label={`Edit academic year ${yearItem.id}`}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-[4px] text-[#5F6670] hover:text-[#1F5C4D] hover:bg-[#FAF9F6] transition-colors"
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-[4px] text-text-muted hover:text-primary hover:bg-background transition-colors"
                     >
                       <Edit2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
@@ -916,7 +916,7 @@ export function OwnerShell({
                           : `Delete ${yearItem.id}`
                       }
                       aria-label={`Delete academic year ${yearItem.id}`}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-[4px] text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7]/50 transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-[4px] text-text-muted hover:text-danger-text hover:bg-danger-bg/50 transition-colors disabled:opacity-30 disabled:pointer-events-none"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
@@ -930,16 +930,16 @@ export function OwnerShell({
           {editingYear && (
             <form
               onSubmit={handleSaveEditYear}
-              className="p-3.5 rounded-[6px] border border-[#1F5C4D]/40 bg-[#FAF9F6] flex flex-col gap-3"
+              className="p-3.5 rounded-[6px] border border-primary/40 bg-background flex flex-col gap-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#1C1F23]">
+                <span className="text-xs font-semibold text-text-main">
                   Edit Academic Year ({editingYear.id})
                 </span>
                 <button
                   type="button"
                   onClick={() => setEditingYear(null)}
-                  className="text-[11px] text-[#5F6670] hover:text-[#1C1F23]"
+                  className="text-[11px] text-text-muted hover:text-text-main"
                 >
                   Cancel
                 </button>
@@ -964,8 +964,8 @@ export function OwnerShell({
                     disabled={isUpdatingYear}
                     className={`min-h-[38px] rounded-[6px] border text-xs font-medium transition-colors ${
                       editYearStatus === "active"
-                        ? "bg-[#E6F0EC] border-[#1F5C4D] text-[#1F5C4D]"
-                        : "bg-[#FFFFFF] border-[#E4E1DA] text-[#5F6670]"
+                        ? "bg-primary-soft border-primary text-primary"
+                        : "bg-surface border-border text-text-muted"
                     }`}
                   >
                     Active
@@ -976,8 +976,8 @@ export function OwnerShell({
                     disabled={isUpdatingYear}
                     className={`min-h-[38px] rounded-[6px] border text-xs font-medium transition-colors ${
                       editYearStatus === "archived"
-                        ? "bg-[#F0EFEB] border-[#1C1F23] text-[#1C1F23]"
-                        : "bg-[#FFFFFF] border-[#E4E1DA] text-[#5F6670]"
+                        ? "bg-background border-text-main text-text-main"
+                        : "bg-surface border-border text-text-muted"
                     }`}
                   >
                     Archived
@@ -1008,7 +1008,7 @@ export function OwnerShell({
           )}
 
           {/* Create New Year Form */}
-          <form onSubmit={handleCreateYear} className="pt-2 border-t border-[#E4E1DA] flex flex-col gap-3">
+          <form onSubmit={handleCreateYear} className="pt-2 border-t border-border flex flex-col gap-3">
             <Field
               id="newYearInput"
               label="Create New Academic Year"
@@ -1061,7 +1061,7 @@ export function OwnerShell({
         description={`Type "${deleteStep2Year?.id || ""}" below to permanently delete this academic year. This cannot be undone.`}
       >
         <form onSubmit={handleConfirmDeleteYear} className="flex flex-col gap-4 py-2">
-          <div className="p-3 rounded-[6px] bg-[#FBE9E7]/60 border border-[#A32A2A]/30 flex items-start gap-2.5 text-xs text-[#A32A2A]">
+          <div className="p-3 rounded-[6px] bg-danger-bg/60 border border-danger-text/30 flex items-start gap-2.5 text-xs text-danger-text">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} />
             <div>
               <strong>Permanent Action:</strong> All classes, timetable schedules, fee collections, and salary records for{" "}

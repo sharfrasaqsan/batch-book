@@ -29,7 +29,7 @@ export function Skeleton({
 
   return (
     <div
-      className={`animate-pulse bg-[#EFECE6] ${radiusClass} ${defaultWidth} ${defaultHeight} ${className}`.trim()}
+      className={`animate-pulse bg-background ${radiusClass} ${defaultWidth} ${defaultHeight} ${className}`.trim()}
       style={{
         width: typeof width === "number" ? `${width}px` : width,
         height: typeof height === "number" ? `${height}px` : height,

@@ -28,58 +28,58 @@ interface StatusConfig {
 const statusConfigs: Record<string, StatusConfig> = {
   held: {
     label: "Held",
-    className: "bg-[#E6F0EC] text-[#1F5C4D] border-[#C2DDD4]",
+    className: "bg-success-bg text-success-text border-success-border",
   },
   scheduled: {
     label: "Scheduled",
-    className: "bg-[#F3F2EE] text-[#5F6670] border-[#E4E1DA]",
+    className: "bg-background text-text-muted border-border",
   },
   missed: {
     label: "Missed",
-    className: "bg-[#FBE9E7] text-[#A32A2A] border-[#F5C7C3]",
+    className: "bg-danger-bg text-danger-text border-danger-border",
   },
   notCompleted: {
     label: "Not Completed",
-    className: "bg-[#FBF1DE] text-[#9A5B00] border-[#F3DCB1]",
+    className: "bg-warning-bg text-warning-text border-warning-border",
   },
   unpaid: {
     label: "Unpaid",
-    className: "bg-[#FBE9E7] text-[#A32A2A] border-[#F5C7C3]",
+    className: "bg-danger-bg text-danger-text border-danger-border",
   },
   paid: {
     label: "Paid",
-    className: "bg-[#E6F0EC] text-[#1F5C4D] border-[#C2DDD4]",
+    className: "bg-success-bg text-success-text border-success-border",
   },
   notApplicable: {
     label: "Not Applicable",
-    className: "bg-[#F3F2EE] text-[#5F6670] border-[#E4E1DA]",
+    className: "bg-background text-text-muted border-border",
   },
   onHold: {
     label: "On Hold",
-    className: "bg-[#FBF1DE] text-[#9A5B00] border-[#F3DCB1]",
+    className: "bg-warning-bg text-warning-text border-warning-border",
   },
   ready: {
     label: "Ready to pay",
-    className: "bg-[#E6F0EC] text-[#1F5C4D] border-[#C2DDD4]",
+    className: "bg-success-bg text-success-text border-success-border",
   },
   pending: {
     label: "Pending",
-    className: "bg-[#FBF1DE] text-[#9A5B00] border-[#F3DCB1]",
+    className: "bg-warning-bg text-warning-text border-warning-border",
   },
   approved: {
     label: "Approved",
-    className: "bg-[#E6F0EC] text-[#1F5C4D] border-[#C2DDD4]",
+    className: "bg-success-bg text-success-text border-success-border",
   },
   rejected: {
     label: "Rejected",
-    className: "bg-[#FBE9E7] text-[#A32A2A] border-[#F5C7C3]",
+    className: "bg-danger-bg text-danger-text border-danger-border",
   },
 };
 
 export function StatusChip({ status, label, className = "" }: StatusChipProps) {
   const config = statusConfigs[status] || {
     label: status,
-    className: "bg-[#F3F2EE] text-[#5F6670] border-[#E4E1DA]",
+    className: "bg-background text-text-muted border-border",
   };
 
   const displayLabel = label || config.label;

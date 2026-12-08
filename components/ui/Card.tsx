@@ -13,12 +13,12 @@ export function Card({
   ...props
 }: CardProps) {
   const interactiveStyles = interactive
-    ? "hover:border-[#1F5C4D] hover:shadow-xs transition-colors cursor-pointer"
+    ? "hover:border-primary hover:shadow-xs transition-colors cursor-pointer"
     : "";
 
   return (
     <Component
-      className={`bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-4 text-[#1C1F23] ${interactiveStyles} ${className}`}
+      className={`bg-surface border border-border rounded-[6px] p-4 text-text-main ${interactiveStyles} ${className}`}
       {...props}
     >
       {children}
@@ -32,7 +32,7 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`mb-3 pb-2 border-b border-[#E4E1DA] ${className}`} {...props}>
+    <div className={`mb-3 pb-2 border-b border-border ${className}`} {...props}>
       {children}
     </div>
   );
@@ -45,7 +45,7 @@ export function CardTitle({
   ...props
 }: { as?: React.ElementType } & React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <Component className={`text-sm font-semibold text-[#1C1F23] ${className}`} {...props}>
+    <Component className={`text-sm font-semibold text-text-main ${className}`} {...props}>
       {children}
     </Component>
   );

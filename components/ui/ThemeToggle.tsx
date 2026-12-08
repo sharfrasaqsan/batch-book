@@ -38,7 +38,7 @@ export function ThemeToggle({ className = "", variant = "icon" }: ThemeTogglePro
     if (variant === "pill") {
       return (
         <div
-          className={`h-8 px-3 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] opacity-0 ${className}`}
+          className={`h-8 px-3 rounded-[6px] border border-border bg-background opacity-0 ${className}`}
           aria-hidden="true"
         />
       );
@@ -56,18 +56,18 @@ export function ThemeToggle({ className = "", variant = "icon" }: ThemeTogglePro
       <button
         type="button"
         onClick={toggleTheme}
-        className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] hover:bg-[#FAF9F6] transition-colors cursor-pointer select-none ${className}`}
+        className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-[6px] border border-border bg-surface text-text-main hover:bg-background transition-colors cursor-pointer select-none ${className}`}
         aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
         title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
       >
         {theme === "dark" ? (
           <>
-            <Sun className="w-3.5 h-3.5 text-[#FBBF24]" strokeWidth={2} />
+            <Sun className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
             <span>Light Mode</span>
           </>
         ) : (
           <>
-            <Moon className="w-3.5 h-3.5 text-[#5F6670]" strokeWidth={2} />
+            <Moon className="w-3.5 h-3.5 text-text-muted" strokeWidth={2} />
             <span>Dark Mode</span>
           </>
         )}
@@ -79,14 +79,14 @@ export function ThemeToggle({ className = "", variant = "icon" }: ThemeTogglePro
     <button
       type="button"
       onClick={toggleTheme}
-      className={`min-h-[44px] min-w-[44px] flex items-center justify-center text-[#5F6670] hover:text-[#1C1F23] hover:bg-[#FAF9F6] rounded-[6px] transition-colors cursor-pointer select-none ${className}`}
+      className={`min-h-[44px] min-w-[44px] flex items-center justify-center text-text-muted hover:text-text-main hover:bg-background rounded-[6px] transition-colors cursor-pointer select-none ${className}`}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
       title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
     >
       {theme === "dark" ? (
-        <Sun className="w-4 h-4 text-[#FBBF24] transition-transform duration-200 rotate-0 hover:rotate-45" strokeWidth={2} />
+        <Sun className="w-4 h-4 text-accent transition-transform duration-200 rotate-0 hover:rotate-45" strokeWidth={2} />
       ) : (
-        <Moon className="w-4 h-4 text-[#5F6670] transition-transform duration-200 rotate-0 hover:-rotate-12" strokeWidth={2} />
+        <Moon className="w-4 h-4 text-text-muted transition-transform duration-200 rotate-0 hover:-rotate-12" strokeWidth={2} />
       )}
     </button>
   );

@@ -49,21 +49,21 @@ export function Logo({
       ? "stroke-white"
       : color === "mono"
         ? "stroke-current"
-        : "stroke-[#1F5C4D] dark:stroke-[#4EA892]";
+        : "stroke-primary";
 
   const checkClass =
     color === "white"
       ? "stroke-white"
       : color === "mono"
         ? "stroke-current"
-        : "stroke-[#D97706] dark:stroke-[#F59E0B]";
+        : "stroke-accent";
 
   const wordmarkColorClass =
     color === "white"
       ? "text-white"
       : color === "mono"
         ? "text-current"
-        : "text-[#1C1F23] dark:text-[#FAF9F6]";
+        : "text-text-main";
 
   const isDecorative = variant === "lockup";
 

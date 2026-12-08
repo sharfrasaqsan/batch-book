@@ -61,13 +61,13 @@ export function TimeInput12h({
     : [...BASE_MINUTES, minute].sort((a, b) => a - b);
 
   const selectClass =
-    "h-9 bg-transparent text-[#1C1F23] text-xs font-medium tabular-nums focus:outline-none disabled:opacity-60 cursor-pointer appearance-none text-center px-1.5 rounded hover:bg-[#FAF9F6] min-w-0";
+    "h-9 bg-transparent text-text-main text-xs font-medium tabular-nums focus:outline-none disabled:opacity-60 cursor-pointer appearance-none text-center px-1.5 rounded hover:bg-background min-w-0";
 
   return (
     <div
       id={id}
-      className={`w-full min-w-0 overflow-hidden flex items-center justify-between rounded-[6px] border border-[#E4E1DA] bg-white px-2 focus-within:border-[#1F5C4D] focus-within:ring-1 focus-within:ring-[#1F5C4D] ${
-        disabled ? "opacity-60 bg-[#FAF9F6]" : ""
+      className={`w-full min-w-0 overflow-hidden flex items-center justify-between rounded-[6px] border border-border bg-white px-2 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary ${
+        disabled ? "opacity-60 bg-background" : ""
       } ${className}`}
     >
       <div className="flex items-center min-w-0">
@@ -87,7 +87,7 @@ export function TimeInput12h({
           ))}
         </select>
 
-        <span className="text-xs font-semibold text-[#5F6670] px-0.5 select-none">:</span>
+        <span className="text-xs font-semibold text-text-muted px-0.5 select-none">:</span>
 
         <select
           aria-label="Minute"
@@ -113,7 +113,7 @@ export function TimeInput12h({
         onChange={(e) =>
           onChange(format12hTo24h(hour12, minute, e.target.value as "AM" | "PM"))
         }
-        className={`${selectClass} font-semibold text-[#1F5C4D] bg-[#E6F0EC]/60 px-2 py-1 h-7 rounded`}
+        className={`${selectClass} font-semibold text-primary bg-primary-soft/60 px-2 py-1 h-7 rounded`}
       >
         <option value="AM">AM</option>
         <option value="PM">PM</option>

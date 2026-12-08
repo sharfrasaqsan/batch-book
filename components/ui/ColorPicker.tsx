@@ -37,9 +37,9 @@ export function ColorPicker({
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-[#1C1F23]">{label}</label>
+        <label className="text-xs font-semibold text-text-main">{label}</label>
         {value && (
-          <span className="text-[11px] font-medium text-[#5F6670] capitalize">
+          <span className="text-[11px] font-medium text-text-muted capitalize">
             {CLASS_COLOR_PALETTE.find((c) => c.id === value)?.name || value}
           </span>
         )}
@@ -56,7 +56,7 @@ export function ColorPicker({
               onClick={() => onChange(color.id)}
               className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer relative ${
                 isSelected
-                  ? "ring-2 ring-offset-2 ring-[#1F5C4D] scale-110 shadow-xs z-10"
+                  ? "ring-2 ring-offset-2 ring-primary scale-110 shadow-xs z-10"
                   : "hover:scale-105 opacity-90 hover:opacity-100 ring-1 ring-black/10"
               }`}
               style={{ backgroundColor: color.hex }}
@@ -70,13 +70,13 @@ export function ColorPicker({
       </div>
 
       {helperText ? (
-        <p className="text-[11px] text-[#5F6670]">{helperText}</p>
+        <p className="text-[11px] text-text-muted">{helperText}</p>
       ) : allExhausted ? (
-        <p className="text-[11px] text-[#5F6670]">
+        <p className="text-[11px] text-text-muted">
           All {CLASS_COLOR_PALETTE.length} colors are currently in use.
         </p>
       ) : normalizedUsed.size > 0 ? (
-        <p className="text-[11px] text-[#5F6670]">
+        <p className="text-[11px] text-text-muted">
           Colors already assigned to other classes are hidden ({visibleColors.length} available).
         </p>
       ) : null}

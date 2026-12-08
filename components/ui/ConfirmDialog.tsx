@@ -56,17 +56,17 @@ export function ConfirmDialog({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#1C1F23]/40 transition-opacity"
+        className="fixed inset-0 bg-text-main/40 transition-opacity"
         onClick={() => !loading && onClose()}
         aria-hidden="true"
       />
 
       {/* Dialog box */}
-      <div className="relative z-10 w-full max-w-sm bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-5">
-        <h3 id="dialog-title" className="text-base font-semibold text-[#1C1F23]">
+      <div className="relative z-10 w-full max-w-sm bg-surface border border-border rounded-[6px] p-5">
+        <h3 id="dialog-title" className="text-base font-semibold text-text-main">
           {title}
         </h3>
-        <div id="dialog-description" className="text-xs text-[#5F6670] mt-2 leading-relaxed">
+        <div id="dialog-description" className="text-xs text-text-muted mt-2 leading-relaxed">
           {description}
         </div>
 

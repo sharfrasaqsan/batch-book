@@ -23,7 +23,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium transition-colors select-none rounded-[6px] focus-visible:outline-2 focus-visible:outline-[#1F5C4D] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
+      "inline-flex items-center justify-center font-medium transition-colors select-none rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed";
 
     const sizeStyles = {
       sm: "min-h-[36px] px-3 py-1.5 text-xs",
@@ -33,13 +33,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary:
-        "bg-[#1F5C4D] text-[#FFFFFF] border border-[#1F5C4D] hover:bg-[#17473B] active:bg-[#12362C]",
+        "bg-primary text-on-primary border border-primary hover:bg-primary-hover",
       secondary:
-        "bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] hover:bg-[#FAF9F6] active:bg-[#F2EFE9]",
+        "bg-surface text-text-main border border-border hover:bg-background",
       quiet:
-        "bg-transparent text-[#1F5C4D] border border-transparent hover:bg-[#E6F0EC] active:bg-[#D4E6DF]",
+        "bg-transparent text-primary border border-transparent hover:bg-primary-soft active:bg-primary-soft-hover",
       danger:
-        "bg-[#A32A2A] text-[#FFFFFF] border border-[#A32A2A] hover:bg-[#852222] active:bg-[#681B1B]",
+        "bg-danger-text text-on-primary border border-danger-text hover:opacity-90",
     }[variant];
 
     const widthStyle = fullWidth ? "w-full" : "";

@@ -99,49 +99,48 @@ export function DataTable<T>({
       <div className="lg:hidden flex flex-col gap-2.5">
         {renderCard
           ? displayData.map((item, idx) => (
-              <React.Fragment key={keyExtractor(item, idx)}>
-                {renderCard(item, (activePage - 1) * activePageSize + idx)}
-              </React.Fragment>
-            ))
+            <React.Fragment key={keyExtractor(item, idx)}>
+              {renderCard(item, (activePage - 1) * activePageSize + idx)}
+            </React.Fragment>
+          ))
           : displayData.map((item, idx) => (
-              <div
-                key={keyExtractor(item, idx)}
-                className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-4 flex flex-col gap-1.5"
-              >
-                {columns.map((col) => (
-                  <div key={col.key} className="flex items-center justify-between text-xs py-0.5">
-                    <span className="text-[#5F6670] font-medium">{col.header}</span>
-                    <span className="text-[#1C1F23]">
-                      {col.render
-                        ? col.render(item, (activePage - 1) * activePageSize + idx)
-                        : (item as any)[col.key]}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ))}
+            <div
+              key={keyExtractor(item, idx)}
+              className="bg-surface border border-border rounded-[6px] p-4 flex flex-col gap-1.5"
+            >
+              {columns.map((col) => (
+                <div key={col.key} className="flex items-center justify-between text-xs py-0.5">
+                  <span className="text-text-muted font-medium">{col.header}</span>
+                  <span className="text-text-main">
+                    {col.render
+                      ? col.render(item, (activePage - 1) * activePageSize + idx)
+                      : (item as any)[col.key]}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))}
       </div>
 
       {/* Desktop Semantic Table (>=1024px) */}
-      <div className="hidden lg:block border border-[#E4E1DA] rounded-[6px] bg-[#FFFFFF] overflow-hidden">
+      <div className="hidden lg:block border border-border rounded-[6px] bg-surface overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-[#FAF9F6] border-b border-[#E4E1DA] sticky top-0 z-10 select-none">
+            <thead className="bg-background border-b border-border sticky top-0 z-10 select-none">
               <tr>
                 {columns.map((col) => {
                   const alignClass =
                     col.align === "right"
                       ? "text-right"
                       : col.align === "center"
-                      ? "text-center"
-                      : "text-left";
+                        ? "text-center"
+                        : "text-left";
                   return (
                     <th
                       key={col.key}
                       scope="col"
-                      className={`py-3 px-4 font-semibold text-[#5F6670] uppercase tracking-wider text-[11px] ${alignClass} ${
-                        col.className || ""
-                      }`}
+                      className={`py-3 px-4 font-semibold text-text-muted uppercase tracking-wider text-[11px] ${alignClass} ${col.className || ""
+                        }`}
                     >
                       {col.header}
                     </th>
@@ -149,27 +148,26 @@ export function DataTable<T>({
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E1DA]">
+            <tbody className="divide-y divide-border">
               {displayData.map((item, idx) => {
                 const globalIdx = (activePage - 1) * activePageSize + idx;
                 return (
                   <tr
                     key={keyExtractor(item, idx)}
-                    className="hover:bg-[#FAF9F6]/80 transition-colors group"
+                    className="hover:bg-background transition-colors group"
                   >
                     {columns.map((col) => {
                       const alignClass =
                         col.align === "right"
                           ? "text-right"
                           : col.align === "center"
-                          ? "text-center"
-                          : "text-left";
+                            ? "text-center"
+                            : "text-left";
                       return (
                         <td
                           key={col.key}
-                          className={`py-3.5 px-4 text-[#1C1F23] align-middle ${alignClass} ${
-                            col.className || ""
-                          }`}
+                          className={`py-3.5 px-4 text-text-main align-middle ${alignClass} ${col.className || ""
+                            }`}
                         >
                           {col.render ? col.render(item, globalIdx) : (item as any)[col.key]}
                         </td>

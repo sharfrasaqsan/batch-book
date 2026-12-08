@@ -48,7 +48,7 @@ export function Pagination({
 
   return (
     <div
-      className={`flex flex-col sm:flex-row items-center justify-between gap-3 py-3 px-1 text-xs text-[#5F6670] ${className}`}
+      className={`flex flex-col sm:flex-row items-center justify-between gap-3 py-3 px-1 text-xs text-text-muted ${className}`}
       role="navigation"
       aria-label="Pagination"
     >
@@ -56,22 +56,22 @@ export function Pagination({
       <div className="flex items-center gap-3 flex-wrap">
         {showItemCount && (
           <span>
-            Showing <strong className="text-[#1C1F23] font-semibold">{startItem}</strong> to{" "}
-            <strong className="text-[#1C1F23] font-semibold">{endItem}</strong> of{" "}
-            <strong className="text-[#1C1F23] font-semibold">{totalItems}</strong> {itemLabel}
+            Showing <strong className="text-text-main font-semibold">{startItem}</strong> to{" "}
+            <strong className="text-text-main font-semibold">{endItem}</strong> of{" "}
+            <strong className="text-text-main font-semibold">{totalItems}</strong> {itemLabel}
           </span>
         )}
 
         {pageSizeOptions && pageSizeOptions.length > 0 && onPageSizeChange && (
           <div className="flex items-center gap-1.5 ml-1">
-            <span className="text-[11px] text-[#5F6670]">Per page:</span>
+            <span className="text-[11px] text-text-muted">Per page:</span>
             <select
               value={pageSize}
               onChange={(e) => {
                 onPageSizeChange(Number(e.target.value));
                 onPageChange(1);
               }}
-              className="bg-white border border-[#E4E1DA] text-[#1C1F23] rounded-[4px] px-2 py-1 text-xs focus:outline-hidden focus:border-[#1F5C4D] focus:ring-1 focus:ring-[#1F5C4D] cursor-pointer"
+              className="bg-white border border-border text-text-main rounded-[4px] px-2 py-1 text-xs focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-primary/40 cursor-pointer"
               aria-label="Rows per page"
             >
               {pageSizeOptions.map((opt) => (
@@ -96,8 +96,8 @@ export function Pagination({
               aria-label="First page"
               className={`h-8 w-8 inline-flex items-center justify-center rounded-[4px] border transition-colors ${
                 safePage === 1
-                  ? "bg-[#FAF9F6] text-[#A8AFB8] border-[#E4E1DA]/60 cursor-not-allowed"
-                  : "bg-white text-[#1C1F23] border-[#E4E1DA] hover:bg-[#FAF9F6] hover:border-[#1F5C4D] hover:text-[#1F5C4D] cursor-pointer"
+                  ? "bg-background text-text-muted border-border/60 cursor-not-allowed"
+                  : "bg-white text-text-main border-border hover:bg-background hover:border-primary hover:text-primary cursor-pointer"
               }`}
             >
               <ChevronsLeft className="w-3.5 h-3.5" />
@@ -112,8 +112,8 @@ export function Pagination({
             aria-label="Previous page"
             className={`h-8 px-2 inline-flex items-center justify-center gap-1 rounded-[4px] border transition-colors ${
               safePage === 1
-                ? "bg-[#FAF9F6] text-[#A8AFB8] border-[#E4E1DA]/60 cursor-not-allowed"
-                : "bg-white text-[#1C1F23] border-[#E4E1DA] hover:bg-[#FAF9F6] hover:border-[#1F5C4D] hover:text-[#1F5C4D] cursor-pointer"
+                ? "bg-background text-text-muted border-border/60 cursor-not-allowed"
+                : "bg-white text-text-main border-border hover:bg-background hover:border-primary hover:text-primary cursor-pointer"
             }`}
           >
             <ChevronLeft className="w-3.5 h-3.5" />
@@ -127,7 +127,7 @@ export function Pagination({
                 return (
                   <span
                     key={`ellipsis-${idx}`}
-                    className="h-8 w-6 inline-flex items-center justify-center text-[#5F6670] select-none"
+                    className="h-8 w-6 inline-flex items-center justify-center text-text-muted select-none"
                   >
                     …
                   </span>
@@ -144,8 +144,8 @@ export function Pagination({
                   aria-current={isCurrent ? "page" : undefined}
                   className={`h-8 min-w-[32px] px-2 inline-flex items-center justify-center rounded-[4px] text-xs font-medium border transition-colors cursor-pointer ${
                     isCurrent
-                      ? "bg-[#1F5C4D] text-white border-[#1F5C4D] font-bold shadow-xs"
-                      : "bg-white text-[#1C1F23] border-[#E4E1DA] hover:bg-[#FAF9F6] hover:border-[#1F5C4D] hover:text-[#1F5C4D]"
+                      ? "bg-primary text-on-primary border-primary font-bold shadow-xs"
+                      : "bg-white text-text-main border-border hover:bg-background hover:border-primary hover:text-primary"
                   }`}
                 >
                   {p}
@@ -162,8 +162,8 @@ export function Pagination({
             aria-label="Next page"
             className={`h-8 px-2 inline-flex items-center justify-center gap-1 rounded-[4px] border transition-colors ${
               safePage === totalPages
-                ? "bg-[#FAF9F6] text-[#A8AFB8] border-[#E4E1DA]/60 cursor-not-allowed"
-                : "bg-white text-[#1C1F23] border-[#E4E1DA] hover:bg-[#FAF9F6] hover:border-[#1F5C4D] hover:text-[#1F5C4D] cursor-pointer"
+                ? "bg-background text-text-muted border-border/60 cursor-not-allowed"
+                : "bg-white text-text-main border-border hover:bg-background hover:border-primary hover:text-primary cursor-pointer"
             }`}
           >
             {!compact && <span className="hidden sm:inline">Next</span>}
@@ -179,8 +179,8 @@ export function Pagination({
               aria-label="Last page"
               className={`h-8 w-8 inline-flex items-center justify-center rounded-[4px] border transition-colors ${
                 safePage === totalPages
-                  ? "bg-[#FAF9F6] text-[#A8AFB8] border-[#E4E1DA]/60 cursor-not-allowed"
-                  : "bg-white text-[#1C1F23] border-[#E4E1DA] hover:bg-[#FAF9F6] hover:border-[#1F5C4D] hover:text-[#1F5C4D] cursor-pointer"
+                  ? "bg-background text-text-muted border-border/60 cursor-not-allowed"
+                  : "bg-white text-text-main border-border hover:bg-background hover:border-primary hover:text-primary cursor-pointer"
               }`}
             >
               <ChevronsRight className="w-3.5 h-3.5" />

@@ -9,7 +9,7 @@ export interface MoneyTextProps extends React.HTMLAttributes<HTMLSpanElement> {
 export function MoneyText({ amount, className = "", ...props }: MoneyTextProps) {
   return (
     <span
-      className={`tabular-nums font-medium text-[#1C1F23] ${className}`}
+      className={`tabular-nums font-medium text-text-main ${className}`}
       {...props}
     >
       {formatLKR(amount)}

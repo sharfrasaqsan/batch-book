@@ -22,7 +22,7 @@ describe("Input Component", () => {
   it("applies error styling when error is true", () => {
     render(<Input placeholder="Error field" error />);
     const input = screen.getByPlaceholderText("Error field");
-    expect(input.className).toContain("border-[#A32A2A]");
+    expect(input.className).toContain("border-danger-text");
   });
 
   it("applies tabular-nums for numerical, time, and date inputs", () => {

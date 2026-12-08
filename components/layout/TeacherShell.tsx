@@ -185,13 +185,13 @@ export function TeacherShell({
   }[maxWidth] || "max-w-6xl";
 
   return (
-    <div className="min-h-screen flex bg-[#FAF9F6] text-[#1C1F23]">
+    <div className="min-h-screen flex bg-background text-text-main">
       {/* 1. TABLET ICON RAIL (768px - 1023px) */}
       <aside
         aria-label="Teacher tablet rail"
-        className="hidden md:flex lg:hidden w-16 bg-[#FFFFFF] border-r border-[#E4E1DA] flex-col items-center py-4 shrink-0 z-30 sticky top-0 h-screen"
+        className="hidden md:flex lg:hidden w-16 bg-surface border-r border-border flex-col items-center py-4 shrink-0 z-30 sticky top-0 h-screen"
       >
-        <Link href="/teacher" className="mb-6 p-2 rounded-[6px] hover:bg-[#FAF9F6]">
+        <Link href="/teacher" className="mb-6 p-2 rounded-[6px] hover:bg-background">
           {collegeLogo ? (
             <img src={collegeLogo} alt={collegeName} className="w-8 h-8 object-contain rounded" />
           ) : (
@@ -213,14 +213,14 @@ export function TeacherShell({
                 title={item.label}
                 className={`relative w-11 h-11 flex items-center justify-center rounded-[6px] transition-colors ${
                   isActive
-                    ? "bg-[#E6F0EC] text-[#1F5C4D]"
-                    : "text-[#5F6670] hover:text-[#1C1F23] hover:bg-[#FAF9F6]"
+                    ? "bg-primary-soft text-primary"
+                    : "text-text-muted hover:text-text-main hover:bg-background"
                 }`}
                 aria-current={isActive ? "page" : undefined}
               >
                 <Icon className="w-5 h-5" strokeWidth={isActive ? 2 : 1.75} />
                 {item.badge && item.badge > 0 ? (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#A32A2A]" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-danger-text" />
                 ) : null}
               </Link>
             );
@@ -232,11 +232,11 @@ export function TeacherShell({
           onClick={handleSignOut}
           disabled={signingOut}
           title={signingOut ? "Signing out..." : "Sign Out"}
-          className="mt-auto w-11 h-11 flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] rounded-[6px] transition-colors disabled:opacity-50"
+          className="mt-auto w-11 h-11 flex items-center justify-center text-text-muted hover:text-danger-text rounded-[6px] transition-colors disabled:opacity-50"
           aria-label="Sign Out"
         >
           {signingOut ? (
-            <Loader2 className="w-5 h-5 animate-spin text-[#A32A2A]" strokeWidth={1.75} />
+            <Loader2 className="w-5 h-5 animate-spin text-danger-text" strokeWidth={1.75} />
           ) : (
             <LogOut className="w-5 h-5" strokeWidth={1.75} />
           )}
@@ -246,10 +246,10 @@ export function TeacherShell({
       {/* 2. DESKTOP SIDEBAR (1024px+) */}
       <aside
         aria-label="Teacher desktop sidebar"
-        className="hidden lg:flex w-60 bg-[#FFFFFF] border-r border-[#E4E1DA] flex-col shrink-0 z-30 sticky top-0 h-screen select-none"
+        className="hidden lg:flex w-60 bg-surface border-r border-border flex-col shrink-0 z-30 sticky top-0 h-screen select-none"
       >
         {/* Brand Header */}
-        <div className="p-4 border-b border-[#E4E1DA] flex items-center gap-2.5">
+        <div className="p-4 border-b border-border flex items-center gap-2.5">
           {!collegeLoaded ? (
             <>
               <Skeleton className="w-8 h-8 shrink-0" />
@@ -266,10 +266,10 @@ export function TeacherShell({
                 <Logo variant="mark" size={24} label={collegeName || "Tutorial College"} />
               )}
               <div className="min-w-0 flex-1">
-                <h1 className="font-serif font-semibold text-sm text-[#1C1F23] truncate leading-tight">
+                <h1 className="font-serif font-semibold text-sm text-text-main truncate leading-tight">
                   {collegeName || "Tutorial College"}
                 </h1>
-                <span className="text-[10px] text-[#5F6670] uppercase tracking-wider font-medium">
+                <span className="text-[10px] text-text-muted uppercase tracking-wider font-medium">
                   Teacher Portal
                 </span>
               </div>
@@ -279,7 +279,7 @@ export function TeacherShell({
 
         {/* Navigation Items */}
         <div className="flex-1 overflow-y-auto p-3 space-y-1">
-          <div className="px-2.5 mb-1.5 text-[10px] font-semibold text-[#5F6670] uppercase tracking-wider">
+          <div className="px-2.5 mb-1.5 text-[10px] font-semibold text-text-muted uppercase tracking-wider">
             Teaching Workspace
           </div>
           {sidebarNavItems.map((item) => {
@@ -294,8 +294,8 @@ export function TeacherShell({
                 href={item.href}
                 className={`flex items-center justify-between px-2.5 py-2 rounded-[6px] text-xs transition-colors ${
                   isActive
-                    ? "bg-[#E6F0EC] text-[#1F5C4D] font-medium"
-                    : "text-[#5F6670] hover:text-[#1C1F23] hover:bg-[#FAF9F6]"
+                    ? "bg-primary-soft text-primary font-medium"
+                    : "text-text-muted hover:text-text-main hover:bg-background"
                 }`}
                 aria-current={isActive ? "page" : undefined}
               >
@@ -304,7 +304,7 @@ export function TeacherShell({
                   <span>{item.label}</span>
                 </div>
                 {item.badge && item.badge > 0 ? (
-                  <span className="min-w-[18px] h-4 px-1 rounded-full bg-[#A32A2A] text-[#FFFFFF] text-[10px] font-bold flex items-center justify-center">
+                  <span className="min-w-[18px] h-4 px-1 rounded-full bg-danger-text text-on-primary text-[10px] font-bold flex items-center justify-center">
                     {item.badge > 9 ? "9+" : item.badge}
                   </span>
                 ) : null}
@@ -314,14 +314,14 @@ export function TeacherShell({
         </div>
 
         {/* Sidebar Footer */}
-        <div className="p-3 border-t border-[#E4E1DA] space-y-1">
+        <div className="p-3 border-t border-border space-y-1">
           {isOwner && (
             <Link
               href="/owner"
-              className="flex items-center justify-between px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC]/70 hover:bg-[#E6F0EC] transition-colors"
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-primary bg-primary-soft/70 hover:bg-primary-soft transition-colors"
             >
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#1F5C4D]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-primary" />
                 <span>Switch to Owner View</span>
               </div>
             </Link>
@@ -330,12 +330,12 @@ export function TeacherShell({
             type="button"
             onClick={handleSignOut}
             disabled={signingOut}
-            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-[6px] text-xs text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7]/50 transition-colors disabled:opacity-50"
+            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-[6px] text-xs text-text-muted hover:text-danger-text hover:bg-danger-bg/50 transition-colors disabled:opacity-50"
           >
             {signingOut ? (
-              <Loader2 className="w-4 h-4 text-[#A32A2A] animate-spin" strokeWidth={1.75} />
+              <Loader2 className="w-4 h-4 text-danger-text animate-spin" strokeWidth={1.75} />
             ) : (
-              <LogOut className="w-4 h-4 text-[#A32A2A]" strokeWidth={1.75} />
+              <LogOut className="w-4 h-4 text-danger-text" strokeWidth={1.75} />
             )}
             <span className="font-medium">{signingOut ? "Signing out..." : "Sign Out"}</span>
           </button>
@@ -345,9 +345,9 @@ export function TeacherShell({
       {/* 3. MAIN APP AREA */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Responsive Top Bar */}
-        <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-[#E4E1DA] px-4 md:px-6 lg:px-8 py-2.5 flex items-center justify-between min-h-[56px]">
+        <header className="sticky top-0 z-40 bg-surface border-b border-border px-4 md:px-6 lg:px-8 py-2.5 flex items-center justify-between min-h-[56px]">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="font-serif font-semibold text-base md:text-xl text-[#1C1F23] truncate">
+            <span className="font-serif font-semibold text-base md:text-xl text-text-main truncate">
               {pageTitle}
             </span>
           </div>
@@ -358,11 +358,11 @@ export function TeacherShell({
 
             {/* Academic Year Badge */}
             <div
-              className="min-h-[44px] px-3 py-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#1C1F23] bg-[#FAF9F6] border border-[#E4E1DA] rounded-[6px]"
+              className="min-h-[44px] px-3 py-1.5 flex items-center gap-1.5 text-xs font-semibold text-text-main bg-background border border-border rounded-[6px]"
               aria-label={`Academic year ${selectedYear}`}
             >
-              <span className="text-[11px] text-[#5F6670] hidden sm:inline">Year:</span>
-              <span className="tabular-nums text-[#1F5C4D]">{selectedYear}</span>
+              <span className="text-[11px] text-text-muted hidden sm:inline">Year:</span>
+              <span className="tabular-nums text-primary">{selectedYear}</span>
             </div>
 
             {/* Notifications Modal */}
@@ -376,7 +376,7 @@ export function TeacherShell({
             {isOwner && (
               <Link
                 href="/owner"
-                className="min-h-[36px] px-2.5 py-1 flex items-center gap-1.5 rounded-[6px] border border-[#1F5C4D]/30 bg-[#E6F0EC]/70 hover:bg-[#E6F0EC] text-[#1F5C4D] text-xs font-medium transition-colors"
+                className="min-h-[36px] px-2.5 py-1 flex items-center gap-1.5 rounded-[6px] border border-primary/30 bg-primary-soft/70 hover:bg-primary-soft text-primary text-xs font-medium transition-colors"
                 title="Switch to Owner Portal"
               >
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -387,7 +387,7 @@ export function TeacherShell({
             <Link
               href="/teacher/more"
               title="Teacher Account & Profile"
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F0EC] hover:bg-[#D5E6DF] text-[#1F5C4D] text-xs font-medium transition-colors"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-soft hover:bg-primary-soft-hover text-primary text-xs font-medium transition-colors"
             >
               <GraduationCap className="w-3.5 h-3.5" />
               <span>Teacher</span>
@@ -404,7 +404,7 @@ export function TeacherShell({
       {/* 4. MOBILE BOTTOM BAR NAVIGATION (Hidden on md & lg) */}
       <nav
         aria-label="Mobile teacher navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF] border-t border-[#E4E1DA]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-border"
       >
         <div className="max-w-md mx-auto flex items-center justify-around px-1 py-1">
           {mobileNavItems.map((item) => {
@@ -420,8 +420,8 @@ export function TeacherShell({
                 href={item.href}
                 className={`min-h-[44px] flex-1 flex flex-col items-center justify-center py-1 select-none transition-colors rounded-[4px] ${
                   isActive
-                    ? "text-[#1F5C4D] font-semibold"
-                    : "text-[#5F6670] hover:text-[#1C1F23]"
+                    ? "text-primary font-semibold"
+                    : "text-text-muted hover:text-text-main"
                 }`}
                 aria-current={isActive ? "page" : undefined}
               >

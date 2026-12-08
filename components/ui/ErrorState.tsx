@@ -20,15 +20,15 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className={`flex flex-col items-center justify-center text-center py-10 px-6 bg-[#FFF8F6] border border-[#F5C7C3] rounded-[8px] ${className}`}
+      className={`flex flex-col items-center justify-center text-center py-10 px-6 bg-danger-bg border border-danger-border rounded-[8px] ${className}`}
     >
-      <div className="w-12 h-12 rounded-full bg-[#FBE9E7] text-[#A32A2A] flex items-center justify-center mb-3">
+      <div className="w-12 h-12 rounded-full bg-danger-bg text-danger-text flex items-center justify-center mb-3">
         <AlertTriangle className="w-6 h-6" strokeWidth={1.75} />
       </div>
-      <h3 className="font-serif text-base font-semibold text-[#1C1F23] mb-1">
+      <h3 className="font-serif text-base font-semibold text-text-main mb-1">
         {title}
       </h3>
-      <p className="text-xs text-[#5F6670] max-w-sm leading-relaxed mb-4">
+      <p className="text-xs text-text-muted max-w-sm leading-relaxed mb-4">
         {message}
       </p>
       {onRetry && (

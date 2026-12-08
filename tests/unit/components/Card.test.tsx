@@ -25,6 +25,6 @@ describe("Card Component", () => {
   it("supports interactive hover card styling", () => {
     render(<Card interactive>Interactive Card</Card>);
     const cardEl = screen.getByText("Interactive Card");
-    expect(cardEl.className).toContain("hover:border-[#1F5C4D]");
+    expect(cardEl.className).toContain("hover:border-primary");
   });
 });

@@ -49,33 +49,33 @@ export function BottomSheet({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#1C1F23]/40 transition-opacity"
+        className="fixed inset-0 bg-text-main/40 transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Sheet Container: Bottom sheet on mobile (<768px), 480px right-side drawer on tablet & desktop (>=768px) */}
       <div
-        className={`relative z-10 w-full max-w-lg mx-auto md:mx-0 md:w-[480px] md:max-w-[480px] md:h-full md:max-h-full bg-[#FFFFFF] border-t md:border-t-0 md:border-l border-[#E4E1DA] rounded-t-[12px] md:rounded-t-none md:rounded-l-[8px] p-4 md:p-6 max-h-[85vh] flex flex-col overflow-hidden transition-all duration-200 ${className}`}
+        className={`relative z-10 w-full max-w-lg mx-auto md:mx-0 md:w-[480px] md:max-w-[480px] md:h-full md:max-h-full bg-surface border-t md:border-t-0 md:border-l border-border rounded-t-[12px] md:rounded-t-none md:rounded-l-[8px] p-4 md:p-6 max-h-[85vh] flex flex-col overflow-hidden transition-all duration-200 ${className}`}
       >
         {/* Drag handle (Mobile only) */}
         <div className="flex justify-center mb-2 md:hidden">
-          <div className="w-10 h-1 bg-[#E4E1DA] rounded-full" />
+          <div className="w-10 h-1 bg-border rounded-full" />
         </div>
 
         {/* Header */}
-        <div className="flex items-start justify-between pb-3 border-b border-[#E4E1DA]">
+        <div className="flex items-start justify-between pb-3 border-b border-border">
           <div className="pr-4">
             {title && (
               <h2
                 id="sheet-title"
-                className="text-base md:text-lg font-serif font-semibold text-[#1C1F23]"
+                className="text-base md:text-lg font-serif font-semibold text-text-main"
               >
                 {title}
               </h2>
             )}
             {description && (
-              <p className="text-xs text-[#5F6670] mt-0.5 leading-relaxed">
+              <p className="text-xs text-text-muted mt-0.5 leading-relaxed">
                 {description}
               </p>
             )}
@@ -83,7 +83,7 @@ export function BottomSheet({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center text-[#5F6670] hover:text-[#1C1F23] rounded-[6px] transition-colors"
+            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center text-text-muted hover:text-text-main rounded-[6px] transition-colors"
             aria-label="Close dialog"
           >
             <X className="w-5 h-5" strokeWidth={1.75} />

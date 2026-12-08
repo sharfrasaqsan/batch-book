@@ -70,17 +70,17 @@ export function Toast({
   }, [message, isFloating, autoHideDuration, triggerDismiss]);
 
   const variantStyles = {
-    info: "bg-[#FFFFFF] text-[#1C1F23] border-[#E4E1DA] shadow-lg",
-    success: "bg-[#E6F0EC] text-[#1F5C4D] border-[#C2DDD4] shadow-lg",
-    warning: "bg-[#FBF1DE] text-[#9A5B00] border-[#F3DCB1] shadow-lg",
-    danger: "bg-[#FBE9E7] text-[#A32A2A] border-[#F5C7C3] shadow-lg",
+    info: "bg-surface text-text-main border-border shadow-lg",
+    success: "bg-primary-soft text-primary border-primary/30 shadow-lg",
+    warning: "bg-warning-bg text-warning-text border-warning-border shadow-lg",
+    danger: "bg-danger-bg text-danger-text border-danger-border shadow-lg",
   }[variant];
 
   const progressBg = {
-    info: "bg-[#1C1F23]/25",
-    success: "bg-[#1F5C4D]/35",
-    warning: "bg-[#9A5B00]/35",
-    danger: "bg-[#A32A2A]/35",
+    info: "bg-text-main/25",
+    success: "bg-primary/35",
+    warning: "bg-warning-text/35",
+    danger: "bg-danger-text/35",
   }[variant];
 
   const IconComponent = {

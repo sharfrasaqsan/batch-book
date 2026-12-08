@@ -114,16 +114,16 @@ export function PlatformShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#1C1F23] flex flex-col md:flex-row">
+    <div className="min-h-screen bg-background text-text-main flex flex-col md:flex-row">
       {/* Desktop / Tablet Sidebar */}
-      <aside className="hidden md:flex md:w-[240px] md:shrink-0 md:flex-col bg-[#FFFFFF] border-r border-[#E4E1DA] sticky top-0 h-screen z-30">
-        <div className="px-4 py-4 border-b border-[#E4E1DA] flex items-center gap-3 min-h-[64px]">
+      <aside className="hidden md:flex md:w-[240px] md:shrink-0 md:flex-col bg-surface border-r border-border sticky top-0 h-screen z-30">
+        <div className="px-4 py-4 border-b border-border flex items-center gap-3 min-h-[64px]">
           <Logo variant="mark" size={32} label="Platform Console" />
           <div className="min-w-0">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#1F5C4D]">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">
               Super Admin
             </div>
-            <div className="font-serif font-semibold text-sm text-[#1C1F23] truncate">
+            <div className="font-serif font-semibold text-sm text-text-main truncate">
               Platform Console
             </div>
           </div>
@@ -141,25 +141,25 @@ export function PlatformShell({
                 href={item.href}
                 className={`flex items-center gap-2.5 px-3 py-2 rounded-[6px] text-sm transition-colors ${
                   active
-                    ? "bg-[#E6F0EC] text-[#1F5C4D] font-medium"
-                    : "text-[#5F6670] hover:text-[#1C1F23] hover:bg-[#FAF9F6]"
+                    ? "bg-primary-soft text-primary font-medium"
+                    : "text-text-muted hover:text-text-main hover:bg-background"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
                 <Icon className="w-4 h-4 shrink-0" strokeWidth={active ? 2 : 1.75} />
                 <span className="flex-1">{item.label}</span>
                 {item.href === "/platform/subscriptions" && pendingBankCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#9A5B00] text-[#FFFFFF] text-[10px] font-semibold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full bg-warning-text text-surface text-[10px] font-semibold tabular-nums">
                     {pendingBankCount}
                   </span>
                 )}
                 {item.href === "/platform/demos" && openDemoCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#1F5C4D] text-[#FFFFFF] text-[10px] font-semibold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full bg-primary text-on-primary text-[10px] font-semibold tabular-nums">
                     {openDemoCount}
                   </span>
                 )}
                 {item.href === "/platform/messages" && openContactCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#0369A1] text-[#FFFFFF] text-[10px] font-semibold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full bg-primary text-on-primary text-[10px] font-semibold tabular-nums">
                     {openContactCount}
                   </span>
                 )}
@@ -168,15 +168,15 @@ export function PlatformShell({
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#E4E1DA] space-y-1">
+        <div className="p-3 border-t border-border space-y-1">
           {adminEmail && (
-            <div className="px-2.5 py-1 text-[11px] text-[#5F6670] truncate">
+            <div className="px-2.5 py-1 text-[11px] text-text-muted truncate">
               {adminEmail}
             </div>
           )}
           <Link
             href="/reset-password"
-            className="flex items-center gap-2 px-2.5 py-2 rounded-[6px] text-xs text-[#5F6670] hover:text-[#1C1F23] hover:bg-[#FAF9F6] transition-colors"
+            className="flex items-center gap-2 px-2.5 py-2 rounded-[6px] text-xs text-text-muted hover:text-text-main hover:bg-background transition-colors"
           >
             <KeyRound className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             <span className="font-medium">Reset Password</span>
@@ -185,12 +185,12 @@ export function PlatformShell({
             type="button"
             onClick={handleSignOut}
             disabled={signingOut}
-            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-[6px] text-xs text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7]/50 transition-colors disabled:opacity-50 cursor-pointer"
+            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-[6px] text-xs text-text-muted hover:text-danger-text hover:bg-danger-bg/50 transition-colors disabled:opacity-50 cursor-pointer"
           >
             {signingOut ? (
-              <Loader2 className="w-4 h-4 text-[#A32A2A] animate-spin" strokeWidth={1.75} />
+              <Loader2 className="w-4 h-4 text-danger-text animate-spin" strokeWidth={1.75} />
             ) : (
-              <LogOut className="w-4 h-4 text-[#A32A2A]" strokeWidth={1.75} />
+              <LogOut className="w-4 h-4 text-danger-text" strokeWidth={1.75} />
             )}
             <span className="font-medium">{signingOut ? "Signing out..." : "Sign Out"}</span>
           </button>
@@ -200,10 +200,10 @@ export function PlatformShell({
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen pb-16 md:pb-0">
         {/* Responsive Top Bar (matches OwnerShell & TeacherShell) */}
-        <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-[#E4E1DA] px-4 md:px-6 lg:px-8 py-2.5 flex items-center justify-between min-h-[56px]">
+        <header className="sticky top-0 z-40 bg-surface border-b border-border px-4 md:px-6 lg:px-8 py-2.5 flex items-center justify-between min-h-[56px]">
           <div className="flex items-center gap-2.5 min-w-0">
             <Logo variant="mark" size={24} className="md:hidden" label="Platform Console" />
-            <span className="font-serif font-semibold text-base md:text-xl text-[#1C1F23] truncate">
+            <span className="font-serif font-semibold text-base md:text-xl text-text-main truncate">
               {pageTitle}
             </span>
           </div>
@@ -213,7 +213,7 @@ export function PlatformShell({
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[6px] text-[#A32A2A] hover:bg-[#FBE9E7]/50 transition-colors"
+              className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[6px] text-danger-text hover:bg-danger-bg/50 transition-colors"
               aria-label="Sign Out"
             >
               {signingOut ? (
@@ -231,7 +231,7 @@ export function PlatformShell({
       </div>
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFFFFF] border-t border-[#E4E1DA] flex justify-around py-1.5 overflow-x-auto no-scrollbar">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-border flex justify-around py-1.5 overflow-x-auto no-scrollbar">
         {navItems.map((item) => {
           const active = item.exact
             ? pathname === item.href || pathname.startsWith("/platform/colleges")
@@ -242,7 +242,7 @@ export function PlatformShell({
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium shrink-0 ${
-                active ? "text-[#1F5C4D]" : "text-[#5F6670]"
+                active ? "text-primary" : "text-text-muted"
               }`}
             >
               <Icon className="w-4 h-4" strokeWidth={active ? 2 : 1.75} />

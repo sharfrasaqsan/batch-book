@@ -14,16 +14,16 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         <select
           ref={ref}
           disabled={disabled}
-          className={`w-full min-h-[44px] h-[44px] pl-3 pr-9 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border rounded-[6px] appearance-none transition-colors focus:outline-none focus:ring-1 disabled:bg-[#FAF9F6] disabled:text-[#5F6670] disabled:cursor-not-allowed ${
+          className={`w-full min-h-[44px] h-[44px] pl-3 pr-9 py-2 text-sm bg-surface text-text-main border rounded-[6px] appearance-none transition-colors focus:outline-none focus:ring-1 disabled:bg-background disabled:text-text-muted disabled:cursor-not-allowed ${
             hasError
-              ? "border-[#A32A2A] focus:border-[#A32A2A] focus:ring-[#A32A2A]"
-              : "border-[#E4E1DA] focus:border-[#1F5C4D] focus:ring-[#1F5C4D]"
+              ? "border-danger-text focus:border-danger-text focus:ring-danger-text"
+              : "border-border focus:border-primary focus:ring-primary/40"
           } ${className}`}
           {...props}
         >
           {children}
         </select>
-        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#5F6670]">
+        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-text-muted">
           <ChevronDown className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
         </div>
       </div>

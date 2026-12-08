@@ -14,17 +14,17 @@ describe("Button Component", () => {
   it("applies primary variant classes by default", () => {
     render(<Button variant="primary">Submit</Button>);
     const btn = screen.getByRole("button", { name: /submit/i });
-    expect(btn.className).toContain("bg-[#1F5C4D]");
+    expect(btn.className).toContain("bg-primary");
   });
 
   it("applies secondary and danger variants properly", () => {
     const { rerender } = render(<Button variant="secondary">Cancel</Button>);
     let btn = screen.getByRole("button", { name: /cancel/i });
-    expect(btn.className).toContain("border-[#E4E1DA]");
+    expect(btn.className).toContain("border-border");
 
     rerender(<Button variant="danger">Delete</Button>);
     btn = screen.getByRole("button", { name: /delete/i });
-    expect(btn.className).toContain("bg-[#A32A2A]");
+    expect(btn.className).toContain("bg-danger-text");
   });
 
   it("handles loading state by disabling button and showing loading indicator", () => {
