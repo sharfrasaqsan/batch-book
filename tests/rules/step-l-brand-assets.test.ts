@@ -15,12 +15,13 @@ function readPngDimensions(filePath: string): { width: number; height: number } 
   };
 }
 
-test("manifests exist, use #1F5C4D theme_color, and all declared icons exist with matching sizes", () => {
+test("manifests exist, use #28307A theme_color and #FAF8F3 background_color, and all declared icons exist with matching sizes", () => {
   for (const manifestRel of ["public/manifest.webmanifest", "public/admin-manifest.webmanifest"]) {
     const manifestPath = path.join(ROOT, manifestRel);
     assert.ok(fs.existsSync(manifestPath), `${manifestRel} must exist`);
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    assert.equal(manifest.theme_color, "#1F5C4D", `${manifestRel} theme_color must be #1F5C4D`);
+    assert.equal(manifest.theme_color, "#28307A", `${manifestRel} theme_color must be #28307A`);
+    assert.equal(manifest.background_color, "#FAF8F3", `${manifestRel} background_color must be #FAF8F3`);
     assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
 
     let hasMaskable = false;

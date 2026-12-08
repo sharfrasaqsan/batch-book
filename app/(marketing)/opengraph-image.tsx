@@ -18,9 +18,9 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px",
-          backgroundColor: "#FAF9F6",
-          color: "#1C1F23",
-          borderTop: "12px solid #1F5C4D",
+          backgroundColor: "#FAF8F3",
+          color: "#1B1D2A",
+          borderTop: "12px solid #28307A",
         }}
       >
         <div
@@ -43,7 +43,7 @@ export default function OpenGraphImage() {
               width="44"
               height="44"
               rx="9"
-              stroke="#1F5C4D"
+              stroke="#28307A"
               strokeWidth="4.5"
             />
             <line
@@ -51,7 +51,7 @@ export default function OpenGraphImage() {
               y1="22"
               x2="44"
               y2="22"
-              stroke="#1F5C4D"
+              stroke="#28307A"
               strokeWidth="4.5"
               strokeLinecap="round"
             />
@@ -60,13 +60,13 @@ export default function OpenGraphImage() {
               y1="31.5"
               x2="44"
               y2="31.5"
-              stroke="#1F5C4D"
+              stroke="#28307A"
               strokeWidth="4.5"
               strokeLinecap="round"
             />
             <path
               d="M20 41.5L26 46.5L44 37.5"
-              stroke="#D97706"
+              stroke="#B87A0A"
               strokeWidth="4.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -76,7 +76,7 @@ export default function OpenGraphImage() {
             style={{
               fontSize: 26,
               fontWeight: 600,
-              color: "#1F5C4D",
+              color: "#28307A",
               letterSpacing: "0.02em",
             }}
           >
@@ -87,11 +87,11 @@ export default function OpenGraphImage() {
           <div style={{ fontSize: 58, fontWeight: 700, lineHeight: 1.12 }}>
             Run your tutorial college without the spreadsheets.
           </div>
-          <div style={{ fontSize: 28, color: "#5F6670", lineHeight: 1.4 }}>
+          <div style={{ fontSize: 28, color: "#5E6070", lineHeight: 1.4 }}>
             Timetables that cannot clash, fees you can track, teacher salaries worked out for you.
           </div>
         </div>
-        <div style={{ fontSize: 20, color: "#5F6670" }}>
+        <div style={{ fontSize: 20, color: "#5E6070" }}>
           Multi-tenant college management • LKR billing &amp; PDFs
         </div>
       </div>

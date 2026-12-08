@@ -20,14 +20,14 @@ interface RouteParams {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 36, fontSize: 9, fontFamily: "Helvetica", color: "#1C1F23", backgroundColor: "#FFFFFF" },
-  header: { borderBottomWidth: 1, borderBottomColor: "#E4E1DA", paddingBottom: 12, marginBottom: 16, flexDirection: "row", justifyContent: "space-between" },
+  page: { padding: 36, fontSize: 9, fontFamily: "Helvetica", color: "#1B1D2A", backgroundColor: "#FFFFFF" },
+  header: { borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingBottom: 12, marginBottom: 16, flexDirection: "row", justifyContent: "space-between" },
   logo: { width: 38, height: 38, marginBottom: 4, objectFit: "contain" },
-  collegeTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#1F5C4D", marginBottom: 2 },
-  collegeSubtitle: { fontSize: 8, color: "#5F6670" },
-  tableHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#1F5C4D", paddingBottom: 5, marginBottom: 6, fontFamily: "Helvetica-Bold" },
-  tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#F0EDE6", paddingVertical: 5 },
-  totalRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#1C1F23", fontFamily: "Helvetica-Bold", fontSize: 11 },
+  collegeTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#28307A", marginBottom: 2 },
+  collegeSubtitle: { fontSize: 8, color: "#5E6070" },
+  tableHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#28307A", paddingBottom: 5, marginBottom: 6, fontFamily: "Helvetica-Bold" },
+  tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingVertical: 5 },
+  totalRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#1B1D2A", fontFamily: "Helvetica-Bold", fontSize: 11 },
 });
 
 function buildInvoiceDoc(
@@ -47,7 +47,7 @@ function buildInvoiceDoc(
           </View>
           <View style={{ textAlign: "right" }}>
             <Text style={{ fontSize: 14, fontFamily: "Helvetica-Bold" }}>SALARY INVOICE</Text>
-            <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: "#1F5C4D" }}>
+            <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: "#28307A" }}>
               {inv.invoice_no}
             </Text>
             <Text style={styles.collegeSubtitle}>Month: {dateToMonthKey(inv.month)}</Text>

@@ -25,13 +25,13 @@ import { formatLKR } from "@/lib/money";
 import { checkCollegeFeature } from "@/lib/subscriptions";
 
 const styles = StyleSheet.create({
-  page: { padding: 36, fontSize: 9, fontFamily: "Helvetica", color: "#1C1F23", backgroundColor: "#FFFFFF" },
-  header: { borderBottomWidth: 1, borderBottomColor: "#E4E1DA", paddingBottom: 12, marginBottom: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  page: { padding: 36, fontSize: 9, fontFamily: "Helvetica", color: "#1B1D2A", backgroundColor: "#FFFFFF" },
+  header: { borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingBottom: 12, marginBottom: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   logo: { width: 36, height: 36, marginBottom: 4, objectFit: "contain" },
-  collegeTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#1F5C4D" },
-  subtitle: { fontSize: 8, color: "#5F6670" },
-  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: "#F0EDE6" },
-  sectionTitle: { fontSize: 12, fontFamily: "Helvetica-Bold", marginBottom: 8, color: "#1F5C4D" },
+  collegeTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#28307A" },
+  subtitle: { fontSize: 8, color: "#5E6070" },
+  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: "#E5E1D8" },
+  sectionTitle: { fontSize: 12, fontFamily: "Helvetica-Bold", marginBottom: 8, color: "#28307A" },
 });
 
 function buildReportDoc(

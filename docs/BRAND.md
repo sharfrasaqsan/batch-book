@@ -6,7 +6,7 @@ The brand mark (**Ledger Tick**) is an editorial, flat geometric emblem: an outl
 Available SVG master files in `public/brand/`:
 - `logo-mark.svg` — Full-colour mark (primary use on light surfaces)
 - `logo-mark-mono.svg` — Single-colour mark using `currentColor`
-- `logo-mark-white.svg` — Reversed white mark for dark or green surfaces
+- `logo-mark-white.svg` — Reversed white mark for dark or indigo surfaces
 - `logo-mark-email.png` — 2x PNG (`64x64`, displayed at `32x32`) for transactional email clients
 
 ## 2. Wordmark
@@ -17,10 +17,10 @@ Use `components/brand/Logo.tsx` (`variant="lockup"` or `variant="mark"`) for web
 ## 3. Colours
 | Role | Name | Hex | Notes |
 | --- | --- | --- | --- |
-| Primary Accent | Deep Ledger Green | `#1F5C4D` | Frame and two ledger lines (light surfaces); `#4EA892` in dark mode |
-| Secondary Accent | Warm Amber | `#D97706` | Check mark accent (`#F59E0B` in dark mode) |
-| Light Canvas | Editorial Paper | `#FAF9F6` | Default light background and icon backing |
-| Dark Ink / Surface | Charcoal Ink | `#1C1F23` | Wordmark text and dark-mode surface |
+| Primary Brand | Indigo Dye | `#28307A` | Frame and two ledger lines (light surfaces); `#9AA5F5` in dark mode |
+| Secondary Accent | Turmeric Gold | `#B87A0A` | Check mark accent (`#E3A93A` in dark mode); graphics only |
+| Light Canvas | Editorial Paper | `#FAF8F3` | Default light background and icon backing |
+| Dark Ink / Surface | Midnight Indigo | `#1B1D2A` | Wordmark text (`#12131C` / `#1A1C28` in dark mode) |
 
 Maximum two colours in the mark at any time. No gradients, drop shadows, glows, textures, or 3D effects.
 
@@ -31,9 +31,9 @@ Maximum two colours in the mark at any time. No gradients, drop shadows, glows, 
 
 ## 5. Correct & Incorrect Uses
 **Do:**
-- Use `logo-mark.svg` on `#FAF9F6` or `#FFFFFF` backgrounds.
+- Use `logo-mark.svg` on `#FAF8F3` or `#FFFFFF` backgrounds.
 - Use `logo-mark-mono.svg` when constrained to a single ink colour or inside monochrome headers/footers.
-- Use `logo-mark-white.svg` on dark (`#1C1F23`) or `#1F5C4D` backgrounds.
+- Use `logo-mark-white.svg` on dark (`#12131C`) or `#28307A` backgrounds.
 - Pair `aria-hidden="true"` with the mark when adjacent to the visible wordmark; provide `role="img"` and `aria-label` when used standalone.
 
 **Do not:**

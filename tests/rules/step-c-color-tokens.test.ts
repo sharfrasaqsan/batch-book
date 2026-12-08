@@ -56,13 +56,6 @@ test("UI components and pages do not use legacy green (#1F5C4D) or raw Tailwind 
   const legacyHexRe = /#(?:1F5C4D|17473B|E6F0EC|D8E8E1|C2DDD4|FAF9F6|E4E1DA|1C1F23|5F6670)\b/i;
   const rawTwRe = /\b(?:bg|text|border|ring|fill|stroke|from|via|to)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-\d{2,3})?(?:\/\d{1,3})?\b/;
 
-  // Files still pending Batch 5 asset/PDF migration are excluded until Batch 5 lands
-  const pendingBatch5 = new Set([
-    "app/layout.tsx",
-    "app/design/logo/page.tsx",
-    "app/(marketing)/opengraph-image.tsx",
-  ]);
-
   const scan = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
@@ -70,11 +63,7 @@ test("UI components and pages do not use legacy green (#1F5C4D) or raw Tailwind 
         scan(full);
       } else if (/\.(ts|tsx)$/.test(entry.name)) {
         const rel = path.relative(ROOT, full).replace(/\\/g, "/");
-        if (
-          rel.includes("/pdf/") ||
-          rel.startsWith("components/brand/") ||
-          pendingBatch5.has(rel)
-        ) {
+        if (rel.includes("/pdf/")) {
           continue;
         }
         const content = fs.readFileSync(full, "utf8");

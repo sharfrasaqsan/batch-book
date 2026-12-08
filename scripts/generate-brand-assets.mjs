@@ -84,10 +84,10 @@ async function main() {
     const icoBuffer = buildIcoFromPngs(icoEntries);
     fs.writeFileSync(path.join(ROOT, "app", "favicon.ico"), icoBuffer);
 
-    // 2. Apple touch icon (180x180 on solid #FAF9F6)
+    // 2. Apple touch icon (180x180 on solid #FAF8F3)
     const applePng = await renderSvgToPng(page, {
       size: 180,
-      background: "#FAF9F6",
+      background: "#FAF8F3",
       paddingRatio: 0.1,
     });
     fs.writeFileSync(path.join(ROOT, "app", "apple-icon.png"), applePng);
@@ -96,14 +96,14 @@ async function main() {
     fs.mkdirSync(path.join(ROOT, "public", "icons"), { recursive: true });
     const icon192 = await renderSvgToPng(page, {
       size: 192,
-      background: "#FAF9F6",
+      background: "#FAF8F3",
       paddingRatio: 0.08,
     });
     fs.writeFileSync(path.join(ROOT, "public", "icons", "icon-192.png"), icon192);
 
     const icon512 = await renderSvgToPng(page, {
       size: 512,
-      background: "#FAF9F6",
+      background: "#FAF8F3",
       paddingRatio: 0.08,
     });
     fs.writeFileSync(path.join(ROOT, "public", "icons", "icon-512.png"), icon512);
@@ -111,7 +111,7 @@ async function main() {
     // Maskable 512: central 80% safe zone = 409.6px; 12% padding -> 76% inner SVG -> mark is ~52% of canvas
     const iconMaskable512 = await renderSvgToPng(page, {
       size: 512,
-      background: "#FAF9F6",
+      background: "#FAF8F3",
       paddingRatio: 0.12,
     });
     fs.writeFileSync(path.join(ROOT, "public", "icons", "icon-maskable-512.png"), iconMaskable512);

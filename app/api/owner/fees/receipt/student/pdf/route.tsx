@@ -16,14 +16,14 @@ import { formatLKR } from "@/lib/money";
 import { dateToMonthKey, monthKeyToDate } from "@/lib/db";
 
 const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 10, fontFamily: "Helvetica", color: "#1C1F23", backgroundColor: "#FFFFFF" },
-  header: { borderBottomWidth: 1, borderBottomColor: "#E4E1DA", paddingBottom: 14, marginBottom: 18, alignItems: "center" },
+  page: { padding: 40, fontSize: 10, fontFamily: "Helvetica", color: "#1B1D2A", backgroundColor: "#FFFFFF" },
+  header: { borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingBottom: 14, marginBottom: 18, alignItems: "center" },
   logo: { width: 40, height: 40, marginBottom: 6, objectFit: "contain" },
-  collegeTitle: { fontSize: 18, fontFamily: "Helvetica-Bold", color: "#1F5C4D", marginBottom: 3 },
-  collegeSubtitle: { fontSize: 9, color: "#5F6670" },
-  tableHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#1F5C4D", paddingBottom: 5, marginBottom: 6, fontFamily: "Helvetica-Bold" },
-  tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#F0EDE6", paddingVertical: 5 },
-  totalRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#1C1F23", fontFamily: "Helvetica-Bold", fontSize: 11 },
+  collegeTitle: { fontSize: 18, fontFamily: "Helvetica-Bold", color: "#28307A", marginBottom: 3 },
+  collegeSubtitle: { fontSize: 9, color: "#5E6070" },
+  tableHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#28307A", paddingBottom: 5, marginBottom: 6, fontFamily: "Helvetica-Bold" },
+  tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingVertical: 5 },
+  totalRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#1B1D2A", fontFamily: "Helvetica-Bold", fontSize: 11 },
 });
 
 function buildStudentStatementDoc(

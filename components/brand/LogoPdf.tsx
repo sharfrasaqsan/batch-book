@@ -7,8 +7,8 @@ export interface LogoPdfProps {
 }
 
 export function LogoPdf({ size = 28, monochrome = false }: LogoPdfProps) {
-  const primary = monochrome ? "#1C1F23" : "#1F5C4D";
-  const accent = monochrome ? "#1C1F23" : "#D97706";
+  const primary = monochrome ? "#1B1D2A" : "#28307A";
+  const accent = monochrome ? "#1B1D2A" : "#B87A0A";
 
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64">

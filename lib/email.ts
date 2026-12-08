@@ -92,24 +92,24 @@ ${collegeName} Administration
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${subject}</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #FAF9F6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1C1F23;">
-  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #FAF9F6; padding: 32px 16px;">
+<body style="margin: 0; padding: 0; background-color: #FAF8F3; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1B1D2A;">
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #FAF8F3; padding: 32px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" style="max-width: 560px; background-color: #FFFFFF; border: 1px solid #E4E1DA; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+        <table role="presentation" width="100%" style="max-width: 560px; background-color: #FFFFFF; border: 1px solid #E5E1D8; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
           <!-- Header Banner -->
           <tr>
-            <td style="background-color: #1F5C4D; padding: 24px 32px; text-align: left;">
+            <td style="background-color: #28307A; padding: 24px 32px; text-align: left;">
               <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="padding-right: 12px; vertical-align: middle;">
-                    <img src="${emailLogoUrl}" alt="" width="32" height="32" style="display: block; border: 0; background-color: #FAF9F6; border-radius: 6px; padding: 4px;" />
+                    <img src="${emailLogoUrl}" alt="" width="32" height="32" style="display: block; border: 0; background-color: #FAF8F3; border-radius: 6px; padding: 4px;" />
                   </td>
                   <td style="vertical-align: middle;">
                     <h1 style="margin: 0; color: #FFFFFF; font-size: 20px; font-weight: 700; letter-spacing: -0.01em;">
                       ${collegeName}
                     </h1>
-                    <p style="margin: 4px 0 0 0; color: #E6F0EC; font-size: 13px;">
+                    <p style="margin: 4px 0 0 0; color: #E8EAF6; font-size: 13px;">
                       Teacher Portal Access
                     </p>
                   </td>
@@ -121,37 +121,37 @@ ${collegeName} Administration
           <!-- Main Content -->
           <tr>
             <td style="padding: 32px;">
-              <h2 style="margin: 0 0 16px 0; color: #1C1F23; font-size: 18px; font-weight: 600;">
+              <h2 style="margin: 0 0 16px 0; color: #1B1D2A; font-size: 18px; font-weight: 600;">
                 Welcome, ${teacherName}!
               </h2>
-              <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #3A4048;">
+              <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #1B1D2A;">
                 An official faculty account has been created for you in the <strong>${collegeName} App</strong>. You can now access your teacher dashboard to record attendance, manage class schedules, and review monthly salary summaries.
               </p>
 
               <!-- Credentials Box -->
-              <div style="background-color: #FAF9F6; border: 1px solid #E4E1DA; border-radius: 6px; padding: 20px; margin: 24px 0;">
-                <div style="font-size: 11px; font-weight: 700; color: #5F6670; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">
+              <div style="background-color: #FAF8F3; border: 1px solid #E5E1D8; border-radius: 6px; padding: 20px; margin: 24px 0;">
+                <div style="font-size: 11px; font-weight: 700; color: #5E6070; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">
                   Your Login Credentials
                 </div>
 
                 <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="font-size: 14px;">
                   <tr>
-                    <td style="padding: 6px 0; color: #5F6670; width: 140px; font-size: 13px;">Login Portal:</td>
+                    <td style="padding: 6px 0; color: #5E6070; width: 140px; font-size: 13px;">Login Portal:</td>
                     <td style="padding: 6px 0; font-weight: 600;">
-                      <a href="${loginUrl}" style="color: #1F5C4D; text-decoration: none;">${loginUrl}</a>
+                      <a href="${loginUrl}" style="color: #28307A; text-decoration: none;">${loginUrl}</a>
                     </td>
                   </tr>
                   <tr>
-                    <td style="padding: 6px 0; color: #5F6670; font-size: 13px;">Email Address:</td>
-                    <td style="padding: 6px 0; font-weight: 600; color: #1C1F23;">${teacherEmail}</td>
+                    <td style="padding: 6px 0; color: #5E6070; font-size: 13px;">Email Address:</td>
+                    <td style="padding: 6px 0; font-weight: 600; color: #1B1D2A;">${teacherEmail}</td>
                   </tr>
                   ${
                     temporaryPassword
                       ? `
                   <tr>
-                    <td style="padding: 6px 0; color: #5F6670; font-size: 13px;">Temporary Password:</td>
+                    <td style="padding: 6px 0; color: #5E6070; font-size: 13px;">Temporary Password:</td>
                     <td style="padding: 6px 0;">
-                      <code style="background-color: #E6F0EC; color: #1F5C4D; padding: 3px 8px; border-radius: 4px; font-family: monospace; font-size: 14px; font-weight: 700;">
+                      <code style="background-color: #E8EAF6; color: #28307A; padding: 3px 8px; border-radius: 4px; font-family: monospace; font-size: 14px; font-weight: 700;">
                         ${temporaryPassword}
                       </code>
                     </td>
@@ -163,7 +163,7 @@ ${collegeName} Administration
 
               <!-- Action Button -->
               <div style="text-align: center; margin: 28px 0 24px 0;">
-                <a href="${loginUrl}" style="display: inline-block; background-color: #1F5C4D; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <a href="${loginUrl}" style="display: inline-block; background-color: #28307A; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
                   Sign In to Teacher Portal &rarr;
                 </a>
               </div>
@@ -172,9 +172,9 @@ ${collegeName} Administration
                 resetLink
                   ? `
               <!-- Reset Password Link -->
-              <p style="margin: 20px 0 0 0; font-size: 12px; line-height: 1.5; color: #5F6670; text-align: center;">
+              <p style="margin: 20px 0 0 0; font-size: 12px; line-height: 1.5; color: #5E6070; text-align: center;">
                 Prefer to set your own password right away? Use this secure link:<br>
-                <a href="${resetLink}" style="color: #1F5C4D; word-break: break-all;">${resetLink}</a>
+                <a href="${resetLink}" style="color: #28307A; word-break: break-all;">${resetLink}</a>
               </p>`
                   : ""
               }
@@ -183,7 +183,7 @@ ${collegeName} Administration
 
           <!-- Footer -->
           <tr>
-            <td style="background-color: #FAF9F6; border-top: 1px solid #E4E1DA; padding: 16px 32px; text-align: center; font-size: 12px; color: #5F6670;">
+            <td style="background-color: #FAF8F3; border-top: 1px solid #E5E1D8; padding: 16px 32px; text-align: center; font-size: 12px; color: #5E6070;">
               &copy; ${new Date().getFullYear()} ${collegeName}. All rights reserved.<br>
               This is an automated administrative notification.
             </td>
@@ -339,32 +339,32 @@ export function buildPlatformNotificationEmail(opts: {
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background-color:#FAF9F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1F23;">
-  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#FAF9F6;padding:28px 16px;">
+<body style="margin:0;padding:0;background-color:#FAF8F3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1B1D2A;">
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#FAF8F3;padding:28px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E4E1DA;border-radius:8px;overflow:hidden;">
+        <table role="presentation" width="100%" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E5E1D8;border-radius:8px;overflow:hidden;">
           <tr>
-            <td style="background-color:#1F5C4D;padding:20px 28px;">
+            <td style="background-color:#28307A;padding:20px 28px;">
               <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="padding-right:12px;vertical-align:middle;">
-                    <img src="${emailLogoUrl}" alt="" width="28" height="28" style="display:block;border:0;background-color:#FAF9F6;border-radius:6px;padding:3px;" />
+                    <img src="${emailLogoUrl}" alt="" width="28" height="28" style="display:block;border:0;background-color:#FAF8F3;border-radius:6px;padding:3px;" />
                   </td>
                   <td style="vertical-align:middle;">
                     <h1 style="margin:0;color:#FFFFFF;font-size:18px;font-weight:700;">${opts.heading}</h1>
-                    ${opts.subtitle ? `<p style="margin:4px 0 0 0;color:#E6F0EC;font-size:12px;">${opts.subtitle}</p>` : ""}
+                    ${opts.subtitle ? `<p style="margin:4px 0 0 0;color:#E8EAF6;font-size:12px;">${opts.subtitle}</p>` : ""}
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:24px 28px;font-size:14px;line-height:1.6;color:#1C1F23;">
+            <td style="padding:24px 28px;font-size:14px;line-height:1.6;color:#1B1D2A;">
               ${opts.bodyLines.map((line) => `<p style="margin:0 0 10px 0;">${line}</p>`).join("")}
               ${
                 opts.ctaUrl
-                  ? `<div style="margin-top:20px;"><a href="${opts.ctaUrl}" style="display:inline-block;background-color:#1F5C4D;color:#FFFFFF;font-size:13px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">${opts.ctaLabel || "Open Console"} &rarr;</a></div>`
+                  ? `<div style="margin-top:20px;"><a href="${opts.ctaUrl}" style="display:inline-block;background-color:#28307A;color:#FFFFFF;font-size:13px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">${opts.ctaLabel || "Open Console"} &rarr;</a></div>`
                   : ""
               }
             </td>

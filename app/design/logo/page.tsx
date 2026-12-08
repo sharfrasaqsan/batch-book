@@ -10,13 +10,13 @@ type MarkProps = {
 };
 
 /**
- * Option A: Solid rounded square (primary) with two knocked-out horizontal ledger
- * lines and a warm turmeric check mark in place of the third line.
+ * Option A: Solid rounded square (#28307A) with two knocked-out horizontal ledger
+ * lines and a turmeric gold check mark in place of the third line.
  */
 function LedgerTickOptionA({ size, monochrome = false, onDark = false }: MarkProps) {
   const maskId = `ledger-a-${size}-${monochrome ? "m" : "c"}-${onDark ? "d" : "l"}`;
-  const primary = monochrome ? "currentColor" : "var(--primary)";
-  const accent = monochrome ? "currentColor" : "var(--accent)";
+  const primary = monochrome ? "currentColor" : onDark ? "#9AA5F5" : "#28307A";
+  const accent = monochrome ? "currentColor" : "#E3A93A";
 
   return (
     <svg
@@ -82,12 +82,12 @@ function LedgerTickOptionA({ size, monochrome = false, onDark = false }: MarkPro
 }
 
 /**
- * Option B: Outlined rounded square (primary) with two horizontal ledger lines
- * and a warm amber check mark in place of the third line.
+ * Option B: Outlined rounded square (#28307A) with two horizontal ledger lines
+ * and a turmeric gold check mark in place of the third line.
  */
 function LedgerTickOptionB({ size, monochrome = false, onDark = false }: MarkProps) {
-  const primary = monochrome ? "currentColor" : "var(--primary)";
-  const accent = monochrome ? "currentColor" : "var(--accent)";
+  const primary = monochrome ? "currentColor" : onDark ? "#9AA5F5" : "#28307A";
+  const accent = monochrome ? "currentColor" : onDark ? "#E3A93A" : "#B87A0A";
 
   return (
     <svg
@@ -137,13 +137,13 @@ function LedgerTickOptionB({ size, monochrome = false, onDark = false }: MarkPro
 }
 
 /**
- * Option C: Solid rounded square (primary) with editorial heavier stroke weight,
- * stepped second line, and warm amber check mark in the lower row.
+ * Option C: Solid rounded square (#28307A) with editorial heavier stroke weight,
+ * stepped second line, and turmeric gold check mark in the lower row.
  */
 function LedgerTickOptionC({ size, monochrome = false, onDark = false }: MarkProps) {
   const maskId = `ledger-c-${size}-${monochrome ? "m" : "c"}-${onDark ? "d" : "l"}`;
-  const primary = monochrome ? "currentColor" : "var(--primary)";
-  const accent = monochrome ? "currentColor" : "var(--accent)";
+  const primary = monochrome ? "currentColor" : onDark ? "#9AA5F5" : "#28307A";
+  const accent = monochrome ? "currentColor" : "#E3A93A";
 
   return (
     <svg
@@ -215,14 +215,14 @@ const OPTIONS = [
     id: "A",
     title: "Option A — Solid Ledger + Amber Check (Recommended)",
     description:
-      "Solid indigo rounded square (rx=10) with two equal knocked-out ledger lines and a warm turmeric check mark in place of the third line. High silhouette contrast at 16px.",
+      "Solid #28307A rounded square (rx=10) with two equal knocked-out ledger lines and a turmeric gold check mark in place of the third line. High silhouette contrast at 16px.",
     Component: LedgerTickOptionA,
   },
   {
     id: "B",
     title: "Option B — Framed Ledger + Amber Check",
     description:
-      "Outlined indigo rounded square with matching horizontal lines and warm turmeric check mark. Lighter visual weight on editorial backgrounds.",
+      "Outlined #28307A rounded square with matching horizontal lines and turmeric gold check mark. Lighter visual weight on editorial backgrounds.",
     Component: LedgerTickOptionB,
   },
   {
@@ -250,8 +250,8 @@ export default function DesignLogoPreviewPage() {
             Ledger Tick — Logo Concept Preview
           </h1>
           <p className="text-sm text-text-muted mt-2 max-w-2xl">
-            Clean geometric SVG marks tested at 16, 32, 64, and 128 px on light and
-            dark surfaces, in full colour (indigo + turmeric) and single colour
+            Clean geometric SVG marks tested at 16, 32, 64, and 128 px on light (#FAF8F3) and
+            dark (#12131C) surfaces, in full colour (#28307A + turmeric gold) and single colour
             (currentColor). This route returns 404 in production.
           </p>
         </header>
@@ -272,7 +272,7 @@ export default function DesignLogoPreviewPage() {
                 {/* Light Surface: Full Colour */}
                 <div className="rounded-md border border-border bg-background p-5 space-y-3">
                   <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                    Light · Full Colour
+                    Light (#FAF8F3) · Full Colour
                   </div>
                   <div className="flex items-end gap-6 flex-wrap">
                     {SIZES.map((sz) => (
@@ -289,7 +289,7 @@ export default function DesignLogoPreviewPage() {
                 {/* Light Surface: Single Colour */}
                 <div className="rounded-md border border-border bg-background text-text-main p-5 space-y-3">
                   <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                    Light · Single Colour
+                    Light (#FAF8F3) · Single Colour
                   </div>
                   <div className="flex items-end gap-6 flex-wrap">
                     {SIZES.map((sz) => (
@@ -304,9 +304,9 @@ export default function DesignLogoPreviewPage() {
                 </div>
 
                 {/* Dark Surface: Full Colour */}
-                <div className="rounded-md border border-border bg-text-main text-background p-5 space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-background/70">
-                    Dark · Full Colour
+                <div className="rounded-md border border-[#2C3138] bg-text-main text-background p-5 space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#A0A8B0]">
+                    Dark (#12131C) · Full Colour
                   </div>
                   <div className="flex items-end gap-6 flex-wrap">
                     {SIZES.map((sz) => (
@@ -314,16 +314,16 @@ export default function DesignLogoPreviewPage() {
                         <div className="flex items-center justify-center p-1">
                           <Component size={sz} onDark />
                         </div>
-                        <span className="text-xs tabular-nums text-background/70">{sz}px</span>
+                        <span className="text-xs tabular-nums text-[#A0A8B0]">{sz}px</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Dark Surface: Single Colour */}
-                <div className="rounded-md border border-border bg-text-main text-background p-5 space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-background/70">
-                    Dark · Single Colour
+                <div className="rounded-md border border-[#2C3138] bg-text-main text-background p-5 space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#A0A8B0]">
+                    Dark (#12131C) · Single Colour
                   </div>
                   <div className="flex items-end gap-6 flex-wrap">
                     {SIZES.map((sz) => (
@@ -331,7 +331,7 @@ export default function DesignLogoPreviewPage() {
                         <div className="flex items-center justify-center p-1">
                           <Component size={sz} monochrome onDark />
                         </div>
-                        <span className="text-xs tabular-nums text-background/70">{sz}px</span>
+                        <span className="text-xs tabular-nums text-[#A0A8B0]">{sz}px</span>
                       </div>
                     ))}
                   </div>
