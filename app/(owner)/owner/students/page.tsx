@@ -435,12 +435,12 @@ export default function OwnerStudentsPage() {
       </div>
 
       {/* Count Indicator */}
-      <div className="flex items-center justify-between text-xs text-[#5F6670] mb-3 px-1">
+      <div className="flex items-center justify-between text-xs text-text-muted mb-3 px-1">
         <span>
           Total: <strong>{filteredStudents.length}</strong> students in Year {activeYear}
         </span>
         {selectedGrade !== "all" && (
-          <span className="bg-[#E6F0EC] text-[#1F5C4D] px-2 py-0.5 rounded font-medium">
+          <span className="bg-primary-soft text-primary px-2 py-0.5 rounded font-medium">
             {selectedGrade}
           </span>
         )}
@@ -470,21 +470,21 @@ export default function OwnerStudentsPage() {
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <Link
                       href={`/owner/students/${student.id}`}
-                      className="font-semibold text-sm text-[#1C1F23] hover:text-[#1F5C4D] transition-colors"
+                      className="font-semibold text-sm text-text-main hover:text-primary transition-colors"
                     >
                       {student.name}
                     </Link>
                     {student.admissionFee?.status === "unpaid" && (
                       <span
-                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] shrink-0"
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-warning-bg text-warning-text border border-warning-border shrink-0"
                         title="Admission Fee Unpaid"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
                         <span>Admission Unpaid</span>
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs text-[#5F6670] mt-0.5">
+                  <div className="flex items-center gap-1.5 text-xs text-text-muted mt-0.5">
                     <School className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                     <span className="truncate">{student.school || "School Not Specified"}</span>
                   </div>
@@ -498,7 +498,7 @@ export default function OwnerStudentsPage() {
                 const subjectAbbrs = getDeduplicatedSubjectAbbreviations(student.enrolledSubjects);
                 return (
                   <div className="flex flex-col items-start gap-1">
-                    <span className="px-2.5 py-0.5 rounded text-[11px] font-medium bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/20">
+                    <span className="px-2.5 py-0.5 rounded text-[11px] font-medium bg-primary-soft text-primary border border-primary/20">
                       {student.grade}
                     </span>
                     {subjectAbbrs.length > 0 && (
@@ -531,9 +531,9 @@ export default function OwnerStudentsPage() {
               header: "Guardian Contact",
               render: (student) => (
                 <div className="text-xs">
-                  <div className="font-medium text-[#1C1F23]">{student.guardianName}</div>
-                  <div className="text-[#5F6670] tabular-nums flex items-center gap-1 mt-0.5">
-                    <Phone className="w-3 h-3 text-[#5F6670]" />
+                  <div className="font-medium text-text-main">{student.guardianName}</div>
+                  <div className="text-text-muted tabular-nums flex items-center gap-1 mt-0.5">
+                    <Phone className="w-3 h-3 text-text-muted" />
                     <span>{student.guardianPhone}</span>
                   </div>
                 </div>
@@ -543,7 +543,7 @@ export default function OwnerStudentsPage() {
               key: "joinedAt",
               header: "Joined Date",
               render: (student) => (
-                <span className="text-xs text-[#5F6670] tabular-nums">
+                <span className="text-xs text-text-muted tabular-nums">
                   {formatColomboDate(student.joinedAt)}
                 </span>
               ),
@@ -559,7 +559,7 @@ export default function OwnerStudentsPage() {
                     onClick={() => openEditSheet(student)}
                     title={`Edit ${student.name}`}
                     aria-label={`Edit ${student.name}`}
-                    className="w-8 h-8 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#1F5C4D] hover:bg-[#E6F0EC] border border-[#E4E1DA] hover:border-[#1F5C4D]/30 transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-md flex items-center justify-center text-text-muted hover:text-primary hover:bg-primary-soft border border-border hover:border-primary/30 transition-colors cursor-pointer"
                   >
                     <Edit className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
@@ -568,12 +568,12 @@ export default function OwnerStudentsPage() {
                     onClick={() => setDeletingStudent(student)}
                     title={`Delete ${student.name}`}
                     aria-label={`Delete ${student.name}`}
-                    className="w-8 h-8 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] border border-[#E4E1DA] hover:border-[#A32A2A]/30 transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-md flex items-center justify-center text-text-muted hover:text-danger-text hover:bg-danger-bg border border-border hover:border-danger-text/30 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
                   <Link href={`/owner/students/${student.id}`}>
-                    <Button variant="secondary" className="text-xs h-8 px-2.5 gap-1 text-[#1F5C4D]">
+                    <Button variant="secondary" className="text-xs h-8 px-2.5 gap-1 text-primary">
                       <span>Profile</span>
                       <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </Button>
@@ -618,11 +618,11 @@ export default function OwnerStudentsPage() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <Link
                         href={`/owner/students/${student.id}`}
-                        className="font-semibold text-sm text-[#1C1F23] hover:text-[#1F5C4D] transition-colors"
+                        className="font-semibold text-sm text-text-main hover:text-primary transition-colors"
                       >
                         {student.name}
                       </Link>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/20">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-primary-soft text-primary border border-primary/20">
                         {student.grade}
                       </span>
                     </div>
@@ -652,8 +652,8 @@ export default function OwnerStudentsPage() {
                       );
                     })()}
 
-                    <div className="flex items-center gap-1.5 text-xs text-[#5F6670] mt-1">
-                      <School className="w-3.5 h-3.5 text-[#5F6670] shrink-0" strokeWidth={1.75} />
+                    <div className="flex items-center gap-1.5 text-xs text-text-muted mt-1">
+                      <School className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.75} />
                       <span className="truncate">{student.school}</span>
                     </div>
                   </div>
@@ -661,32 +661,32 @@ export default function OwnerStudentsPage() {
                   {isUnpaid && (
                     <div className="shrink-0">
                       <span
-                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] shrink-0"
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-warning-bg text-warning-text border border-warning-border shrink-0"
                         title="Admission Fee Unpaid"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
                         <span>Admission Unpaid</span>
                       </span>
                     </div>
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#5F6670] pt-2 border-t border-[#E4E1DA] bg-[#FAF9F6] p-2.5 rounded">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-text-muted pt-2 border-t border-border bg-background p-2.5 rounded">
                   <div className="flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-[#5F6670] shrink-0" strokeWidth={1.75} />
+                    <User className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.75} />
                     <span>
-                      Guardian: <strong className="text-[#1C1F23]">{student.guardianName}</strong>
+                      Guardian: <strong className="text-text-main">{student.guardianName}</strong>
                     </span>
                   </div>
 
                   <div className="flex items-center gap-1.5 tabular-nums">
-                    <Phone className="w-3.5 h-3.5 text-[#5F6670] shrink-0" strokeWidth={1.75} />
+                    <Phone className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.75} />
                     <span>{student.guardianPhone}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between pt-1 text-xs">
-                  <div className="flex items-center gap-1 text-[11px] text-[#5F6670]">
+                  <div className="flex items-center gap-1 text-[11px] text-text-muted">
                     <Calendar className="w-3 h-3" strokeWidth={1.75} />
                     <span>Joined: {formatColomboDate(student.joinedAt)}</span>
                   </div>
@@ -697,7 +697,7 @@ export default function OwnerStudentsPage() {
                       onClick={() => openEditSheet(student)}
                       title={`Edit ${student.name}`}
                       aria-label={`Edit ${student.name}`}
-                      className="w-8 h-8 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#1F5C4D] hover:bg-[#E6F0EC] border border-[#E4E1DA] hover:border-[#1F5C4D]/30 transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-md flex items-center justify-center text-text-muted hover:text-primary hover:bg-primary-soft border border-border hover:border-primary/30 transition-colors cursor-pointer"
                     >
                       <Edit className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
@@ -707,13 +707,13 @@ export default function OwnerStudentsPage() {
                       onClick={() => setDeletingStudent(student)}
                       title={`Delete ${student.name}`}
                       aria-label={`Delete ${student.name}`}
-                      className="w-8 h-8 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] border border-[#E4E1DA] hover:border-[#A32A2A]/30 transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-md flex items-center justify-center text-text-muted hover:text-danger-text hover:bg-danger-bg border border-border hover:border-danger-text/30 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
 
                     <Link href={`/owner/students/${student.id}`}>
-                      <Button variant="secondary" className="text-xs h-8 px-2.5 gap-1 text-[#1F5C4D]">
+                      <Button variant="secondary" className="text-xs h-8 px-2.5 gap-1 text-primary">
                         <span>Profile</span>
                         <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </Button>
@@ -746,14 +746,14 @@ export default function OwnerStudentsPage() {
       >
         <form onSubmit={handleSaveStudent} className="flex flex-col gap-4">
           {formError && (
-            <div className="p-3 text-xs text-[#A32A2A] bg-[#FBE9E7] border border-[#A32A2A]/20 rounded">
+            <div className="p-3 text-xs text-danger-text bg-danger-bg border border-danger-text/20 rounded">
               {formError}
             </div>
           )}
 
           {editingStudent && (
-            <div className="p-2.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded text-xs flex items-center gap-2 text-[#5F6670]">
-              <ShieldAlert className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.75} />
+            <div className="p-2.5 bg-background border border-border rounded text-xs flex items-center gap-2 text-text-muted">
+              <ShieldAlert className="w-4 h-4 text-primary shrink-0" strokeWidth={1.75} />
               <span>
                 Permanent registration: <strong>Joined {formatColomboDate(editingStudent.joinedAt)}</strong>. (Immutable)
               </span>
@@ -841,22 +841,22 @@ export default function OwnerStudentsPage() {
           </Field>
 
           {/* Enrolling Classes Selection Card - Shows ONLY classes related to the selected grade */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="font-semibold text-xs text-[#1C1F23]">Enrolling Classes</h4>
-                  <span className="bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/20 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums">
+                  <h4 className="font-semibold text-xs text-text-main">Enrolling Classes</h4>
+                  <span className="bg-primary-soft text-primary border border-primary/20 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums">
                     {selectedClassIds.length} selected
                   </span>
                   {selectedClassIds.length > 0 && selectedClassesTotalMonthlyFee > 0 && (
-                    <span className="bg-[#FFFFFF] text-[#1F5C4D] border border-[#1F5C4D]/30 px-2 py-0.5 rounded text-[10px] font-bold tabular-nums shadow-xs">
+                    <span className="bg-surface text-primary border border-primary/30 px-2 py-0.5 rounded text-[10px] font-bold tabular-nums shadow-xs">
                       Total: <MoneyText amount={selectedClassesTotalMonthlyFee} />/mo
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-[#5F6670] mt-0.5">
-                  Showing classes for <strong className="text-[#1C1F23]">{formGrade || "selected grade"}</strong> in Year {activeYear}
+                <p className="text-[11px] text-text-muted mt-0.5">
+                  Showing classes for <strong className="text-text-main">{formGrade || "selected grade"}</strong> in Year {activeYear}
                 </p>
               </div>
 
@@ -872,7 +872,7 @@ export default function OwnerStudentsPage() {
                       setSelectedClassIds((prev) => Array.from(new Set([...prev, ...relatedIds])));
                     }
                   }}
-                  className="text-[11px] text-[#1F5C4D] hover:underline font-medium shrink-0 pt-0.5 cursor-pointer"
+                  className="text-[11px] text-primary hover:underline font-medium shrink-0 pt-0.5 cursor-pointer"
                 >
                   {relatedClasses.every((c) => selectedClassIds.includes(c.id))
                     ? "Deselect All"
@@ -887,10 +887,10 @@ export default function OwnerStudentsPage() {
                 <Skeleton height="56px" />
               </div>
             ) : relatedClasses.length === 0 ? (
-              <div className="p-4 bg-[#FFFFFF] border border-[#E4E1DA] rounded text-center text-xs text-[#5F6670]">
-                <BookOpen className="w-5 h-5 mx-auto mb-1 text-[#5F6670]/60" strokeWidth={1.5} />
-                <p className="font-medium text-[#1C1F23]">No active classes found for {formGrade}</p>
-                <p className="text-[11px] mt-0.5 text-[#5F6670]">
+              <div className="p-4 bg-surface border border-border rounded text-center text-xs text-text-muted">
+                <BookOpen className="w-5 h-5 mx-auto mb-1 text-text-muted/60" strokeWidth={1.5} />
+                <p className="font-medium text-text-main">No active classes found for {formGrade}</p>
+                <p className="text-[11px] mt-0.5 text-text-muted">
                   Classes created for {formGrade} in Academic Year {activeYear} will appear here.
                 </p>
               </div>
@@ -911,38 +911,38 @@ export default function OwnerStudentsPage() {
                       }}
                       className={`p-2.5 rounded border transition-colors cursor-pointer select-none flex items-start gap-3 ${
                         isSelected
-                          ? "bg-[#E6F0EC] border-[#1F5C4D]/40 text-[#1C1F23]"
-                          : "bg-[#FFFFFF] border-[#E4E1DA] hover:border-[#1F5C4D]/30 text-[#1C1F23]"
+                          ? "bg-primary-soft border-primary/40 text-text-main"
+                          : "bg-surface border-border hover:border-primary/30 text-text-main"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => {}} // handled by parent div onClick
-                        className="mt-0.5 w-4 h-4 rounded text-[#1F5C4D] focus:ring-[#1F5C4D] border-[#E4E1DA] cursor-pointer shrink-0"
+                        className="mt-0.5 w-4 h-4 rounded text-primary focus:ring-primary/40 border-border cursor-pointer shrink-0"
                       />
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-xs text-[#1C1F23] truncate">
+                          <span className="font-semibold text-xs text-text-main truncate">
                             {cls.name || `${cls.grade} ${cls.subject}`}
                           </span>
                           {fee ? (
-                            <span className="text-[11px] font-semibold text-[#1F5C4D] tabular-nums shrink-0">
+                            <span className="text-[11px] font-semibold text-primary tabular-nums shrink-0">
                               <MoneyText amount={fee} />/mo
                             </span>
                           ) : null}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-[#5F6670]">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-text-muted">
                           <span className="flex items-center gap-1">
-                            <GraduationCap className="w-3 h-3 text-[#1F5C4D] shrink-0" strokeWidth={1.75} />
+                            <GraduationCap className="w-3 h-3 text-primary shrink-0" strokeWidth={1.75} />
                             <span className="truncate">{cls.teacherName || "Unassigned"}</span>
                           </span>
 
                           {slots.length > 0 ? (
                             <span className="flex items-center gap-1 text-[11px]">
-                              <Clock className="w-3 h-3 text-[#5F6670] shrink-0" strokeWidth={1.75} />
+                              <Clock className="w-3 h-3 text-text-muted shrink-0" strokeWidth={1.75} />
                               <span className="tabular-nums font-mono text-[10.5px]">
                                 {slots
                                   .map((s) => `${getWeekdayName(s.weekday).slice(0, 3)} ${formatTimeRange(s.startTime, s.endTime)}`)
@@ -950,7 +950,7 @@ export default function OwnerStudentsPage() {
                               </span>
                             </span>
                           ) : (
-                            <span className="text-[#5F6670]/80 italic">No schedule set</span>
+                            <span className="text-text-muted/80 italic">No schedule set</span>
                           )}
                         </div>
                       </div>
@@ -961,11 +961,11 @@ export default function OwnerStudentsPage() {
             )}
 
             {selectedClassIds.length > 0 && (
-              <div className="pt-2.5 border-t border-[#E4E1DA] flex items-center justify-between text-xs">
-                <span className="text-[#5F6670] text-[11px] font-medium">
+              <div className="pt-2.5 border-t border-border flex items-center justify-between text-xs">
+                <span className="text-text-muted text-[11px] font-medium">
                   Total Monthly Fee ({selectedClassIds.length} {selectedClassIds.length === 1 ? "class" : "classes"}):
                 </span>
-                <span className="font-bold text-[#1F5C4D] tabular-nums text-xs">
+                <span className="font-bold text-primary tabular-nums text-xs">
                   <MoneyText amount={selectedClassesTotalMonthlyFee} />/mo
                 </span>
               </div>
@@ -973,10 +973,10 @@ export default function OwnerStudentsPage() {
           </div>
 
           {/* Admission Fee Card */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
             <div>
-              <h4 className="font-semibold text-xs text-[#1C1F23]">Admission Fee</h4>
-              <p className="text-[11px] text-[#5F6670]">One-time fee per student (defaults to unpaid for new students)</p>
+              <h4 className="font-semibold text-xs text-text-main">Admission Fee</h4>
+              <p className="text-[11px] text-text-muted">One-time fee per student (defaults to unpaid for new students)</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1004,7 +1004,7 @@ export default function OwnerStudentsPage() {
             </div>
 
             {formFeeStatus === "paid" && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#E4E1DA]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-border">
                 <Field id="student-fee-method" label="Payment Method">
                   <Select
                     value={formFeeMethod}

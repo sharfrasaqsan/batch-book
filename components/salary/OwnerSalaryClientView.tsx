@@ -244,8 +244,8 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
         <div
           className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-[6px] border text-sm font-medium shadow-sm transition-all ${
             toastMsg.type === "success"
-              ? "bg-[#E6F0EC] text-[#1F5C4D] border-[#C2DDD4]"
-              : "bg-[#FBE9E7] text-[#A32A2A] border-[#F5C7C3]"
+              ? "bg-primary-soft text-primary border-primary/30"
+              : "bg-danger-bg text-danger-text border-danger-border"
           }`}
         >
           {toastMsg.text}
@@ -253,19 +253,19 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
       )}
 
       {/* Month Navigator Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-3 rounded-md border border-[#E4E1DA]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-3 rounded-md border border-border">
         <div className="flex items-center space-x-2">
           <Button
             variant="quiet"
             size="sm"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-border"
           >
-            <ChevronLeft className="w-5 h-5 text-[#5F6670]" />
+            <ChevronLeft className="w-5 h-5 text-text-muted" />
           </Button>
 
-          <div className="px-3 py-1 font-semibold text-[#1C1F23] text-sm min-w-[170px] text-center bg-[#FAF9F6] border border-[#E4E1DA] rounded">
+          <div className="px-3 py-1 font-semibold text-text-main text-sm min-w-[170px] text-center bg-background border border-border rounded">
             {formatMonthDisplay(selectedMonth)}
           </div>
 
@@ -274,9 +274,9 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
             size="sm"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-border"
           >
-            <ChevronRight className="w-5 h-5 text-[#5F6670]" />
+            <ChevronRight className="w-5 h-5 text-text-muted" />
           </Button>
         </div>
 
@@ -296,81 +296,81 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="p-3.5 border-[#C2DDD4] bg-[#E6F0EC]/30">
+        <Card className="p-3.5 border-primary/30 bg-primary-soft/30">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#1F5C4D] font-semibold">Ready to Pay</span>
-            <span className="text-[11px] font-medium text-[#1F5C4D] bg-white/80 px-2 py-0.5 rounded-full border border-[#C2DDD4]">
+            <span className="text-xs text-primary font-semibold">Ready to Pay</span>
+            <span className="text-[11px] font-medium text-primary bg-white/80 px-2 py-0.5 rounded-full border border-primary/30">
               Ready
             </span>
           </div>
-          <div className="text-xl font-bold text-[#1F5C4D] mt-1 tabular-nums">
+          <div className="text-xl font-bold text-primary mt-1 tabular-nums">
             {formatLKR(totalReadyAcrossAll)}
           </div>
-          <div className="text-[11px] text-[#5F6670] mt-0.5">
+          <div className="text-[11px] text-text-muted mt-0.5">
             Classes meeting session targets
           </div>
         </Card>
 
-        <Card className="p-3.5 border-[#E4E1DA] bg-white">
+        <Card className="p-3.5 border-border bg-white">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5F6670] font-semibold">Paid Payouts</span>
-            <span className="text-[11px] font-medium text-[#5F6670] bg-[#FAF9F6] px-2 py-0.5 rounded-full border border-[#E4E1DA]">
+            <span className="text-xs text-text-muted font-semibold">Paid Payouts</span>
+            <span className="text-[11px] font-medium text-text-muted bg-background px-2 py-0.5 rounded-full border border-border">
               {invoices.length} invoices
             </span>
           </div>
-          <div className="text-xl font-bold text-[#1C1F23] mt-1 tabular-nums">
+          <div className="text-xl font-bold text-text-main mt-1 tabular-nums">
             {formatLKR(totalPaidAcrossAll)}
           </div>
-          <div className="text-[11px] text-[#5F6670] mt-0.5">
+          <div className="text-[11px] text-text-muted mt-0.5">
             Deposited for {formatMonthDisplay(selectedMonth)}
           </div>
         </Card>
 
-        <Card className="p-3.5 border-[#EED9B7] bg-[#FBF1DE]/30">
+        <Card className="p-3.5 border-warning-border bg-warning-bg/30">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#9A5B00] font-semibold">On Hold</span>
-            <span className="text-[11px] font-medium text-[#9A5B00] bg-white/80 px-2 py-0.5 rounded-full border border-[#EED9B7]">
+            <span className="text-xs text-warning-text font-semibold">On Hold</span>
+            <span className="text-[11px] font-medium text-warning-text bg-white/80 px-2 py-0.5 rounded-full border border-warning-border">
               Pending
             </span>
           </div>
-          <div className="text-xl font-bold text-[#9A5B00] mt-1 tabular-nums">
+          <div className="text-xl font-bold text-warning-text mt-1 tabular-nums">
             {formatLKR(totalOnHoldAcrossAll)}
           </div>
-          <div className="text-[11px] text-[#5F6670] mt-0.5">
+          <div className="text-[11px] text-text-muted mt-0.5">
             Target sessions pending
           </div>
         </Card>
 
-        <Card className="p-3.5 border-[#E4E1DA] bg-white">
+        <Card className="p-3.5 border-border bg-white">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5F6670] font-semibold">Active Teachers</span>
-            <span className="text-[11px] font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2 py-0.5 rounded-full">
+            <span className="text-xs text-text-muted font-semibold">Active Teachers</span>
+            <span className="text-[11px] font-medium text-primary bg-primary-soft px-2 py-0.5 rounded-full">
               {initialYearId}
             </span>
           </div>
-          <div className="text-xl font-bold text-[#1C1F23] mt-1 tabular-nums">
+          <div className="text-xl font-bold text-text-main mt-1 tabular-nums">
             {totalTeachersCount}
           </div>
-          <div className="text-[11px] text-[#5F6670] mt-0.5">
+          <div className="text-[11px] text-text-muted mt-0.5">
             Assigned in {initialYearId}
           </div>
         </Card>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-[#E4E1DA] space-x-1 overflow-x-auto text-xs font-medium">
+      <div className="flex border-b border-border space-x-1 overflow-x-auto text-xs font-medium">
         <button
           type="button"
           onClick={() => setActiveTab("teachers")}
           className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "teachers"
-              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
-              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+              ? "border-primary text-primary font-bold"
+              : "border-transparent text-text-muted hover:text-text-main"
           }`}
         >
           <UserCheck className="w-4 h-4" />
           <span>Teachers &amp; Classes</span>
-          <span className="text-[10px] font-bold bg-[#F0EFEB] text-[#5F6670] px-1.5 py-0.2 rounded-full">
+          <span className="text-[10px] font-bold bg-background text-text-muted px-1.5 py-0.2 rounded-full">
             {teachers.length}
           </span>
         </button>
@@ -380,13 +380,13 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
           onClick={() => setActiveTab("invoices")}
           className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "invoices"
-              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
-              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+              ? "border-primary text-primary font-bold"
+              : "border-transparent text-text-muted hover:text-text-main"
           }`}
         >
           <FileText className="w-4 h-4" />
           <span>Paid Invoices</span>
-          <span className="text-[10px] font-bold bg-[#F0EFEB] text-[#5F6670] px-1.5 py-0.2 rounded-full">
+          <span className="text-[10px] font-bold bg-background text-text-muted px-1.5 py-0.2 rounded-full">
             {invoices.length}
           </span>
         </button>
@@ -398,7 +398,7 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
           {/* Search & Filter Bar */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#5F6670]" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" />
               <Input
                 placeholder="Search by teacher name or subject..."
                 value={searchQuery}
@@ -423,7 +423,7 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
 
           {/* Error Message */}
           {errorMsg && (
-            <div className="p-4 bg-[#FBE9E7] border border-[#F5C7C3] rounded-[6px] text-sm text-[#A32A2A] flex items-center gap-2">
+            <div className="p-4 bg-danger-bg border border-danger-border rounded-[6px] text-sm text-danger-text flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -480,7 +480,7 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
             <div className="hidden lg:grid lg:grid-cols-12 lg:gap-6 items-start">
               {/* Left Column: Teachers List */}
               <div className="lg:col-span-5 xl:col-span-4 space-y-3">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] px-1">
+                <div className="text-xs font-semibold uppercase tracking-wider text-text-muted px-1">
                   Assigned Teachers ({filteredTeachers.length})
                 </div>
 
@@ -491,35 +491,35 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                       <div
                         key={teacher.teacherId}
                         onClick={() => setSelectedTeacherId(teacher.teacherId)}
-                        className={`p-4 bg-[#FFFFFF] border rounded-[6px] cursor-pointer transition-all ${
+                        className={`p-4 bg-surface border rounded-[6px] cursor-pointer transition-all ${
                           isSelected
-                            ? "border-[#1F5C4D] ring-1 ring-[#1F5C4D] bg-[#E6F0EC]/20 shadow-none"
-                            : "border-[#E4E1DA] hover:border-[#1F5C4D]/60 hover:bg-[#FAF9F6]"
+                            ? "border-primary ring-1 ring-primary bg-primary-soft/20 shadow-none"
+                            : "border-border hover:border-primary/60 hover:bg-background"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-sm text-[#1C1F23] truncate">
+                            <h4 className="font-bold text-sm text-text-main truncate">
                               {teacher.teacherName}
                             </h4>
-                            <div className="text-xs text-[#5F6670] mt-0.5 truncate">
+                            <div className="text-xs text-text-muted mt-0.5 truncate">
                               {teacher.classes.length} class(es) assigned
                             </div>
                           </div>
 
                           <div className="text-right shrink-0">
-                            <div className="text-[11px] font-medium text-[#5F6670] uppercase tracking-wider">
+                            <div className="text-[11px] font-medium text-text-muted uppercase tracking-wider">
                               Ready
                             </div>
-                            <div className="font-bold text-sm text-[#1F5C4D]">
+                            <div className="font-bold text-sm text-primary">
                               {formatLKR(teacher.totalReadyAmount)}
                             </div>
                           </div>
                         </div>
 
-                        <div className="mt-3 pt-2.5 border-t border-[#E4E1DA] flex items-center justify-between text-xs text-[#5F6670]">
+                        <div className="mt-3 pt-2.5 border-t border-border flex items-center justify-between text-xs text-text-muted">
                           <span>
-                            On hold: <strong className="text-[#9A5B00]">{formatLKR(teacher.totalOnHoldAmount)}</strong>
+                            On hold: <strong className="text-warning-text">{formatLKR(teacher.totalOnHoldAmount)}</strong>
                           </span>
 
                           <Button
@@ -546,20 +546,20 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                 {activeSelectedTeacher && (
                   <div className="space-y-4">
                     {/* Selected Teacher Details Strip */}
-                    <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-4 flex items-center justify-between">
+                    <div className="bg-surface border border-border rounded-[6px] p-4 flex items-center justify-between">
                       <div>
-                        <h3 className="font-bold text-base text-[#1C1F23]">
+                        <h3 className="font-bold text-base text-text-main">
                           {activeSelectedTeacher.teacherName}
                         </h3>
-                        <p className="text-xs text-[#5F6670] mt-0.5">
+                        <p className="text-xs text-text-muted mt-0.5">
                           {activeSelectedTeacher.teacherEmail || activeSelectedTeacher.teacherPhone || "Teacher breakdown for selected month"}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-4 text-right">
                         <div>
-                          <div className="text-xs text-[#5F6670]">Total Ready</div>
-                          <div className="font-bold text-base text-[#1F5C4D]">
+                          <div className="text-xs text-text-muted">Total Ready</div>
+                          <div className="font-bold text-base text-primary">
                             {formatLKR(activeSelectedTeacher.totalReadyAmount)}
                           </div>
                         </div>
@@ -577,10 +577,10 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                     </div>
 
                     {/* Class records semantic table */}
-                    <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] overflow-hidden">
+                    <div className="bg-surface border border-border rounded-[6px] overflow-hidden">
                       <table className="w-full text-left text-sm border-collapse">
                         <thead>
-                          <tr className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-xs font-semibold text-[#5F6670] uppercase tracking-wider">
+                          <tr className="bg-background border-b border-border text-xs font-semibold text-text-muted uppercase tracking-wider">
                             <th className="py-3 px-4">Class</th>
                             <th className="py-3 px-4">Sessions Progress</th>
                             <th className="py-3 px-4 text-center">Students</th>
@@ -589,7 +589,7 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                             <th className="py-3 px-4 text-right">Invoice</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E4E1DA]">
+                        <tbody className="divide-y divide-border">
                           {activeSelectedTeacher.classes.map((cls) => {
                             const progressPercent = Math.min(
                               100,
@@ -597,29 +597,29 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                             );
 
                             return (
-                              <tr key={cls.id} className="hover:bg-[#FAF9F6]/50 transition-colors">
-                                <td className="py-3.5 px-4 font-semibold text-[#1C1F23]">
+                              <tr key={cls.id} className="hover:bg-background/50 transition-colors">
+                                <td className="py-3.5 px-4 font-semibold text-text-main">
                                   {cls.className}
                                 </td>
                                 <td className="py-3.5 px-4">
-                                  <div className="text-xs font-medium text-[#1C1F23]">
+                                  <div className="text-xs font-medium text-text-main">
                                     {cls.heldSessions} of {cls.requiredSessions} sessions
                                   </div>
-                                  <div className="w-32 h-1.5 bg-[#E4E1DA] rounded-full overflow-hidden mt-1">
+                                  <div className="w-32 h-1.5 bg-border rounded-full overflow-hidden mt-1">
                                     <div
                                       className={`h-full transition-all rounded-full ${
                                         cls.status === "paid" || cls.status === "ready"
-                                          ? "bg-[#1F5C4D]"
-                                          : "bg-[#9A5B00]"
+                                          ? "bg-primary"
+                                          : "bg-warning-text"
                                       }`}
                                       style={{ width: `${progressPercent}%` }}
                                     />
                                   </div>
                                 </td>
-                                <td className="py-3.5 px-4 text-center text-xs text-[#5F6670]">
+                                <td className="py-3.5 px-4 text-center text-xs text-text-muted">
                                   {cls.studentCount}
                                 </td>
-                                <td className="py-3.5 px-4 text-right font-bold text-[#1C1F23]">
+                                <td className="py-3.5 px-4 text-right font-bold text-text-main">
                                   {formatLKR(cls.amount)}
                                 </td>
                                 <td className="py-3.5 px-4 text-center">
@@ -631,13 +631,13 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                                       href={`/api/salaries/invoice/${cls.invoiceNo}/pdf`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F5C4D] bg-[#E6F0EC] px-2 py-1 rounded-[4px] hover:bg-[#C2DDD4] transition-colors"
+                                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary-soft px-2 py-1 rounded-[4px] hover:bg-primary/30 transition-colors"
                                     >
                                       <Download className="w-3 h-3" />
                                       <span>{cls.invoiceNo}</span>
                                     </a>
                                   ) : (
-                                    <span className="text-xs text-[#5F6670]">—</span>
+                                    <span className="text-xs text-text-muted">—</span>
                                   )}
                                 </td>
                               </tr>
@@ -648,13 +648,13 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                     </div>
 
                     {/* Pay Teacher Panel */}
-                    <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-5">
+                    <div className="bg-surface border border-border rounded-[6px] p-5">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
-                          <h4 className="font-bold text-sm text-[#1C1F23]">
+                          <h4 className="font-bold text-sm text-text-main">
                             Payment Status & Action
                           </h4>
-                          <p className="text-xs text-[#5F6670] mt-0.5">
+                          <p className="text-xs text-text-muted mt-0.5">
                             {activeSelectedTeacher.canPay
                               ? `${activeSelectedTeacher.readyClassesCount} class(es) have completed monthly session targets and are ready for disbursement.`
                               : "No classes are ready to pay yet. Target sessions must be held before payment."}
@@ -663,8 +663,8 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
 
                         <div className="flex items-center gap-3">
                           <div className="text-right">
-                            <div className="text-xs text-[#5F6670]">Disbursement Amount</div>
-                            <div className="font-bold text-lg text-[#1F5C4D]">
+                            <div className="text-xs text-text-muted">Disbursement Amount</div>
+                            <div className="font-bold text-lg text-primary">
                               {formatLKR(activeSelectedTeacher.totalReadyAmount)}
                             </div>
                           </div>
@@ -692,22 +692,22 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
               {filteredTeachers.map((teacher) => (
                 <div
                   key={teacher.teacherId}
-                  className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] overflow-hidden"
+                  className="bg-surface border border-border rounded-[6px] overflow-hidden"
                 >
-                  <div className="p-4 bg-[#FAF9F6] border-b border-[#E4E1DA] flex items-center justify-between">
+                  <div className="p-4 bg-background border-b border-border flex items-center justify-between">
                     <div>
-                      <h3 className="font-bold text-base text-[#1C1F23]">
+                      <h3 className="font-bold text-base text-text-main">
                         {teacher.teacherName}
                       </h3>
-                      <div className="text-xs text-[#5F6670] mt-0.5">
+                      <div className="text-xs text-text-muted mt-0.5">
                         {teacher.classes.length} class(es) • {teacher.teacherEmail || teacher.teacherPhone || ""}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <div className="text-xs text-[#5F6670]">Ready Payout</div>
-                        <div className="font-bold text-base text-[#1F5C4D]">
+                        <div className="text-xs text-text-muted">Ready Payout</div>
+                        <div className="font-bold text-base text-primary">
                           {formatLKR(teacher.totalReadyAmount)}
                         </div>
                       </div>
@@ -725,7 +725,7 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
 
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
-                      <tr className="border-b border-[#E4E1DA] text-xs font-semibold text-[#5F6670] uppercase tracking-wider bg-[#FAF9F6]/50">
+                      <tr className="border-b border-border text-xs font-semibold text-text-muted uppercase tracking-wider bg-background/50">
                         <th className="py-2.5 px-4">Class</th>
                         <th className="py-2.5 px-4">Sessions</th>
                         <th className="py-2.5 px-4 text-center">Students</th>
@@ -733,19 +733,19 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                         <th className="py-2.5 px-4 text-center">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E4E1DA]">
+                    <tbody className="divide-y divide-border">
                       {teacher.classes.map((cls) => (
-                        <tr key={cls.id} className="hover:bg-[#FAF9F6]/30">
-                          <td className="py-3 px-4 font-semibold text-[#1C1F23]">
+                        <tr key={cls.id} className="hover:bg-background/30">
+                          <td className="py-3 px-4 font-semibold text-text-main">
                             {cls.className}
                           </td>
-                          <td className="py-3 px-4 text-xs text-[#5F6670]">
+                          <td className="py-3 px-4 text-xs text-text-muted">
                             {cls.heldSessions} / {cls.requiredSessions} sessions
                           </td>
-                          <td className="py-3 px-4 text-center text-xs text-[#5F6670]">
+                          <td className="py-3 px-4 text-center text-xs text-text-muted">
                             {cls.studentCount}
                           </td>
-                          <td className="py-3 px-4 text-right font-bold text-[#1C1F23]">
+                          <td className="py-3 px-4 text-right font-bold text-text-main">
                             {formatLKR(cls.amount)}
                           </td>
                           <td className="py-3 px-4 text-center">
@@ -766,15 +766,15 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
               {filteredTeachers.map((teacher) => (
                 <div
                   key={teacher.teacherId}
-                  className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] overflow-hidden"
+                  className="bg-surface border border-border rounded-[6px] overflow-hidden"
                 >
                   {/* Teacher Header Bar */}
-                  <div className="p-4 bg-[#FAF9F6] border-b border-[#E4E1DA] flex flex-col justify-between gap-3">
+                  <div className="p-4 bg-background border-b border-border flex flex-col justify-between gap-3">
                     <div>
-                      <h3 className="font-bold text-base text-[#1C1F23]">
+                      <h3 className="font-bold text-base text-text-main">
                         {teacher.teacherName}
                       </h3>
-                      <div className="flex items-center gap-3 text-xs text-[#5F6670] mt-0.5">
+                      <div className="flex items-center gap-3 text-xs text-text-muted mt-0.5">
                         {teacher.teacherPhone && <span>{teacher.teacherPhone}</span>}
                         {teacher.teacherEmail && <span>{teacher.teacherEmail}</span>}
                         <span>• {teacher.classes.length} class(es)</span>
@@ -783,8 +783,8 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
 
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <div className="text-xs text-[#5F6670]">Ready to Pay</div>
-                        <div className="font-bold text-base text-[#1F5C4D]">
+                        <div className="text-xs text-text-muted">Ready to Pay</div>
+                        <div className="font-bold text-base text-primary">
                           {formatLKR(teacher.totalReadyAmount)}
                         </div>
                       </div>
@@ -802,7 +802,7 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                   </div>
 
                   {/* Teacher's Classes List */}
-                  <div className="divide-y divide-[#E4E1DA]">
+                  <div className="divide-y divide-border">
                     {teacher.classes.map((cls) => {
                       const progressPercent = Math.min(
                         100,
@@ -816,28 +816,28 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                         >
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="font-semibold text-sm text-[#1C1F23]">
+                              <span className="font-semibold text-sm text-text-main">
                                 {cls.className}
                               </span>
                               <StatusChip status={cls.status} />
                             </div>
 
-                            <div className="flex items-center gap-3 text-xs text-[#5F6670]">
-                              <span className="font-medium text-[#1C1F23]">
+                            <div className="flex items-center gap-3 text-xs text-text-muted">
+                              <span className="font-medium text-text-main">
                                 {cls.heldSessions} of {cls.requiredSessions} sessions
                               </span>
                               <span>•</span>
                               <span>{cls.studentCount} enrolled student(s)</span>
                             </div>
 
-                            <div className="w-48 h-1.5 bg-[#E4E1DA] rounded-full overflow-hidden mt-1">
+                            <div className="w-48 h-1.5 bg-border rounded-full overflow-hidden mt-1">
                               <div
                                 className={`h-full transition-all rounded-full ${
                                   cls.status === "paid"
-                                    ? "bg-[#1F5C4D]"
+                                    ? "bg-primary"
                                     : cls.status === "ready"
-                                    ? "bg-[#1F5C4D]"
-                                    : "bg-[#9A5B00]"
+                                    ? "bg-primary"
+                                    : "bg-warning-text"
                                 }`}
                                 style={{ width: `${progressPercent}%` }}
                               />
@@ -846,10 +846,10 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
 
                           <div className="flex items-center justify-between gap-4 text-right">
                             <div>
-                              <div className="font-bold text-sm text-[#1C1F23]">
+                              <div className="font-bold text-sm text-text-main">
                                 {formatLKR(cls.amount)}
                               </div>
-                              <div className="text-xs text-[#5F6670]">
+                              <div className="text-xs text-text-muted">
                                 Teacher share
                               </div>
                             </div>
@@ -859,7 +859,7 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                                 href={`/api/salaries/invoice/${cls.invoiceNo}/pdf`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F5C4D] bg-[#E6F0EC] px-2.5 py-1.5 rounded-[4px] hover:bg-[#C2DDD4] transition-colors"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary-soft px-2.5 py-1.5 rounded-[4px] hover:bg-primary/30 transition-colors"
                               >
                                 <Download className="w-3.5 h-3.5" />
                                 <span>{cls.invoiceNo}</span>
@@ -887,25 +887,25 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
               icon={<FileText className="w-8 h-8" strokeWidth={1.75} />}
             />
           ) : (
-            <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] overflow-hidden divide-y divide-[#E4E1DA]">
+            <div className="bg-surface border border-border rounded-[6px] overflow-hidden divide-y divide-border">
               {invoices.map((inv) => (
                 <div
                   key={inv.invoiceNo}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#FAF9F6]/50 transition-colors"
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-background/50 transition-colors"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-sm text-[#1F5C4D]">
+                      <span className="font-mono font-bold text-sm text-primary">
                         {inv.invoiceNo}
                       </span>
                       <StatusChip status="paid" label="Deposited" />
                     </div>
 
-                    <div className="text-sm font-semibold text-[#1C1F23]">
+                    <div className="text-sm font-semibold text-text-main">
                       {inv.teacherName}
                     </div>
 
-                    <div className="text-xs text-[#5F6670] flex flex-wrap gap-2">
+                    <div className="text-xs text-text-muted flex flex-wrap gap-2">
                       <span>Month: {inv.month}</span>
                       <span>•</span>
                       <span>Deposit Date: {inv.depositDate || "N/A"}</span>
@@ -913,7 +913,7 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                       <span className="capitalize">Method: {inv.paymentMethod || "bank"}</span>
                     </div>
 
-                    <div className="text-xs text-[#5F6670] pt-1">
+                    <div className="text-xs text-text-muted pt-1">
                       Classes:{" "}
                       {inv.classes.map((c) => `${c.className} (${c.sessionsHeld} sessions)`).join(", ")}
                     </div>
@@ -921,17 +921,17 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
 
                   <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2">
                     <div className="text-right">
-                      <div className="font-bold text-base text-[#1C1F23]">
+                      <div className="font-bold text-base text-text-main">
                         {formatLKR(inv.totalAmount)}
                       </div>
-                      <div className="text-xs text-[#5F6670]">Total payout</div>
+                      <div className="text-xs text-text-muted">Total payout</div>
                     </div>
 
                     <a
                       href={`/api/salaries/invoice/${inv.invoiceNo}/pdf`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFFFFF] bg-[#1F5C4D] px-3 py-1.5 rounded-[4px] hover:bg-[#164237] transition-colors"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-surface bg-primary px-3 py-1.5 rounded-[4px] hover:bg-primary-hover transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download PDF</span>
@@ -955,11 +955,11 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
           <form onSubmit={handlePaySubmit} className="space-y-4 pt-2">
             {/* Ready Classes Selection List */}
             <div>
-              <label className="block text-xs font-semibold text-[#1C1F23] uppercase tracking-wider mb-2">
+              <label className="block text-xs font-semibold text-text-main uppercase tracking-wider mb-2">
                 Select Ready Classes to Pay
               </label>
 
-              <div className="border border-[#E4E1DA] rounded-[6px] divide-y divide-[#E4E1DA] max-h-56 overflow-y-auto">
+              <div className="border border-border rounded-[6px] divide-y divide-border max-h-56 overflow-y-auto">
                 {payingTeacher.classes
                   .filter((c) => !c.isPaid)
                   .map((cls) => {
@@ -972,33 +972,33 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
                         onClick={() => isReady && toggleClassSelection(cls.classId)}
                         className={`p-3 flex items-center justify-between gap-3 select-none ${
                           isReady
-                            ? "cursor-pointer hover:bg-[#FAF9F6]"
-                            : "bg-[#F3F2EE]/60 opacity-60 cursor-not-allowed"
+                            ? "cursor-pointer hover:bg-background"
+                            : "bg-background/60 opacity-60 cursor-not-allowed"
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           {isReady ? (
                             isChecked ? (
-                              <CheckSquare className="w-5 h-5 text-[#1F5C4D]" />
+                              <CheckSquare className="w-5 h-5 text-primary" />
                             ) : (
-                              <Square className="w-5 h-5 text-[#5F6670]" />
+                              <Square className="w-5 h-5 text-text-muted" />
                             )
                           ) : (
-                            <Clock className="w-5 h-5 text-[#9A5B00]" />
+                            <Clock className="w-5 h-5 text-warning-text" />
                           )}
 
                           <div>
-                            <div className="font-semibold text-sm text-[#1C1F23]">
+                            <div className="font-semibold text-sm text-text-main">
                               {cls.className}
                             </div>
-                            <div className="text-xs text-[#5F6670]">
+                            <div className="text-xs text-text-muted">
                               {cls.heldSessions} of {cls.requiredSessions} sessions held • {cls.studentCount} students
                             </div>
                           </div>
                         </div>
 
                         <div className="text-right">
-                          <div className="font-bold text-sm text-[#1C1F23]">
+                          <div className="font-bold text-sm text-text-main">
                             {formatLKR(cls.amount)}
                           </div>
                           <StatusChip status={cls.status} />
@@ -1010,11 +1010,11 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
             </div>
 
             {/* Total Calculated Payout */}
-            <div className="p-3 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[6px] flex items-center justify-between">
-              <span className="font-semibold text-sm text-[#5F6670]">
+            <div className="p-3 bg-background border border-border rounded-[6px] flex items-center justify-between">
+              <span className="font-semibold text-sm text-text-muted">
                 Invoice Total Amount ({selectedClassIds.length} classes):
               </span>
-              <span className="font-bold text-lg text-[#1F5C4D]">
+              <span className="font-bold text-lg text-primary">
                 {formatLKR(
                   payingTeacher.classes
                     .filter((c) => selectedClassIds.includes(c.classId))
@@ -1025,8 +1025,8 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
 
             {/* Deposit Date */}
             <div>
-              <label className="block text-xs font-semibold text-[#1C1F23] mb-1">
-                Deposit Date <span className="text-[#A32A2A]">*</span>
+              <label className="block text-xs font-semibold text-text-main mb-1">
+                Deposit Date <span className="text-danger-text">*</span>
               </label>
               <Input
                 type="date"
@@ -1038,8 +1038,8 @@ export function OwnerSalaryClientView({ initialYearId }: OwnerSalaryClientViewPr
 
             {/* Payment Method */}
             <div>
-              <label className="block text-xs font-semibold text-[#1C1F23] mb-1">
-                Payment Method <span className="text-[#A32A2A]">*</span>
+              <label className="block text-xs font-semibold text-text-main mb-1">
+                Payment Method <span className="text-danger-text">*</span>
               </label>
               <Select
                 value={paymentMethod}

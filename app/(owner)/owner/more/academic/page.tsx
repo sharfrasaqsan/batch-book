@@ -140,7 +140,7 @@ export default function AcademicSettingsPage() {
         <div>
           <Link
             href="/owner/more"
-            className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
+            className="inline-flex items-center text-xs font-medium text-primary hover:underline min-h-[36px]"
           >
             <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
             Back to More
@@ -164,14 +164,14 @@ export default function AcademicSettingsPage() {
         )}
 
         {/* Segmented Switcher */}
-        <div className="grid grid-cols-2 p-1 bg-[#F0EFEB] rounded-[6px] border border-[#E4E1DA] mb-2 max-w-md">
+        <div className="grid grid-cols-2 p-1 bg-background rounded-[6px] border border-border mb-2 max-w-md">
           <button
             type="button"
             onClick={() => setActiveTab("grades")}
             className={`min-h-[38px] flex items-center justify-center gap-1.5 text-xs font-semibold rounded-[4px] transition-colors ${
               activeTab === "grades"
-                ? "bg-[#FFFFFF] text-[#1C1F23] shadow-none border border-[#E4E1DA]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "bg-surface text-text-main shadow-none border border-border"
+                : "text-text-muted hover:text-text-main"
             }`}
           >
             <GraduationCap className="w-4 h-4" strokeWidth={1.75} />
@@ -183,8 +183,8 @@ export default function AcademicSettingsPage() {
             onClick={() => setActiveTab("subjects")}
             className={`min-h-[38px] flex items-center justify-center gap-1.5 text-xs font-semibold rounded-[4px] transition-colors ${
               activeTab === "subjects"
-                ? "bg-[#FFFFFF] text-[#1C1F23] shadow-none border border-[#E4E1DA]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "bg-surface text-text-main shadow-none border border-border"
+                : "text-text-muted hover:text-text-main"
             }`}
           >
             <BookOpen className="w-4 h-4" strokeWidth={1.75} />
@@ -202,7 +202,7 @@ export default function AcademicSettingsPage() {
         ) : activeTab === "grades" && (
           <div className="flex flex-col gap-4">
             <div className="flex justify-between items-center">
-              <p className="text-xs text-[#5F6670]">
+              <p className="text-xs text-text-muted">
                 Configure the academic grade tiers offered by your institution.
               </p>
               <Button
@@ -219,7 +219,7 @@ export default function AcademicSettingsPage() {
             </div>
 
             {grades.length === 0 ? (
-              <Card className="text-center p-6 text-xs text-[#5F6670]">
+              <Card className="text-center p-6 text-xs text-text-muted">
                 No grade tiers configured yet. Click &quot;Add Grade&quot; to create your first academic grade level (e.g. Grade 1, Grade 10, O/L, A/L).
               </Card>
             ) : (
@@ -227,10 +227,10 @@ export default function AcademicSettingsPage() {
                 {grades.map((grade) => (
                   <div
                     key={grade.id}
-                    className="bg-white border border-[#E4E1DA] rounded-[6px] flex items-center justify-between p-3.5 min-h-[48px] hover:bg-[#FAF9F6] transition-colors shadow-xs"
+                    className="bg-white border border-border rounded-[6px] flex items-center justify-between p-3.5 min-h-[48px] hover:bg-background transition-colors shadow-xs"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-[#1C1F23]">
+                      <span className="text-sm font-medium text-text-main">
                         {grade.name}
                       </span>
                       {grade.hidden && (
@@ -246,7 +246,7 @@ export default function AcademicSettingsPage() {
                           setRenameGradeValue(grade.name);
                           setRenameGradeModal(true);
                         }}
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5F6670] hover:text-[#1C1F23]"
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-text-muted hover:text-text-main"
                         aria-label={`Rename ${grade.name}`}
                       >
                         <Edit2 className="w-4 h-4" strokeWidth={1.75} />
@@ -264,24 +264,24 @@ export default function AcademicSettingsPage() {
                             `${grade.name} ${grade.hidden ? "unhidden" : "hidden"} successfully.`
                           )
                         }
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5F6670] hover:text-[#1C1F23]"
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-text-muted hover:text-text-main"
                         aria-label={grade.hidden ? `Unhide ${grade.name}` : `Hide ${grade.name}`}
                       >
                         {grade.hidden ? (
-                          <EyeOff className="w-4 h-4 text-[#A32A2A]" strokeWidth={1.75} />
+                          <EyeOff className="w-4 h-4 text-danger-text" strokeWidth={1.75} />
                         ) : (
-                          <Eye className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                          <Eye className="w-4 h-4 text-primary" strokeWidth={1.75} />
                         )}
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setDeleteGradeTarget(grade)}
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7]/60 rounded-[4px] transition-colors"
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-text-muted hover:text-danger-text hover:bg-danger-bg/60 rounded-[4px] transition-colors"
                         aria-label={`Delete ${grade.name}`}
                         title={`Delete ${grade.name}`}
                       >
-                        <Trash2 className="w-4 h-4 text-[#A32A2A]" strokeWidth={1.75} />
+                        <Trash2 className="w-4 h-4 text-danger-text" strokeWidth={1.75} />
                       </button>
                     </div>
                   </div>
@@ -295,7 +295,7 @@ export default function AcademicSettingsPage() {
         {!loading && activeTab === "subjects" && (
           <div className="flex flex-col gap-4">
             <div className="flex justify-between items-center">
-              <p className="text-xs text-[#5F6670]">
+              <p className="text-xs text-text-muted">
                 Curriculum subjects taught by your teachers.
               </p>
               <Button
@@ -312,7 +312,7 @@ export default function AcademicSettingsPage() {
             </div>
 
             {subjects.length === 0 ? (
-              <Card className="text-center p-6 text-xs text-[#5F6670]">
+              <Card className="text-center p-6 text-xs text-text-muted">
                 No subjects created yet. Click "Add Subject" to begin adding your curriculum courses (e.g. Mathematics, Science, English).
               </Card>
             ) : (
@@ -320,10 +320,10 @@ export default function AcademicSettingsPage() {
                 {subjects.map((subject) => (
                   <div
                     key={subject.id}
-                    className="bg-white border border-[#E4E1DA] rounded-[6px] flex items-center justify-between p-3.5 min-h-[48px] hover:bg-[#FAF9F6] transition-colors shadow-xs"
+                    className="bg-white border border-border rounded-[6px] flex items-center justify-between p-3.5 min-h-[48px] hover:bg-background transition-colors shadow-xs"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-[#1C1F23]">
+                      <span className="text-sm font-medium text-text-main">
                         {subject.name}
                       </span>
                       {subject.hidden && (
@@ -339,7 +339,7 @@ export default function AcademicSettingsPage() {
                           setRenameSubjectValue(subject.name);
                           setRenameSubjectModal(true);
                         }}
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5F6670] hover:text-[#1C1F23]"
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-text-muted hover:text-text-main"
                         aria-label={`Rename ${subject.name}`}
                       >
                         <Edit2 className="w-4 h-4" strokeWidth={1.75} />
@@ -357,24 +357,24 @@ export default function AcademicSettingsPage() {
                             `${subject.name} ${subject.hidden ? "unhidden" : "hidden"} successfully.`
                           )
                         }
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5F6670] hover:text-[#1C1F23]"
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-text-muted hover:text-text-main"
                         aria-label={subject.hidden ? `Unhide ${subject.name}` : `Hide ${subject.name}`}
                       >
                         {subject.hidden ? (
-                          <EyeOff className="w-4 h-4 text-[#A32A2A]" strokeWidth={1.75} />
+                          <EyeOff className="w-4 h-4 text-danger-text" strokeWidth={1.75} />
                         ) : (
-                          <Eye className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                          <Eye className="w-4 h-4 text-primary" strokeWidth={1.75} />
                         )}
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setDeleteSubjectTarget(subject)}
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7]/60 rounded-[4px] transition-colors"
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-text-muted hover:text-danger-text hover:bg-danger-bg/60 rounded-[4px] transition-colors"
                         aria-label={`Delete ${subject.name}`}
                         title={`Delete ${subject.name}`}
                       >
-                        <Trash2 className="w-4 h-4 text-[#A32A2A]" strokeWidth={1.75} />
+                        <Trash2 className="w-4 h-4 text-danger-text" strokeWidth={1.75} />
                       </button>
                     </div>
                   </div>

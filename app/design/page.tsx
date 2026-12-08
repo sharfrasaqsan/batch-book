@@ -39,14 +39,14 @@ export default function DesignReviewPage() {
   ];
 
   return (
-    <div className="w-full bg-[#FAF9F6] min-h-screen py-6 px-3">
+    <div className="w-full bg-background min-h-screen py-6 px-3">
       {/* 375px Phone Width Container */}
-      <div className="w-full max-w-[375px] mx-auto bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-4 shadow-none text-[#1C1F23]">
-        <div className="mb-6 pb-3 border-b border-[#E4E1DA]">
-          <h1 className="text-xl font-semibold text-[#1C1F23] tracking-tight">
+      <div className="w-full max-w-[375px] mx-auto bg-surface border border-border rounded-[6px] p-4 shadow-none text-text-main">
+        <div className="mb-6 pb-3 border-b border-border">
+          <h1 className="text-xl font-semibold text-text-main tracking-tight">
             Design System Review
           </h1>
-          <p className="text-xs text-[#5F6670] mt-1">
+          <p className="text-xs text-text-muted mt-1">
             Component states at 375px phone viewport width.
           </p>
         </div>
@@ -55,26 +55,26 @@ export default function DesignReviewPage() {
         <section aria-labelledby="typography-heading" className="mb-8">
           <h2
             id="typography-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             1. Typography & Numerics
           </h2>
           <Card className="flex flex-col gap-2">
             <div>
-              <p className="text-xs text-[#5F6670]">Public Heading (Newsreader Serif)</p>
-              <h3 className="font-serif text-lg font-semibold text-[#1C1F23]">
+              <p className="text-xs text-text-muted">Public Heading (Newsreader Serif)</p>
+              <h3 className="font-serif text-lg font-semibold text-text-main">
                 Knowledge Academic College
               </h3>
             </div>
             <div>
-              <p className="text-xs text-[#5F6670]">UI Body (IBM Plex Sans)</p>
-              <p className="text-sm text-[#1C1F23]">
+              <p className="text-xs text-text-muted">UI Body (IBM Plex Sans)</p>
+              <p className="text-sm text-text-main">
                 Professional administrative software for tutorial colleges.
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#5F6670]">Tabular Numbers</p>
-              <p className="text-sm font-medium tabular-nums text-[#1C1F23]">
+              <p className="text-xs text-text-muted">Tabular Numbers</p>
+              <p className="text-sm font-medium tabular-nums text-text-main">
                 08:30 - 10:30 • LKR 12,500 • 2026-11-24
               </p>
             </div>
@@ -85,7 +85,7 @@ export default function DesignReviewPage() {
         <section aria-labelledby="buttons-heading" className="mb-8">
           <h2
             id="buttons-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             2. Buttons & Tap Targets (≥44px)
           </h2>
@@ -118,7 +118,7 @@ export default function DesignReviewPage() {
         <section aria-labelledby="forms-heading" className="mb-8">
           <h2
             id="forms-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             3. Form Inputs with Accessible Labels
           </h2>
@@ -181,7 +181,7 @@ export default function DesignReviewPage() {
         <section aria-labelledby="chips-heading" className="mb-8">
           <h2
             id="chips-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             4. Status Chips (Word in Subtle Chip)
           </h2>
@@ -196,11 +196,11 @@ export default function DesignReviewPage() {
         <section aria-labelledby="datarow-heading" className="mb-8">
           <h2
             id="datarow-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             5. Financial & Data Rows
           </h2>
-          <Card className="p-0 overflow-hidden divide-y divide-[#E4E1DA]">
+          <Card className="p-0 overflow-hidden divide-y divide-border">
             <DataRow
               title="Kaveen Perera"
               subtitle="Grade 10 Maths • Joined 12 Jan 2026"
@@ -221,7 +221,7 @@ export default function DesignReviewPage() {
             <DataRow
               title="Total Ready Salaries"
               subtitle="4 classes completed requirements"
-              rightValue={<MoneyText amount={142000} className="text-[#1F5C4D]" />}
+              rightValue={<MoneyText amount={142000} className="text-primary" />}
             />
           </Card>
         </section>
@@ -230,7 +230,7 @@ export default function DesignReviewPage() {
         <section aria-labelledby="header-heading" className="mb-8">
           <h2
             id="header-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             6. PageHeader
           </h2>
@@ -250,7 +250,7 @@ export default function DesignReviewPage() {
         <section aria-labelledby="empty-heading" className="mb-8">
           <h2
             id="empty-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             7. Empty State
           </h2>
@@ -270,7 +270,7 @@ export default function DesignReviewPage() {
         <section aria-labelledby="skeleton-heading" className="mb-8">
           <h2
             id="skeleton-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             8. Loading Skeletons
           </h2>
@@ -286,7 +286,7 @@ export default function DesignReviewPage() {
         <section aria-labelledby="dialogs-heading" className="mb-8">
           <h2
             id="dialogs-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             9. Dialogs, Sheets & Feedback
           </h2>
@@ -330,26 +330,26 @@ export default function DesignReviewPage() {
         <section aria-labelledby="shells-heading" className="mb-4">
           <h2
             id="shells-heading"
-            className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] mb-3"
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3"
           >
             10. Shell Navigation Overview
           </h2>
           <Card className="p-3">
             <CardHeader className="pb-1 mb-2">
-              <CardTitle className="text-xs text-[#5F6670]">Owner Navigation</CardTitle>
+              <CardTitle className="text-xs text-text-muted">Owner Navigation</CardTitle>
             </CardHeader>
-            <div className="grid grid-cols-5 text-center text-xs text-[#5F6670] py-2 border border-[#E4E1DA] rounded-[4px] bg-[#FAF9F6]">
-              <span className="text-[#1F5C4D] font-semibold">Home</span>
+            <div className="grid grid-cols-5 text-center text-xs text-text-muted py-2 border border-border rounded-[4px] bg-background">
+              <span className="text-primary font-semibold">Home</span>
               <span>Classes</span>
               <span>Fees</span>
               <span>Salary</span>
               <span>More</span>
             </div>
             <CardHeader className="pb-1 mb-2 mt-4">
-              <CardTitle className="text-xs text-[#5F6670]">Teacher Navigation</CardTitle>
+              <CardTitle className="text-xs text-text-muted">Teacher Navigation</CardTitle>
             </CardHeader>
-            <div className="grid grid-cols-5 text-center text-xs text-[#5F6670] py-2 border border-[#E4E1DA] rounded-[4px] bg-[#FAF9F6]">
-              <span className="text-[#1F5C4D] font-semibold">Today</span>
+            <div className="grid grid-cols-5 text-center text-xs text-text-muted py-2 border border-border rounded-[4px] bg-background">
+              <span className="text-primary font-semibold">Today</span>
               <span>Timetable</span>
               <span>Classes</span>
               <span>Salary</span>

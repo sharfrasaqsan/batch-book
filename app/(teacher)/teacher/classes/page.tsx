@@ -122,7 +122,7 @@ export default function TeacherClassesPage() {
         />
       ) : classes.length === 0 ? (
         <EmptyState
-          icon={<BookOpen className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
+          icon={<BookOpen className="w-8 h-8 text-text-muted" strokeWidth={1.5} />}
           title="No classes assigned"
           description="You do not have any classes assigned for this academic year yet. The college owner assigns faculty to classes."
         />
@@ -134,23 +134,23 @@ export default function TeacherClassesPage() {
             return (
               <Card
                 key={cls.id}
-                className={`p-0 overflow-hidden border border-[#E4E1DA] bg-white transition-all ${
-                  isExpanded ? "md:col-span-2 xl:col-span-3 ring-1 ring-[#1F5C4D]/30" : ""
+                className={`p-0 overflow-hidden border border-border bg-white transition-all ${
+                  isExpanded ? "md:col-span-2 xl:col-span-3 ring-1 ring-primary/30" : ""
                 }`}
               >
                 {/* Class Header Bar */}
                 <button
                   type="button"
                   onClick={() => setExpandedClassId(isExpanded ? null : cls.id)}
-                  className="w-full p-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition-colors select-none"
+                  className="w-full p-4 flex items-center justify-between text-left hover:bg-background transition-colors select-none"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
                       <GraduationCap className="w-5 h-5" strokeWidth={1.75} />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-sm text-[#1C1F23]">{cls.name}</h3>
-                      <div className="flex items-center gap-2 text-xs text-[#5F6670] mt-0.5">
+                      <h3 className="font-semibold text-sm text-text-main">{cls.name}</h3>
+                      <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
                         <span>{cls.grade}</span>
                         <span>•</span>
                         <span>{cls.studentCount} enrolled students</span>
@@ -158,7 +158,7 @@ export default function TeacherClassesPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-xs text-[#5F6670]">
+                  <div className="flex items-center gap-1.5 text-xs text-text-muted">
                     <span>{isExpanded ? "Hide Roster" : "View Roster"}</span>
                     {isExpanded ? (
                       <ChevronUp className="w-4 h-4" strokeWidth={2} />
@@ -170,9 +170,9 @@ export default function TeacherClassesPage() {
 
                 {/* Enrolled Students Roster */}
                 {isExpanded && (
-                  <div className="border-t border-[#E4E1DA] bg-[#FAF9F6]">
+                  <div className="border-t border-border bg-background">
                     {cls.students.length === 0 ? (
-                      <div className="text-center py-8 text-xs text-[#5F6670]">
+                      <div className="text-center py-8 text-xs text-text-muted">
                         {search ? "No matching students found." : "No students enrolled in this class yet."}
                       </div>
                     ) : (
@@ -181,7 +181,7 @@ export default function TeacherClassesPage() {
                         <div className="hidden lg:block bg-white overflow-hidden">
                           <table className="w-full text-left border-collapse text-xs">
                             <thead>
-                              <tr className="border-b border-[#E4E1DA] bg-[#FAF9F6] text-[#5F6670] uppercase font-bold text-[10px] tracking-wider">
+                              <tr className="border-b border-border bg-background text-text-muted uppercase font-bold text-[10px] tracking-wider">
                                 <th className="py-3 px-4 w-12 text-center">#</th>
                                 <th className="py-3 px-4">Student Name</th>
                                 <th className="py-3 px-4">School</th>
@@ -189,33 +189,33 @@ export default function TeacherClassesPage() {
                                 <th className="py-3 px-4 text-right">Guardian Phone</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E4E1DA]">
+                            <tbody className="divide-y divide-border">
                               {cls.students.map((student, idx) => (
-                                <tr key={student.id} className="hover:bg-[#FAF9F6]/60 transition-colors">
-                                  <td className="py-3 px-4 text-center font-mono text-[#5F6670] tabular-nums">
+                                <tr key={student.id} className="hover:bg-background/60 transition-colors">
+                                  <td className="py-3 px-4 text-center font-mono text-text-muted tabular-nums">
                                     {idx + 1}
                                   </td>
-                                  <td className="py-3 px-4 font-semibold text-[#1C1F23]">
+                                  <td className="py-3 px-4 font-semibold text-text-main">
                                     {student.name}
                                   </td>
-                                  <td className="py-3 px-4 text-[#5F6670]">
+                                  <td className="py-3 px-4 text-text-muted">
                                     {student.school || "—"}
                                   </td>
-                                  <td className="py-3 px-4 text-[#1C1F23]">
+                                  <td className="py-3 px-4 text-text-main">
                                     {student.guardianName || "—"}
                                   </td>
                                   <td className="py-3 px-4 text-right">
                                     {student.guardianPhone ? (
                                       <a
                                         href={`tel:${student.guardianPhone}`}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[4px] bg-[#E6F0EC] text-[#1F5C4D] hover:bg-[#d8e8e1] font-semibold text-xs tabular-nums transition-colors"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[4px] bg-primary-soft text-primary hover:bg-primary-soft-hover font-semibold text-xs tabular-nums transition-colors"
                                         title={`Call Guardian ${student.guardianName}`}
                                       >
                                         <Phone className="w-3 h-3" strokeWidth={2} />
                                         <span>{student.guardianPhone}</span>
                                       </a>
                                     ) : (
-                                      <span className="text-[#5F6670]">—</span>
+                                      <span className="text-text-muted">—</span>
                                     )}
                                   </td>
                                 </tr>
@@ -230,19 +230,19 @@ export default function TeacherClassesPage() {
                             {cls.students.map((student, idx) => (
                               <div
                                 key={student.id}
-                                className="bg-white p-3 rounded-[6px] border border-[#E4E1DA] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                                className="bg-white p-3 rounded-[6px] border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                               >
                                 <div>
                                   <div className="flex items-center gap-2">
-                                    <span className="text-[11px] font-semibold text-[#5F6670] w-5 tabular-nums">
+                                    <span className="text-[11px] font-semibold text-text-muted w-5 tabular-nums">
                                       #{idx + 1}
                                     </span>
-                                    <span className="font-semibold text-xs text-[#1C1F23]">
+                                    <span className="font-semibold text-xs text-text-main">
                                       {student.name}
                                     </span>
                                   </div>
 
-                                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5F6670] mt-1 pl-7">
+                                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-muted mt-1 pl-7">
                                     {student.school && (
                                       <div className="flex items-center gap-1">
                                         <School className="w-3 h-3" strokeWidth={1.75} />
@@ -262,7 +262,7 @@ export default function TeacherClassesPage() {
                                   <div className="pl-7 sm:pl-0 shrink-0">
                                     <a
                                       href={`tel:${student.guardianPhone}`}
-                                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] hover:bg-[#d8e8e1] font-semibold text-xs tabular-nums transition-colors"
+                                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-primary-soft text-primary hover:bg-primary-soft-hover font-semibold text-xs tabular-nums transition-colors"
                                       title={`Call Guardian ${student.guardianName}`}
                                     >
                                       <Phone className="w-3.5 h-3.5" strokeWidth={2} />

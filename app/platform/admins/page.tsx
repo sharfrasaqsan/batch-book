@@ -119,16 +119,16 @@ export default function PlatformAdminsPage() {
         {loading ? (
           <Skeleton className="h-32 w-full rounded-[6px]" />
         ) : (
-          <Card className="divide-y divide-[#E4E1DA]">
+          <Card className="divide-y divide-border">
             {admins.map((a) => (
               <div key={a.userId} className="p-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-[6px] bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-[6px] bg-primary-soft border border-primary/30 text-primary flex items-center justify-center">
                     <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                   <div>
-                    <div className="font-medium text-sm text-[#1C1F23]">{a.fullName}</div>
-                    <div className="text-xs text-[#5F6670]">{a.email}</div>
+                    <div className="font-medium text-sm text-text-main">{a.fullName}</div>
+                    <div className="text-xs text-text-muted">{a.email}</div>
                   </div>
                 </div>
                 <Button
@@ -139,7 +139,7 @@ export default function PlatformAdminsPage() {
                   onClick={() => handleRemove(a.userId)}
                   title={admins.length <= 1 ? "Cannot remove the last super admin" : "Remove"}
                 >
-                  <Trash2 className="w-4 h-4 text-[#A32A2A]" />
+                  <Trash2 className="w-4 h-4 text-danger-text" />
                 </Button>
               </div>
             ))}

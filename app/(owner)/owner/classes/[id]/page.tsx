@@ -868,7 +868,7 @@ export default function OwnerClassDetailPage() {
       <div className="mb-2">
         <Link
           href="/owner/classes"
-          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
+          className="inline-flex items-center text-xs font-medium text-primary hover:underline min-h-[36px]"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
           <span>Back to Classes Directory</span>
@@ -917,10 +917,10 @@ export default function OwnerClassDetailPage() {
         <div className="lg:col-span-5 space-y-4">
           {/* Class Overview & Teacher Card */}
           <Card className="p-4 flex flex-col gap-3" style={{ borderTop: `4px solid ${classTheme.accent}` }}>
-            <CardHeader className="p-0 pb-2.5 border-b border-[#E4E1DA]">
+            <CardHeader className="p-0 pb-2.5 border-b border-border">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <BookOpen className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                  <BookOpen className="w-4 h-4 text-primary" strokeWidth={1.75} />
                   <CardTitle>Class Information</CardTitle>
                   <ClassBadge
                     subject={classItem.subject}
@@ -929,7 +929,7 @@ export default function OwnerClassDetailPage() {
                     size="xs"
                   />
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/20">
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-primary-soft text-primary border border-primary/20">
                   {classItem.grade}
                 </span>
               </div>
@@ -937,46 +937,46 @@ export default function OwnerClassDetailPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <span className="text-[#5F6670] block">Assigned Teacher</span>
+                <span className="text-text-muted block">Assigned Teacher</span>
                 {classItem.isMultiTeacher && classItem.teachers && classItem.teachers.length > 0 ? (
                   <div className="flex flex-col gap-1 mt-1">
-                    <span className="text-[10px] font-semibold bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/30 px-1.5 py-0.2 rounded w-fit">
+                    <span className="text-[10px] font-semibold bg-primary-soft text-primary border border-primary/30 px-1.5 py-0.2 rounded w-fit">
                       Co-Taught ({classItem.teachers.length} Teachers)
                     </span>
                     {classItem.teachers.map((t) => (
-                      <span key={t.teacherId} className="font-medium text-[#1C1F23] flex items-center gap-1.5">
-                        <GraduationCap className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.75} />
+                      <span key={t.teacherId} className="font-medium text-text-main flex items-center gap-1.5">
+                        <GraduationCap className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
                         {t.teacherName} ({t.splitPercentage}%)
                         {t.role === "primary" && (
-                          <span className="text-[10px] text-[#1F5C4D] bg-[#E6F0EC] px-1 rounded font-normal">Lead</span>
+                          <span className="text-[10px] text-primary bg-primary-soft px-1 rounded font-normal">Lead</span>
                         )}
                       </span>
                     ))}
                   </div>
                 ) : (
-                  <span className="font-medium text-[#1C1F23] flex items-center gap-1.5 mt-0.5">
-                    <GraduationCap className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.75} />
+                  <span className="font-medium text-text-main flex items-center gap-1.5 mt-0.5">
+                    <GraduationCap className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
                     {classItem.teacherName || "Unassigned"}
                   </span>
                 )}
               </div>
 
               <div>
-                <span className="text-[#5F6670] block">Subject</span>
-                <span className="font-medium text-[#1C1F23] mt-0.5 block">{classItem.subject}</span>
+                <span className="text-text-muted block">Subject</span>
+                <span className="font-medium text-text-main mt-0.5 block">{classItem.subject}</span>
               </div>
             </div>
 
             {/* Weekly Timetable Schedule Sessions (Renders all sessions) */}
-            <div className="pt-2.5 border-t border-[#E4E1DA]">
+            <div className="pt-2.5 border-t border-border">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[#5F6670] font-medium text-xs flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.75} />
+                <span className="text-text-muted font-medium text-xs flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
                   Weekly Timetable Sessions
                 </span>
                 <Link
                   href="/owner/timetable"
-                  className="text-[11px] text-[#1F5C4D] hover:underline font-medium"
+                  className="text-[11px] text-primary hover:underline font-medium"
                 >
                   Open Timetable &rarr;
                 </Link>
@@ -987,20 +987,20 @@ export default function OwnerClassDetailPage() {
                   {classSlots.map((s, idx) => (
                     <div
                       key={s.id || idx}
-                      className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded bg-[#FAF9F6] border border-[#E4E1DA]/70 text-[#1C1F23]"
+                      className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded bg-background border border-border/70 text-text-main"
                     >
                       <span className="font-medium flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#1F5C4D]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                         {getWeekdayName(s.weekday)}
                       </span>
-                      <span className="tabular-nums font-mono text-[11px] text-[#5F6670]">
+                      <span className="tabular-nums font-mono text-[11px] text-text-muted">
                         {formatTimeRange(s.startTime, s.endTime)}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="p-2 bg-[#FAF9F6] text-[#5F6670] rounded border border-[#E4E1DA] text-xs italic">
+                <div className="p-2 bg-background text-text-muted rounded border border-border text-xs italic">
                   No weekly sessions scheduled yet. Click "Edit Class" to add one.
                 </div>
               )}
@@ -1009,10 +1009,10 @@ export default function OwnerClassDetailPage() {
 
           {/* Current Active Terms Card */}
           <Card className="p-4 flex flex-col gap-3">
-            <CardHeader className="p-0 pb-2.5 border-b border-[#E4E1DA]">
+            <CardHeader className="p-0 pb-2.5 border-b border-border">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Coins className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                  <Coins className="w-4 h-4 text-primary" strokeWidth={1.75} />
                   <CardTitle>Active Terms ({terms.effectiveFromMonth})</CardTitle>
                 </div>
                 <Button
@@ -1028,22 +1028,22 @@ export default function OwnerClassDetailPage() {
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <span className="text-[#5F6670] block">Monthly Fee / Student</span>
-                <span className="font-semibold text-sm text-[#1C1F23] tabular-nums mt-0.5 block">
+                <span className="text-text-muted block">Monthly Fee / Student</span>
+                <span className="font-semibold text-sm text-text-main tabular-nums mt-0.5 block">
                   <MoneyText amount={terms.monthlyFee} />
                 </span>
               </div>
 
               <div>
-                <span className="text-[#5F6670] block">Teacher Share / Student</span>
-                <span className="font-semibold text-sm text-[#1C1F23] tabular-nums mt-0.5 block">
+                <span className="text-text-muted block">Teacher Share / Student</span>
+                <span className="font-semibold text-sm text-text-main tabular-nums mt-0.5 block">
                   <MoneyText amount={terms.teacherSharePerStudent} />
                 </span>
               </div>
 
               <div>
-                <span className="text-[#5F6670] block">College Share / Student</span>
-                <span className="font-semibold text-sm text-[#1F5C4D] tabular-nums mt-0.5 block">
+                <span className="text-text-muted block">College Share / Student</span>
+                <span className="font-semibold text-sm text-primary tabular-nums mt-0.5 block">
                   <MoneyText
                     amount={
                       terms.ownerShare ?? terms.monthlyFee - terms.teacherSharePerStudent
@@ -1053,25 +1053,25 @@ export default function OwnerClassDetailPage() {
               </div>
 
               <div>
-                <span className="text-[#5F6670] block">Required Sessions</span>
-                <span className="font-semibold text-sm text-[#1C1F23] tabular-nums mt-0.5 block">
+                <span className="text-text-muted block">Required Sessions</span>
+                <span className="font-semibold text-sm text-text-main tabular-nums mt-0.5 block">
                   {terms.requiredSessionsPerMonth} sessions / mo
                 </span>
               </div>
             </div>
 
             {classItem.isMultiTeacher && classItem.teachers && classItem.teachers.length > 0 && terms.teacherSharePerStudent > 0 && (
-              <div className="pt-2 border-t border-[#E4E1DA]/60 flex flex-col gap-1 text-xs">
-                <span className="text-[10px] uppercase font-semibold text-[#5F6670] tracking-wider">
+              <div className="pt-2 border-t border-border/60 flex flex-col gap-1 text-xs">
+                <span className="text-[10px] uppercase font-semibold text-text-muted tracking-wider">
                   Co-Teacher Share Breakdown (per student)
                 </span>
-                <div className="flex flex-col gap-1 bg-[#FAF9F6] p-2 rounded border border-[#E4E1DA]/80">
+                <div className="flex flex-col gap-1 bg-background p-2 rounded border border-border/80">
                   {classItem.teachers.map((t) => (
                     <div key={t.teacherId} className="flex items-center justify-between text-xs">
-                      <span className="text-[#5F6670]">
+                      <span className="text-text-muted">
                         {t.teacherName} ({t.splitPercentage}%):
                       </span>
-                      <strong className="text-[#1C1F23] tabular-nums">
+                      <strong className="text-text-main tabular-nums">
                         <MoneyText amount={Math.round((terms.teacherSharePerStudent * t.splitPercentage) / 100)} />
                       </strong>
                     </div>
@@ -1082,12 +1082,12 @@ export default function OwnerClassDetailPage() {
 
             {/* Terms History Section */}
             {classItem.termsHistory && classItem.termsHistory.length > 1 && (
-              <div className="pt-2.5 border-t border-[#E4E1DA]">
-                <div className="flex items-center gap-1.5 text-xs text-[#5F6670] font-medium mb-2">
+              <div className="pt-2.5 border-t border-border">
+                <div className="flex items-center gap-1.5 text-xs text-text-muted font-medium mb-2">
                   <History className="w-3.5 h-3.5" strokeWidth={1.75} />
                   <span>Versioned Terms History ({classItem.termsHistory.length} versions)</span>
                 </div>
-                <div className="divide-y divide-[#E4E1DA] text-[11px]">
+                <div className="divide-y divide-border text-[11px]">
                   {classItem.termsHistory.map((h: ClassTerms, i: number) => (
                     <div key={i} className="py-1.5 flex items-center justify-between">
                       <span>
@@ -1095,7 +1095,7 @@ export default function OwnerClassDetailPage() {
                         <MoneyText amount={h.monthlyFee} /> • Teacher{" "}
                         <MoneyText amount={h.teacherSharePerStudent} />
                       </span>
-                      <span className="text-[#5F6670]">
+                      <span className="text-text-muted">
                         Req: {h.requiredSessionsPerMonth} sess
                       </span>
                     </div>
@@ -1107,10 +1107,10 @@ export default function OwnerClassDetailPage() {
 
           {/* Monthly Session Progress */}
           <Card className="p-4 flex flex-col gap-3">
-            <CardHeader className="p-0 pb-2.5 border-b border-[#E4E1DA]">
+            <CardHeader className="p-0 pb-2.5 border-b border-border">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                  <Clock className="w-4 h-4 text-primary" strokeWidth={1.75} />
                   <CardTitle>
                     Session Progress (
                     {sessionProgress
@@ -1123,19 +1123,19 @@ export default function OwnerClassDetailPage() {
               </div>
             </CardHeader>
 
-            <div className="flex items-center justify-between text-xs bg-[#FAF9F6] p-3 rounded border border-[#E4E1DA]">
+            <div className="flex items-center justify-between text-xs bg-background p-3 rounded border border-border">
               <div>
-                <span className="font-semibold text-sm text-[#1C1F23]">
+                <span className="font-semibold text-sm text-text-main">
                   {sessionProgress?.heldSessions ?? 0} of {terms.requiredSessionsPerMonth}{" "}
                   sessions held
                 </span>
-                <p className="text-[11px] text-[#5F6670] mt-0.5">
+                <p className="text-[11px] text-text-muted mt-0.5">
                   Monthly timetable sessions and attendance status
                 </p>
               </div>
               <div className="text-right">
-                <span className="text-[11px] text-[#5F6670]">Target</span>
-                <span className="font-semibold text-sm text-[#1C1F23] block tabular-nums">
+                <span className="text-[11px] text-text-muted">Target</span>
+                <span className="font-semibold text-sm text-text-main block tabular-nums">
                   {terms.requiredSessionsPerMonth} req
                 </span>
               </div>
@@ -1146,47 +1146,47 @@ export default function OwnerClassDetailPage() {
         {/* Right Column: Enrolled Students List */}
         <div className="lg:col-span-7 space-y-4">
           <Card className="p-4 flex flex-col gap-3">
-            <CardHeader className="p-0 pb-2.5 border-b border-[#E4E1DA]">
+            <CardHeader className="p-0 pb-2.5 border-b border-border">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                  <Users className="w-4 h-4 text-primary" strokeWidth={1.75} />
                   <CardTitle>Enrolled Students</CardTitle>
                 </div>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#FAF9F6] border border-[#E4E1DA] text-[#1C1F23]">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-background border border-border text-text-main">
                   {enrolledStudents.length} student{enrolledStudents.length === 1 ? "" : "s"}
                 </span>
               </div>
             </CardHeader>
 
             {enrolledStudents.length === 0 ? (
-              <div className="py-6 text-center text-xs text-[#5F6670]">
+              <div className="py-6 text-center text-xs text-text-muted">
                 <Users
-                  className="w-6 h-6 mx-auto mb-2 opacity-50 text-[#5F6670]"
+                  className="w-6 h-6 mx-auto mb-2 opacity-50 text-text-muted"
                   strokeWidth={1.75}
                 />
-                <p className="font-medium text-[#1C1F23]">No students enrolled yet</p>
-                <p className="text-[11px] text-[#5F6670] mt-1">
+                <p className="font-medium text-text-main">No students enrolled yet</p>
+                <p className="text-[11px] text-text-muted mt-1">
                   Click "Enroll Students" above to allocate students to this class.
                 </p>
               </div>
             ) : (
               <div className="flex flex-col">
-                <div className="divide-y divide-[#E4E1DA]">
+                <div className="divide-y divide-border">
                   {enrolledStudents
                     .slice((rosterPage - 1) * rosterPageSize, rosterPage * rosterPageSize)
                     .map((enrolment) => (
                     <div
                       key={enrolment.studentId}
-                      className="py-3 flex items-center justify-between gap-3 text-xs hover:bg-[#FAF9F6]/50 px-1 rounded transition-colors"
+                      className="py-3 flex items-center justify-between gap-3 text-xs hover:bg-background/50 px-1 rounded transition-colors"
                     >
                       <div>
                         <Link
                           href={`/owner/students/${enrolment.studentId}`}
-                          className="font-semibold text-[#1C1F23] hover:text-[#1F5C4D] transition-colors"
+                          className="font-semibold text-text-main hover:text-primary transition-colors"
                         >
                           {enrolment.studentName}
                         </Link>
-                        <div className="flex items-center gap-2 text-[11px] text-[#5F6670] mt-0.5">
+                        <div className="flex items-center gap-2 text-[11px] text-text-muted mt-0.5">
                           {enrolment.studentSchool && <span>{enrolment.studentSchool}</span>}
                           <span>•</span>
                           <span>Enrolled in {enrolment.joinedMonth}</span>
@@ -1194,14 +1194,14 @@ export default function OwnerClassDetailPage() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 text-[11px] rounded bg-[#FAF9F6] border border-[#E4E1DA] text-[#5F6670]">
+                        <span className="px-2 py-0.5 text-[11px] rounded bg-background border border-border text-text-muted">
                           {enrolment.studentGrade}
                         </span>
 
                         <button
                           type="button"
                           onClick={() => setRemoveDialogStudent(enrolment)}
-                          className="w-7 h-7 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] border border-[#E4E1DA] hover:border-[#A32A2A]/30 transition-colors cursor-pointer"
+                          className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-danger-text hover:bg-danger-bg border border-border hover:border-danger-text/30 transition-colors cursor-pointer"
                           title={`Remove ${enrolment.studentName} from class`}
                           aria-label={`Remove ${enrolment.studentName} from class`}
                         >
@@ -1236,7 +1236,7 @@ export default function OwnerClassDetailPage() {
       >
         <form onSubmit={handleEditClass} className="flex flex-col gap-4">
           {editError && (
-            <div className="p-3 text-xs text-[#A32A2A] bg-[#FBE9E7] border border-[#A32A2A]/20 rounded">
+            <div className="p-3 text-xs text-danger-text bg-danger-bg border border-danger-text/20 rounded">
               {editError}
             </div>
           )}
@@ -1270,24 +1270,24 @@ export default function OwnerClassDetailPage() {
           </div>
 
           {editGrade && editSubject && (
-            <div className="p-2.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded text-xs">
-              <span className="text-[#5F6670]">Updated Class Name:</span>
-              <strong className="text-[#1C1F23] ml-2 font-semibold">
+            <div className="p-2.5 bg-background border border-border rounded text-xs">
+              <span className="text-text-muted">Updated Class Name:</span>
+              <strong className="text-text-main ml-2 font-semibold">
                 {generateClassName(editGrade, editSubject)}
               </strong>
             </div>
           )}
 
           {/* Teacher Selection */}
-          <div className="flex flex-col gap-2 p-3 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[8px]">
+          <div className="flex flex-col gap-2 p-3 bg-background border border-border rounded-[8px]">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-[#1C1F23] flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+              <label className="text-xs font-semibold text-text-main flex items-center gap-1.5">
+                <GraduationCap className="w-4 h-4 text-primary" strokeWidth={1.75} />
                 Teacher Assignment
               </label>
 
               {/* Multiple Teachers Tickbox */}
-              <label className="flex items-center gap-1.5 text-xs text-[#1C1F23] cursor-pointer select-none">
+              <label className="flex items-center gap-1.5 text-xs text-text-main cursor-pointer select-none">
                 <input
                   type="checkbox"
                   id="detail-edit-multi-teacher-check"
@@ -1302,9 +1302,9 @@ export default function OwnerClassDetailPage() {
                       ]);
                     }
                   }}
-                  className="rounded border-[#E4E1DA] text-[#1F5C4D] focus:ring-[#1F5C4D] w-3.5 h-3.5"
+                  className="rounded border-border text-primary focus:ring-primary/40 w-3.5 h-3.5"
                 />
-                <span className="font-medium text-[#1F5C4D]">Multiple Teachers (Co-Teaching)</span>
+                <span className="font-medium text-primary">Multiple Teachers (Co-Teaching)</span>
               </label>
             </div>
 
@@ -1350,12 +1350,12 @@ export default function OwnerClassDetailPage() {
                 </Field>
 
                 {editSubject && editMatchingTeachers.length === 0 && !editShowAllTeachers && (
-                  <div className="flex items-center justify-between text-xs text-[#A32A2A] bg-[#FAF9F6] p-2 rounded border border-[#E4E1DA]">
+                  <div className="flex items-center justify-between text-xs text-danger-text bg-background p-2 rounded border border-border">
                     <span>No registered teachers teach {editSubject}.</span>
                     <button
                       type="button"
                       onClick={() => setEditShowAllTeachers(true)}
-                      className="text-[#1F5C4D] font-medium hover:underline shrink-0 ml-2"
+                      className="text-primary font-medium hover:underline shrink-0 ml-2"
                     >
                       Show all teachers
                     </button>
@@ -1366,7 +1366,7 @@ export default function OwnerClassDetailPage() {
                   <button
                     type="button"
                     onClick={() => setEditShowAllTeachers(!editShowAllTeachers)}
-                    className="text-left text-[11px] text-[#1F5C4D] hover:underline self-start -mt-0.5"
+                    className="text-left text-[11px] text-primary hover:underline self-start -mt-0.5"
                   >
                     {editShowAllTeachers
                       ? `Filter to teachers who teach ${editSubject} (${editMatchingTeachers.length})`
@@ -1378,7 +1378,7 @@ export default function OwnerClassDetailPage() {
                   <button
                     type="button"
                     onClick={() => setEditShowAllTeachers(false)}
-                    className="text-left text-[11px] text-[#1F5C4D] hover:underline self-start -mt-0.5"
+                    className="text-left text-[11px] text-primary hover:underline self-start -mt-0.5"
                   >
                     Filter back to {editSubject} only
                   </button>
@@ -1387,14 +1387,14 @@ export default function OwnerClassDetailPage() {
             ) : (
               /* Co-Teaching Configuration */
               <div className="flex flex-col gap-2.5 mt-1">
-                <div className="flex items-center justify-between text-xs text-[#5F6670] bg-white p-2 rounded border border-[#E4E1DA]">
+                <div className="flex items-center justify-between text-xs text-text-muted bg-white p-2 rounded border border-border">
                   <span>Assign 2 or 3 teachers with fixed percentage split.</span>
                   <div className="flex items-center gap-2">
                     <span
                       className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
                         editCoTeachers.reduce((s, t) => s + (Number(t.splitPercentage) || 0), 0) === 100
-                          ? "bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/30"
-                          : "bg-[#FFF5F5] text-[#A32A2A] border border-[#A32A2A]/30"
+                          ? "bg-primary-soft text-primary border border-primary/30"
+                          : "bg-danger-bg text-danger-text border border-danger-text/30"
                       }`}
                     >
                       Total Split: {editCoTeachers.reduce((s, t) => s + (Number(t.splitPercentage) || 0), 0)}%
@@ -1402,7 +1402,7 @@ export default function OwnerClassDetailPage() {
                     <button
                       type="button"
                       onClick={() => handleEditEqualizeSplit(editCoTeachers.length)}
-                      className="text-[11px] text-[#1F5C4D] hover:underline font-medium cursor-pointer"
+                      className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
                     >
                       Equal Split
                     </button>
@@ -1412,10 +1412,10 @@ export default function OwnerClassDetailPage() {
                 {editCoTeachers.map((co, idx) => (
                   <div
                     key={idx}
-                    className="p-2.5 bg-white border border-[#E4E1DA] rounded-[6px] flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+                    className="p-2.5 bg-white border border-border rounded-[6px] flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
                   >
                     <div className="flex-1">
-                      <label className="text-[11px] font-semibold text-[#5F6670] block mb-1">
+                      <label className="text-[11px] font-semibold text-text-muted block mb-1">
                         {idx === 0 ? "Teacher 1 (Lead)" : `Teacher ${idx + 1} (Co-Teacher)`}
                       </label>
                       <Select
@@ -1434,7 +1434,7 @@ export default function OwnerClassDetailPage() {
                     </div>
 
                     <div className="w-full sm:w-28">
-                      <label className="text-[11px] font-semibold text-[#5F6670] block mb-1">
+                      <label className="text-[11px] font-semibold text-text-muted block mb-1">
                         Split %
                       </label>
                       <div className="relative">
@@ -1446,9 +1446,9 @@ export default function OwnerClassDetailPage() {
                           onChange={(e) =>
                             handleEditCoTeacherChange(idx, "splitPercentage", Number(e.target.value))
                           }
-                          className="w-full text-xs h-8 px-2 pr-6 border border-[#E4E1DA] rounded bg-white text-[#1C1F23] focus:border-[#1F5C4D] focus:outline-none"
+                          className="w-full text-xs h-8 px-2 pr-6 border border-border rounded bg-white text-text-main focus:border-primary focus:outline-none"
                         />
-                        <span className="absolute right-2 top-2 text-xs text-[#5F6670]">%</span>
+                        <span className="absolute right-2 top-2 text-xs text-text-muted">%</span>
                       </div>
                     </div>
 
@@ -1458,7 +1458,7 @@ export default function OwnerClassDetailPage() {
                           type="button"
                           onClick={() => handleEditRemoveTeacher(idx)}
                           title="Remove Teacher"
-                          className="h-8 px-2 text-xs text-[#A32A2A] hover:bg-[#FFF5F5] border border-[#A32A2A]/30 rounded transition-colors"
+                          className="h-8 px-2 text-xs text-danger-text hover:bg-danger-bg border border-danger-text/30 rounded transition-colors"
                         >
                           Remove
                         </button>
@@ -1472,7 +1472,7 @@ export default function OwnerClassDetailPage() {
                     type="button"
                     variant="secondary"
                     onClick={handleEditAddTeacher}
-                    className="text-xs h-7 self-start gap-1 text-[#1F5C4D]"
+                    className="text-xs h-7 self-start gap-1 text-primary"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add 3rd Teacher</span>
@@ -1491,17 +1491,17 @@ export default function OwnerClassDetailPage() {
           </div>
 
           {/* Weekly Timetable Sessions Card (Edit/Add/Remove multiple sessions) */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
-                <h4 className="font-semibold text-xs text-[#1C1F23]">Weekly Timetable Sessions</h4>
+                <Clock className="w-4 h-4 text-primary" strokeWidth={1.75} />
+                <h4 className="font-semibold text-xs text-text-main">Weekly Timetable Sessions</h4>
               </div>
               <Button
                 type="button"
                 variant="secondary"
                 onClick={addEditScheduleSession}
-                className="text-xs h-7 px-2.5 gap-1 text-[#1F5C4D]"
+                className="text-xs h-7 px-2.5 gap-1 text-primary"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Session</span>
@@ -1509,7 +1509,7 @@ export default function OwnerClassDetailPage() {
             </div>
 
             {editSchedules.length === 0 ? (
-              <div className="p-3 bg-white border border-[#E4E1DA] rounded text-xs text-[#5F6670] text-center flex flex-col items-center gap-1.5">
+              <div className="p-3 bg-white border border-border rounded text-xs text-text-muted text-center flex flex-col items-center gap-1.5">
                 <p>No timetable sessions currently scheduled.</p>
                 <Button
                   type="button"
@@ -1529,17 +1529,17 @@ export default function OwnerClassDetailPage() {
                     <div
                       key={idx}
                       className={`p-3 bg-white border rounded-[6px] flex flex-col gap-2.5 transition-colors ${
-                        clashError ? "border-[#A32A2A] bg-[#FFF5F5]/70" : "border-[#E4E1DA]"
+                        clashError ? "border-danger-text bg-danger-bg/70" : "border-border"
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#1C1F23]">
+                        <span className="text-xs font-semibold text-text-main">
                           Session #{idx + 1}
                         </span>
                         <button
                           type="button"
                           onClick={() => removeEditSchedule(idx)}
-                          className="text-[#5F6670] hover:text-[#A32A2A] p-1 rounded hover:bg-[#FBE9E7] transition-colors"
+                          className="text-text-muted hover:text-danger-text p-1 rounded hover:bg-danger-bg transition-colors"
                           title="Remove session"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -1587,13 +1587,13 @@ export default function OwnerClassDetailPage() {
                       </div>
 
                       {sch.startTime && sch.endTime && !clashError && (
-                        <div className="text-[11px] text-[#1F5C4D] bg-[#E6F0EC] px-2 py-1 rounded border border-[#1F5C4D]/20">
+                        <div className="text-[11px] text-primary bg-primary-soft px-2 py-1 rounded border border-primary/20">
                           {getWeekdayName(sch.weekday)} • {formatTimeRange(sch.startTime, sch.endTime)}
                         </div>
                       )}
 
                       {clashError && (
-                        <div className="flex items-start gap-1.5 p-2 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/20">
+                        <div className="flex items-start gap-1.5 p-2 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/20">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.75} />
                           <span className="font-medium">{clashError}</span>
                         </div>
@@ -1606,10 +1606,10 @@ export default function OwnerClassDetailPage() {
           </div>
 
           {/* Class Terms Card */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <Coins className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
-              <h4 className="font-semibold text-xs text-[#1C1F23]">Class Terms &amp; Rates</h4>
+              <Coins className="w-4 h-4 text-primary" strokeWidth={1.75} />
+              <h4 className="font-semibold text-xs text-text-main">Class Terms &amp; Rates</h4>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1639,22 +1639,22 @@ export default function OwnerClassDetailPage() {
             </div>
 
             {editFee !== "" && (
-              <div className="p-2 bg-white rounded border border-[#E4E1DA] text-xs flex items-center justify-between">
-                <span className="text-[#5F6670]">Computed College Share / Student:</span>
-                <strong className="text-[#1F5C4D] tabular-nums font-semibold">
+              <div className="p-2 bg-white rounded border border-border text-xs flex items-center justify-between">
+                <span className="text-text-muted">Computed College Share / Student:</span>
+                <strong className="text-primary tabular-nums font-semibold">
                   <MoneyText amount={editComputedOwnerShare} />
                 </strong>
               </div>
             )}
 
             {isEditTeacherShareInvalid && (
-              <div className="flex items-center gap-1.5 p-2 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/20">
+              <div className="flex items-center gap-1.5 p-2 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/20">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span>Teacher share cannot exceed the monthly class fee.</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E4E1DA]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border">
               <Field id="detail-edit-sessions" label="Sessions / Month" required>
                 <Input
                   type="number"
@@ -1679,7 +1679,7 @@ export default function OwnerClassDetailPage() {
           </div>
 
           {hasEditClashes && (
-            <div className="flex items-center gap-1.5 p-2.5 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/30">
+            <div className="flex items-center gap-1.5 p-2.5 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/30">
               <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span className="font-semibold">
                 Scheduling conflict detected. Please resolve overlapping sessions before saving.
@@ -1716,12 +1716,12 @@ export default function OwnerClassDetailPage() {
       >
         <form onSubmit={handleUpdateTerms} className="flex flex-col gap-4">
           {termsError && (
-            <div className="p-3 text-xs text-[#A32A2A] bg-[#FBE9E7] border border-[#A32A2A]/20 rounded">
+            <div className="p-3 text-xs text-danger-text bg-danger-bg border border-danger-text/20 rounded">
               {termsError}
             </div>
           )}
 
-          <div className="p-2.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded text-xs text-[#5F6670]">
+          <div className="p-2.5 bg-background border border-border rounded text-xs text-text-muted">
             <p>
               Changes will apply starting from the chosen effective month. Past months retain their
               existing terms for historical fees and salaries.
@@ -1764,16 +1764,16 @@ export default function OwnerClassDetailPage() {
           </div>
 
           {termsFee !== "" && (
-            <div className="p-2.5 bg-white rounded border border-[#E4E1DA] text-xs flex items-center justify-between">
-              <span className="text-[#5F6670]">Computed College Share / Student:</span>
-              <strong className="text-[#1F5C4D] tabular-nums font-semibold">
+            <div className="p-2.5 bg-white rounded border border-border text-xs flex items-center justify-between">
+              <span className="text-text-muted">Computed College Share / Student:</span>
+              <strong className="text-primary tabular-nums font-semibold">
                 <MoneyText amount={termsComputedOwnerShare} />
               </strong>
             </div>
           )}
 
           {isTermsTeacherShareInvalid && (
-            <div className="flex items-center gap-1.5 p-2 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/20">
+            <div className="flex items-center gap-1.5 p-2 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/20">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>Teacher share cannot exceed the monthly class fee.</span>
             </div>
@@ -1820,7 +1820,7 @@ export default function OwnerClassDetailPage() {
       >
         <form onSubmit={handleBatchEnroll} className="flex flex-col gap-4">
           {enrollError && (
-            <div className="p-3 text-xs text-[#A32A2A] bg-[#FBE9E7] border border-[#A32A2A]/20 rounded">
+            <div className="p-3 text-xs text-danger-text bg-danger-bg border border-danger-text/20 rounded">
               {enrollError}
             </div>
           )}
@@ -1835,14 +1835,14 @@ export default function OwnerClassDetailPage() {
           </Field>
 
           {/* Filter Switch */}
-          <div className="flex items-center justify-between p-2.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded text-xs">
+          <div className="flex items-center justify-between p-2.5 bg-background border border-border rounded text-xs">
             <div>
-              <span className="font-semibold text-[#1C1F23]">
+              <span className="font-semibold text-text-main">
                 {showAllGrades
                   ? `Showing all registered students (${allStudents.length})`
                   : `Showing matching ${classItem.grade} students (${matchingGradeStudents.length})`}
               </span>
-              <p className="text-[11px] text-[#5F6670]">
+              <p className="text-[11px] text-text-muted">
                 {showAllGrades
                   ? "Students from any grade can be enrolled."
                   : "Filter is active to show students in matching grade first."}
@@ -1851,16 +1851,16 @@ export default function OwnerClassDetailPage() {
             <button
               type="button"
               onClick={() => setShowAllGrades(!showAllGrades)}
-              className="text-xs text-[#1F5C4D] font-medium hover:underline shrink-0"
+              className="text-xs text-primary font-medium hover:underline shrink-0"
             >
               {showAllGrades ? `Filter to ${classItem.grade}` : "Show all grades"}
             </button>
           </div>
 
           {/* Student Selector List */}
-          <div className="border border-[#E4E1DA] rounded max-h-60 overflow-y-auto divide-y divide-[#E4E1DA] text-xs">
+          <div className="border border-border rounded max-h-60 overflow-y-auto divide-y divide-border text-xs">
             {displayEnrolmentCandidates.length === 0 ? (
-              <div className="p-4 text-center text-[#5F6670]">
+              <div className="p-4 text-center text-text-muted">
                 No students available in this category.
               </div>
             ) : (
@@ -1871,8 +1871,8 @@ export default function OwnerClassDetailPage() {
                 return (
                   <label
                     key={student.id}
-                    className={`flex items-center justify-between p-2.5 cursor-pointer hover:bg-[#FAF9F6] transition-colors ${
-                      isAlreadyEnrolled ? "opacity-50 cursor-not-allowed bg-gray-50" : ""
+                    className={`flex items-center justify-between p-2.5 cursor-pointer hover:bg-background transition-colors ${
+                      isAlreadyEnrolled ? "opacity-50 cursor-not-allowed bg-background" : ""
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -1881,11 +1881,11 @@ export default function OwnerClassDetailPage() {
                         checked={isAlreadyEnrolled || isSelected}
                         disabled={isAlreadyEnrolled}
                         onChange={() => toggleStudentSelection(student.id)}
-                        className="w-4 h-4 accent-[#1F5C4D] rounded cursor-pointer"
+                        className="w-4 h-4 accent-primary rounded cursor-pointer"
                       />
                       <div>
-                        <span className="font-medium text-[#1C1F23]">{student.name}</span>
-                        <div className="flex items-center gap-1.5 text-[11px] text-[#5F6670]">
+                        <span className="font-medium text-text-main">{student.name}</span>
+                        <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
                           <span>{student.school}</span>
                           <span>•</span>
                           <span>{student.grade}</span>
@@ -1894,7 +1894,7 @@ export default function OwnerClassDetailPage() {
                     </div>
 
                     {isAlreadyEnrolled && (
-                      <span className="text-[11px] font-medium text-[#1F5C4D]">
+                      <span className="text-[11px] font-medium text-primary">
                         Already Enrolled
                       </span>
                     )}
@@ -1904,7 +1904,7 @@ export default function OwnerClassDetailPage() {
             )}
           </div>
 
-          <div className="text-xs text-[#5F6670] flex items-center justify-between">
+          <div className="text-xs text-text-muted flex items-center justify-between">
             <span>
               <strong>{selectedStudentIds.length}</strong> new student(s) selected
             </span>

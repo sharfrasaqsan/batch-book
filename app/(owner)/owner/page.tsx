@@ -204,11 +204,11 @@ export default function OwnerHomePage() {
               <Card
                 className={`px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-colors ${
                   subscription.accessState === "locked" || subscription.accessState === "suspended"
-                    ? "border-[#F5C7C3] bg-[#FBE9E7]/70 hover:border-[#A32A2A]"
+                    ? "border-danger-border bg-danger-bg/70 hover:border-danger-text"
                     : subscription.accessState === "grace" ||
                       (subscription.daysLeft !== null && subscription.daysLeft <= 7)
-                    ? "border-[#F3DCB1] bg-[#FBF1DE]/70 hover:border-[#9A5B00]"
-                    : "border-[#C2DDD4] bg-[#E6F0EC]/60 hover:border-[#1F5C4D]"
+                    ? "border-warning-border bg-warning-bg/70 hover:border-warning-text"
+                    : "border-primary/30 bg-primary-soft/60 hover:border-primary"
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -217,29 +217,29 @@ export default function OwnerHomePage() {
                       className={`motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
                         subscription.accessState === "locked" ||
                         subscription.accessState === "suspended"
-                          ? "bg-[#A32A2A]"
+                          ? "bg-danger-text"
                           : subscription.accessState === "grace" ||
                             (subscription.daysLeft !== null && subscription.daysLeft <= 7)
-                          ? "bg-[#9A5B00]"
-                          : "bg-[#1F5C4D]"
+                          ? "bg-warning-text"
+                          : "bg-primary"
                       }`}
                     />
                     <span
                       className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
                         subscription.accessState === "locked" ||
                         subscription.accessState === "suspended"
-                          ? "bg-[#A32A2A]"
+                          ? "bg-danger-text"
                           : subscription.accessState === "grace" ||
                             (subscription.daysLeft !== null && subscription.daysLeft <= 7)
-                          ? "bg-[#9A5B00]"
-                          : "bg-[#1F5C4D]"
+                          ? "bg-warning-text"
+                          : "bg-primary"
                       }`}
                     />
                   </span>
-                  <div className="text-xs sm:text-sm text-[#1C1F23] truncate">
+                  <div className="text-xs sm:text-sm text-text-main truncate">
                     <span className="font-semibold">{subscription.planName} Plan</span>
-                    <span className="text-[#5F6670] mx-1.5">&bull;</span>
-                    <span className="capitalize text-[#5F6670]">
+                    <span className="text-text-muted mx-1.5">&bull;</span>
+                    <span className="capitalize text-text-muted">
                       {subscription.accessState === "trial"
                         ? "Free Trial"
                         : subscription.billingCycle === "one_time"
@@ -248,16 +248,16 @@ export default function OwnerHomePage() {
                     </span>
                     {subscription.isLifetime && subPaidOn && (
                       <>
-                        <span className="text-[#5F6670] mx-1.5">&bull;</span>
-                        <span className="text-[#5F6670] tabular-nums">Paid {subPaidOn}</span>
+                        <span className="text-text-muted mx-1.5">&bull;</span>
+                        <span className="text-text-muted tabular-nums">Paid {subPaidOn}</span>
                       </>
                     )}
                     {(subscription.paidThrough || subscription.trialEndsOn) &&
                       !subscription.isComplimentary &&
                       !subscription.isLifetime && (
                         <>
-                          <span className="text-[#5F6670] mx-1.5">&bull;</span>
-                          <span className="text-[#5F6670] tabular-nums">
+                          <span className="text-text-muted mx-1.5">&bull;</span>
+                          <span className="text-text-muted tabular-nums">
                             {subscription.accessState === "grace" ? "Grace ends" : "Valid until"}{" "}
                             {subscription.accessState === "grace"
                               ? subscription.effectiveEndDate
@@ -272,11 +272,11 @@ export default function OwnerHomePage() {
                     className={`motion-safe:animate-pulse px-2.5 py-1 rounded-[4px] text-xs font-semibold tabular-nums ${
                       subscription.accessState === "locked" ||
                       subscription.accessState === "suspended"
-                        ? "bg-[#A32A2A] text-[#FFFFFF]"
+                        ? "bg-danger-text text-on-primary"
                         : subscription.accessState === "grace" ||
                           (subscription.daysLeft !== null && subscription.daysLeft <= 7)
-                        ? "bg-[#9A5B00] text-[#FFFFFF]"
-                        : "bg-[#1F5C4D] text-[#FFFFFF]"
+                        ? "bg-warning-text text-surface"
+                        : "bg-primary text-on-primary"
                     }`}
                   >
                     {subscription.isComplimentary
@@ -289,7 +289,7 @@ export default function OwnerHomePage() {
                         : `${subscription.daysLeft} day${subscription.daysLeft === 1 ? "" : "s"} left`
                       : "Active"}
                   </span>
-                  <ChevronRight className="w-4 h-4 text-[#5F6670]" />
+                  <ChevronRight className="w-4 h-4 text-text-muted" />
                 </div>
               </Card>
             </Link>
@@ -305,13 +305,13 @@ export default function OwnerHomePage() {
               data.onboarding.hasEnrolments &&
               data.onboarding.hasTimetable
             ) && (
-              <Card className="p-4 sm:p-5 border border-[#C2DDD4] bg-[#FAF9F6]">
+              <Card className="p-4 sm:p-5 border border-primary/30 bg-background">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <div>
-                    <h2 className="font-serif text-base font-semibold text-[#1C1F23]">
+                    <h2 className="font-serif text-base font-semibold text-text-main">
                       College Setup Checklist
                     </h2>
-                    <p className="text-xs text-[#5F6670]">
+                    <p className="text-xs text-text-muted">
                       Complete these 6 steps to launch your college workspace. This card disappears automatically when done.
                     </p>
                   </div>
@@ -354,21 +354,21 @@ export default function OwnerHomePage() {
                       href={step.href}
                       className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-[6px] border text-xs transition-colors ${
                         step.done
-                          ? "border-[#C2DDD4] bg-[#E6F0EC]/60 text-[#1F5C4D]"
-                          : "border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] hover:border-[#1F5C4D]"
+                          ? "border-primary/30 bg-primary-soft/60 text-primary"
+                          : "border-border bg-surface text-text-main hover:border-primary"
                       }`}
                     >
                       <span className="flex items-center gap-2 font-medium">
                         <CheckCircle2
                           className={`w-4 h-4 shrink-0 ${
-                            step.done ? "text-[#1F5C4D]" : "text-[#CBD5E1]"
+                            step.done ? "text-primary" : "text-text-muted/50"
                           }`}
                         />
                         <span className={step.done ? "line-through opacity-80" : ""}>
                           {step.label}
                         </span>
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-[#5F6670] shrink-0" />
+                      <ChevronRight className="w-3.5 h-3.5 text-text-muted shrink-0" />
                     </Link>
                   ))}
                 </div>
@@ -379,22 +379,22 @@ export default function OwnerHomePage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {/* Tile 1: Students */}
             <Link href="/owner/students">
-              <Card className="p-4 hover:border-[#1F5C4D] transition-colors cursor-pointer group h-full flex flex-col justify-between">
+              <Card className="p-4 hover:border-primary transition-colors cursor-pointer group h-full flex flex-col justify-between">
                 <div className="flex items-start justify-between">
-                  <span className="text-[11px] font-semibold text-[#5F6670] uppercase tracking-wider">
+                  <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
                     Students
                   </span>
-                  <div className="w-8 h-8 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <div className="w-8 h-8 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center group-hover:scale-105 transition-transform">
                     <GraduationCap className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="font-serif text-2xl sm:text-3xl font-bold text-[#1C1F23] tabular-nums">
+                  <div className="font-serif text-2xl sm:text-3xl font-bold text-text-main tabular-nums">
                     {studentCount}
                   </div>
-                  <div className="text-[11px] text-[#5F6670] mt-0.5 flex items-center justify-between">
+                  <div className="text-[11px] text-text-muted mt-0.5 flex items-center justify-between">
                     <span>Enrolled &amp; Active</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-[#1F5C4D]" />
+                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
                   </div>
                 </div>
               </Card>
@@ -402,22 +402,22 @@ export default function OwnerHomePage() {
 
             {/* Tile 2: Classes */}
             <Link href="/owner/classes">
-              <Card className="p-4 hover:border-[#1F5C4D] transition-colors cursor-pointer group h-full flex flex-col justify-between">
+              <Card className="p-4 hover:border-primary transition-colors cursor-pointer group h-full flex flex-col justify-between">
                 <div className="flex items-start justify-between">
-                  <span className="text-[11px] font-semibold text-[#5F6670] uppercase tracking-wider">
+                  <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
                     Classes
                   </span>
-                  <div className="w-8 h-8 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <div className="w-8 h-8 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center group-hover:scale-105 transition-transform">
                     <BookOpen className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="font-serif text-2xl sm:text-3xl font-bold text-[#1C1F23] tabular-nums">
+                  <div className="font-serif text-2xl sm:text-3xl font-bold text-text-main tabular-nums">
                     {classCount}
                   </div>
-                  <div className="text-[11px] text-[#5F6670] mt-0.5 flex items-center justify-between">
+                  <div className="text-[11px] text-text-muted mt-0.5 flex items-center justify-between">
                     <span>Grade + Subject Units</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-[#1F5C4D]" />
+                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
                   </div>
                 </div>
               </Card>
@@ -425,22 +425,22 @@ export default function OwnerHomePage() {
 
             {/* Tile 3: Teaching Faculty */}
             <Link href="/owner/teachers">
-              <Card className="p-4 hover:border-[#1F5C4D] transition-colors cursor-pointer group h-full flex flex-col justify-between">
+              <Card className="p-4 hover:border-primary transition-colors cursor-pointer group h-full flex flex-col justify-between">
                 <div className="flex items-start justify-between">
-                  <span className="text-[11px] font-semibold text-[#5F6670] uppercase tracking-wider">
+                  <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
                     Teachers
                   </span>
-                  <div className="w-8 h-8 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <div className="w-8 h-8 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center group-hover:scale-105 transition-transform">
                     <Users className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="font-serif text-2xl sm:text-3xl font-bold text-[#1C1F23] tabular-nums">
+                  <div className="font-serif text-2xl sm:text-3xl font-bold text-text-main tabular-nums">
                     {teacherCount}
                   </div>
-                  <div className="text-[11px] text-[#5F6670] mt-0.5 flex items-center justify-between">
+                  <div className="text-[11px] text-text-muted mt-0.5 flex items-center justify-between">
                     <span>Active Instructors</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-[#1F5C4D]" />
+                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
                   </div>
                 </div>
               </Card>
@@ -448,22 +448,22 @@ export default function OwnerHomePage() {
 
             {/* Tile 4: Pending Actions */}
             <Link href="/owner/requests">
-              <Card className="p-4 hover:border-[#1F5C4D] transition-colors cursor-pointer group h-full flex flex-col justify-between">
+              <Card className="p-4 hover:border-primary transition-colors cursor-pointer group h-full flex flex-col justify-between">
                 <div className="flex items-start justify-between">
-                  <span className="text-[11px] font-semibold text-[#5F6670] uppercase tracking-wider">
+                  <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
                     Attention
                   </span>
-                  <div className="w-8 h-8 rounded-[6px] bg-[#FBF1DE] text-[#9A5B00] flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <div className="w-8 h-8 rounded-[6px] bg-warning-bg text-warning-text flex items-center justify-center group-hover:scale-105 transition-transform">
                     <AlertCircle className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="font-serif text-2xl sm:text-3xl font-bold text-[#1C1F23] tabular-nums">
+                  <div className="font-serif text-2xl sm:text-3xl font-bold text-text-main tabular-nums">
                     {pendingRequestCount}
                   </div>
-                  <div className="text-[11px] text-[#5F6670] mt-0.5 flex items-center justify-between">
+                  <div className="text-[11px] text-text-muted mt-0.5 flex items-center justify-between">
                     <span>Correction Requests</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-[#1F5C4D]" />
+                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
                   </div>
                 </div>
               </Card>
@@ -475,19 +475,19 @@ export default function OwnerHomePage() {
             {/* Left Column (7 cols): Today's Scheduled Classes */}
             <div className="lg:col-span-7 space-y-4">
               <Card>
-                <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-[#E4E1DA]">
+                <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-border">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-[#1F5C4D]" />
+                      <Clock className="w-4 h-4 text-primary" />
                       <CardTitle>Today&apos;s Classes ({todayName})</CardTitle>
                     </div>
-                    <p className="text-xs text-[#5F6670] mt-0.5">
+                    <p className="text-xs text-text-muted mt-0.5">
                       Weekly recurring timetable slots scheduled for today
                     </p>
                   </div>
                   <Link
                     href="/owner/timetable"
-                    className="text-xs font-medium text-[#1F5C4D] hover:underline inline-flex items-center gap-1"
+                    className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1"
                   >
                     <span>Full Timetable</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -495,32 +495,32 @@ export default function OwnerHomePage() {
                 </CardHeader>
 
                 {todaySessions.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-[#5F6670]">
-                    <Calendar className="w-8 h-8 text-[#5F6670]/50 mx-auto mb-2" />
-                    <p className="font-medium text-[#1C1F23]">No regular classes scheduled for {todayName}</p>
+                  <div className="py-8 text-center text-xs text-text-muted">
+                    <Calendar className="w-8 h-8 text-text-muted/50 mx-auto mb-2" />
+                    <p className="font-medium text-text-main">No regular classes scheduled for {todayName}</p>
                     <p className="mt-0.5">Check the full weekly timetable to view slots on other weekdays.</p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#E4E1DA] text-xs">
+                  <div className="divide-y divide-border text-xs">
                     {todaySessions.map((session) => (
                       <div
                         key={session.id}
-                        className="py-3 flex items-center justify-between hover:bg-[#FAF9F6]/80 transition-colors px-1"
+                        className="py-3 flex items-center justify-between hover:bg-background/80 transition-colors px-1"
                       >
                         <div className="flex items-center gap-3">
-                          <span className="font-mono text-[11px] font-semibold text-[#1F5C4D] bg-[#E6F0EC] px-2 py-1 rounded">
+                          <span className="font-mono text-[11px] font-semibold text-primary bg-primary-soft px-2 py-1 rounded">
                             {session.startTime} - {session.endTime}
                           </span>
                           <div>
-                            <div className="font-semibold text-[#1C1F23]">
+                            <div className="font-semibold text-text-main">
                               {session.subject || session.className || "Class"}
                             </div>
-                            <div className="text-[11px] text-[#5F6670]">
+                            <div className="text-[11px] text-text-muted">
                               {session.grade} &bull; Teacher: {session.teacherName || "Assigned"}
                             </div>
                           </div>
                         </div>
-                        <span className="text-[11px] font-medium text-[#5F6670] bg-[#FAF9F6] border border-[#E4E1DA] px-2 py-0.5 rounded">
+                        <span className="text-[11px] font-medium text-text-muted bg-background border border-border px-2 py-0.5 rounded">
                           Weekly Slot
                         </span>
                       </div>
@@ -533,20 +533,20 @@ export default function OwnerHomePage() {
               <Card className="p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-sm font-semibold text-[#1C1F23] flex items-center gap-1.5">
-                      <Banknote className="w-4 h-4 text-[#1F5C4D]" />
+                    <h3 className="text-sm font-semibold text-text-main flex items-center gap-1.5">
+                      <Banknote className="w-4 h-4 text-primary" />
                       <span>Monthly Financial Reports &amp; Statements</span>
                     </h3>
-                    <p className="text-xs text-[#5F6670] mt-0.5">
+                    <p className="text-xs text-text-muted mt-0.5">
                       Track collected student fees, pending balances, and verified teacher payroll.
                     </p>
                   </div>
                   <Link
                     href="/owner/reports"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] hover:bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] shrink-0"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[6px] border border-border bg-surface hover:bg-background text-xs font-medium text-text-main shrink-0"
                   >
                     <span>Open Reports</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#1F5C4D]" />
+                    <ArrowRight className="w-3.5 h-3.5 text-primary" />
                   </Link>
                 </div>
               </Card>
@@ -556,34 +556,34 @@ export default function OwnerHomePage() {
             <div className="lg:col-span-5 space-y-4">
               {/* Needs Attention Card */}
               <Card>
-                <CardHeader className="pb-3 border-b border-[#E4E1DA]">
+                <CardHeader className="pb-3 border-b border-border">
                   <div className="flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 text-[#9A5B00]" />
+                    <AlertCircle className="w-4 h-4 text-warning-text" />
                     <CardTitle>Needs Attention</CardTitle>
                   </div>
-                  <p className="text-xs text-[#5F6670] mt-0.5">
+                  <p className="text-xs text-text-muted mt-0.5">
                     Items requiring owner review or immediate action
                   </p>
                 </CardHeader>
 
-                <div className="divide-y divide-[#E4E1DA] text-xs">
+                <div className="divide-y divide-border text-xs">
                   {pendingRequestCount > 0 ? (
                     <Link
                       href="/owner/requests"
-                      className="py-3 flex items-center justify-between hover:bg-[#FAF9F6] transition-colors px-1"
+                      className="py-3 flex items-center justify-between hover:bg-background transition-colors px-1"
                     >
                       <div>
-                        <div className="font-semibold text-[#1C1F23]">
+                        <div className="font-semibold text-text-main">
                           {pendingRequestCount} Session Correction {pendingRequestCount === 1 ? "Request" : "Requests"}
                         </div>
-                        <div className="text-[11px] text-[#9A5B00]">
+                        <div className="text-[11px] text-warning-text">
                           Teachers requesting status changes for locked sessions
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-[#5F6670]" />
+                      <ChevronRight className="w-4 h-4 text-text-muted" />
                     </Link>
                   ) : (
-                    <div className="py-3 flex items-center gap-2 text-[#1F5C4D] px-1">
+                    <div className="py-3 flex items-center gap-2 text-primary px-1">
                       <CheckCircle2 className="w-4 h-4" />
                       <span>All correction requests resolved</span>
                     </div>
@@ -591,56 +591,56 @@ export default function OwnerHomePage() {
 
                   <Link
                     href="/owner/fees"
-                    className="py-3 flex items-center justify-between hover:bg-[#FAF9F6] transition-colors px-1"
+                    className="py-3 flex items-center justify-between hover:bg-background transition-colors px-1"
                   >
                     <div>
-                      <div className="font-semibold text-[#1C1F23]">Unpaid Student Tuition Fees</div>
-                      <div className="text-[11px] text-[#5F6670]">Review and record pending student fee settlements</div>
+                      <div className="font-semibold text-text-main">Unpaid Student Tuition Fees</div>
+                      <div className="text-[11px] text-text-muted">Review and record pending student fee settlements</div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#5F6670]" />
+                    <ChevronRight className="w-4 h-4 text-text-muted" />
                   </Link>
 
                   <Link
                     href="/owner/salary"
-                    className="py-3 flex items-center justify-between hover:bg-[#FAF9F6] transition-colors px-1"
+                    className="py-3 flex items-center justify-between hover:bg-background transition-colors px-1"
                   >
                     <div>
-                      <div className="font-semibold text-[#1C1F23]">Monthly Teacher Payroll</div>
-                      <div className="text-[11px] text-[#5F6670]">Review ready classes and issue consolidated invoices</div>
+                      <div className="font-semibold text-text-main">Monthly Teacher Payroll</div>
+                      <div className="text-[11px] text-text-muted">Review ready classes and issue consolidated invoices</div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#5F6670]" />
+                    <ChevronRight className="w-4 h-4 text-text-muted" />
                   </Link>
                 </div>
               </Card>
 
               {/* Quick Setup & Profile Navigation */}
               <Card>
-                <CardHeader className="pb-3 border-b border-[#E4E1DA]">
-                  <CardTitle className="text-xs uppercase tracking-wider text-[#5F6670]">
+                <CardHeader className="pb-3 border-b border-border">
+                  <CardTitle className="text-xs uppercase tracking-wider text-text-muted">
                     System Quick Links
                   </CardTitle>
                 </CardHeader>
-                <div className="divide-y divide-[#E4E1DA] text-xs">
+                <div className="divide-y divide-border text-xs">
                   <Link
                     href="/owner/more/public-site"
-                    className="py-2.5 flex items-center justify-between hover:text-[#1F5C4D] transition-colors"
+                    className="py-2.5 flex items-center justify-between hover:text-primary transition-colors"
                   >
                     <span>Public Site Editor &amp; Teacher Visibility</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#5F6670]" />
+                    <ChevronRight className="w-3.5 h-3.5 text-text-muted" />
                   </Link>
                   <Link
                     href="/owner/more/academic"
-                    className="py-2.5 flex items-center justify-between hover:text-[#1F5C4D] transition-colors"
+                    className="py-2.5 flex items-center justify-between hover:text-primary transition-colors"
                   >
                     <span>Academic Curriculum (Grades 1-13 &amp; Subjects)</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#5F6670]" />
+                    <ChevronRight className="w-3.5 h-3.5 text-text-muted" />
                   </Link>
                   <Link
                     href="/owner/more/college"
-                    className="py-2.5 flex items-center justify-between hover:text-[#1F5C4D] transition-colors"
+                    className="py-2.5 flex items-center justify-between hover:text-primary transition-colors"
                   >
                     <span>College Name, Address &amp; Opening Hours</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#5F6670]" />
+                    <ChevronRight className="w-3.5 h-3.5 text-text-muted" />
                   </Link>
                 </div>
               </Card>

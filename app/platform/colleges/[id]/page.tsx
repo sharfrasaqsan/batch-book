@@ -266,7 +266,7 @@ export default function PlatformCollegeDetailPage() {
       <div className="mb-4">
         <Link
           href="/platform"
-          className="inline-flex items-center gap-1.5 text-sm text-[#5F6670] hover:text-[#1F5C4D]"
+          className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-primary"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Colleges</span>
@@ -279,7 +279,7 @@ export default function PlatformCollegeDetailPage() {
           <Skeleton className="h-40 w-full rounded-[6px]" />
         </div>
       ) : !college ? (
-        <Card className="p-6 text-sm text-[#5F6670]">College not found.</Card>
+        <Card className="p-6 text-sm text-text-muted">College not found.</Card>
       ) : (
         <div className="grid gap-6">
           <PageHeader
@@ -350,7 +350,7 @@ export default function PlatformCollegeDetailPage() {
 
           <Card className="p-5">
             <h2 className="font-serif font-bold text-lg mb-4">Owners</h2>
-            <div className="divide-y divide-[#E4E1DA] mb-5">
+            <div className="divide-y divide-border mb-5">
               {owners.map((o) => (
                 <div
                   key={o.membershipId}
@@ -358,18 +358,18 @@ export default function PlatformCollegeDetailPage() {
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-sm text-[#1C1F23]">{o.name}</span>
+                      <span className="font-medium text-sm text-text-main">{o.name}</span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
                           o.active
-                            ? "bg-[#E6F0EC] text-[#1F5C4D]"
-                            : "bg-[#FBE9E7] text-[#A32A2A]"
+                            ? "bg-primary-soft text-primary"
+                            : "bg-danger-bg text-danger-text"
                         }`}
                       >
                         {o.active ? "Active" : "Inactive"}
                       </span>
                     </div>
-                    <div className="text-xs text-[#5F6670]">{o.email}</div>
+                    <div className="text-xs text-text-muted">{o.email}</div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -423,11 +423,11 @@ export default function PlatformCollegeDetailPage() {
                 </div>
               ))}
               {owners.length === 0 && (
-                <div className="py-3 text-sm text-[#5F6670]">No owners assigned.</div>
+                <div className="py-3 text-sm text-text-muted">No owners assigned.</div>
               )}
             </div>
 
-            <form onSubmit={handleAddOwner} className="grid sm:grid-cols-3 gap-3 items-end pt-3 border-t border-[#E4E1DA]">
+            <form onSubmit={handleAddOwner} className="grid sm:grid-cols-3 gap-3 items-end pt-3 border-t border-border">
               <Field id="new-owner-name" label="Owner Full Name" required>
                 <Input
                   id="new-owner-name"
@@ -458,19 +458,19 @@ export default function PlatformCollegeDetailPage() {
             <h2 className="font-serif font-bold text-lg mb-3">
               Teachers ({teachers.length})
             </h2>
-            <p className="text-xs text-[#5F6670] mb-3">
+            <p className="text-xs text-text-muted mb-3">
               Names and emails only. Student, fee, salary, and timetable data are isolated to the college.
             </p>
-            <div className="divide-y divide-[#E4E1DA]">
+            <div className="divide-y divide-border">
               {teachers.map((t) => (
                 <div key={t.id} className="py-2.5 flex items-center justify-between text-sm">
                   <div>
-                    <span className="font-medium text-[#1C1F23]">{t.name}</span>
-                    <span className="text-xs text-[#5F6670] ml-2">{t.email}</span>
+                    <span className="font-medium text-text-main">{t.name}</span>
+                    <span className="text-xs text-text-muted ml-2">{t.email}</span>
                   </div>
                   <span
                     className={`text-xs font-medium ${
-                      t.active ? "text-[#1F5C4D]" : "text-[#A32A2A]"
+                      t.active ? "text-primary" : "text-danger-text"
                     }`}
                   >
                     {t.active ? "Active" : "Inactive"}
@@ -478,18 +478,18 @@ export default function PlatformCollegeDetailPage() {
                 </div>
               ))}
               {teachers.length === 0 && (
-                <div className="py-3 text-sm text-[#5F6670]">No teachers yet.</div>
+                <div className="py-3 text-sm text-text-muted">No teachers yet.</div>
               )}
             </div>
           </Card>
 
-          <Card className="p-5 border-[#F5C7C3]">
+          <Card className="p-5 border-danger-border">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="font-serif font-bold text-lg text-[#A32A2A]">
+                <h2 className="font-serif font-bold text-lg text-danger-text">
                   Danger Zone
                 </h2>
-                <p className="text-xs text-[#5F6670] mt-1">
+                <p className="text-xs text-text-muted mt-1">
                   Permanently delete this college and all its isolated tenant data. This cannot be undone.
                 </p>
               </div>
@@ -526,8 +526,8 @@ export default function PlatformCollegeDetailPage() {
         title="Permanently Delete College"
       >
         <form onSubmit={handleDeleteCollege} className="flex flex-col gap-4">
-          <p className="text-sm text-[#5F6670]">
-            This will permanently delete <span className="font-semibold text-[#1C1F23]">{college?.name}</span> and all of its classes, students, fees, salaries, and stored assets.
+          <p className="text-sm text-text-muted">
+            This will permanently delete <span className="font-semibold text-text-main">{college?.name}</span> and all of its classes, students, fees, salaries, and stored assets.
           </p>
           <Field
             id="confirm-delete-name"

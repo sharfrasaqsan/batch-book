@@ -165,16 +165,16 @@ export default function PlatformPlansPage() {
             <Card key={p.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-[#1C1F23]">{p.name}</span>
+                  <span className="font-semibold text-text-main">{p.name}</span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
-                      p.active ? "bg-[#E6F0EC] text-[#1F5C4D]" : "bg-[#FBE9E7] text-[#A32A2A]"
+                      p.active ? "bg-primary-soft text-primary" : "bg-danger-bg text-danger-text"
                     }`}
                   >
                     {p.active ? "Active" : "Inactive"}
                   </span>
                 </div>
-                <div className="text-xs text-[#5F6670] mt-1 tabular-nums">
+                <div className="text-xs text-text-muted mt-1 tabular-nums">
                   Monthly: {formatLKR(p.priceMonthly)} &bull; Yearly: {formatLKR(p.priceYearly)} &bull;{" "}
                   One-time:{" "}
                   {p.priceOneTime !== null

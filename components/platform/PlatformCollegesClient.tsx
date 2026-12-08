@@ -169,24 +169,24 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
       {summary && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Total Colleges</div>
-            <div className="text-2xl font-bold text-[#1C1F23] tabular-nums mt-1">{summary.totalColleges}</div>
+            <div className="text-xs text-text-muted">Total Colleges</div>
+            <div className="text-2xl font-bold text-text-main tabular-nums mt-1">{summary.totalColleges}</div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Active / Suspended</div>
+            <div className="text-xs text-text-muted">Active / Suspended</div>
             <div className="text-2xl font-bold tabular-nums mt-1">
-              <span className="text-[#1F5C4D]">{summary.activeColleges}</span>
-              <span className="text-sm font-normal text-[#5F6670] mx-1">/</span>
-              <span className="text-[#A32A2A]">{summary.suspendedColleges}</span>
+              <span className="text-primary">{summary.activeColleges}</span>
+              <span className="text-sm font-normal text-text-muted mx-1">/</span>
+              <span className="text-danger-text">{summary.suspendedColleges}</span>
             </div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Total Teachers</div>
-            <div className="text-2xl font-bold text-[#1C1F23] tabular-nums mt-1">{summary.totalTeachers}</div>
+            <div className="text-xs text-text-muted">Total Teachers</div>
+            <div className="text-2xl font-bold text-text-main tabular-nums mt-1">{summary.totalTeachers}</div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Total Students</div>
-            <div className="text-2xl font-bold text-[#1C1F23] tabular-nums mt-1">{summary.totalStudents}</div>
+            <div className="text-xs text-text-muted">Total Students</div>
+            <div className="text-2xl font-bold text-text-main tabular-nums mt-1">{summary.totalStudents}</div>
           </Card>
         </div>
       )}
@@ -196,35 +196,35 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
           <div className="flex items-center gap-2.5 text-xs">
             {!cronHealth.lastRunAt ? (
               <>
-                <Clock className="w-4 h-4 text-[#5F6670] shrink-0" />
-                <span className="text-[#5F6670]">
+                <Clock className="w-4 h-4 text-text-muted shrink-0" />
+                <span className="text-text-muted">
                   Daily Cron: No runs recorded yet.
                 </span>
               </>
             ) : cronHealth.failedColleges > 0 ? (
               <>
-                <AlertTriangle className="w-4 h-4 text-[#A32A2A] shrink-0" />
-                <span className="text-[#A32A2A] font-medium">
+                <AlertTriangle className="w-4 h-4 text-danger-text shrink-0" />
+                <span className="text-danger-text font-medium">
                   Daily Cron: {cronHealth.failedColleges} of {cronHealth.processedColleges} colleges failed
                 </span>
-                <span className="text-[#5F6670]">
+                <span className="text-text-muted">
                   ({cronHealth.failures.map((f) => f.collegeName).join(", ")})
                 </span>
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-4 h-4 text-[#1F5C4D] shrink-0" />
-                <span className="font-medium text-[#1F5C4D]">
+                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                <span className="font-medium text-primary">
                   Daily Cron Healthy
                 </span>
-                <span className="text-[#5F6670]">
+                <span className="text-text-muted">
                   — {cronHealth.processedColleges} college{cronHealth.processedColleges === 1 ? "" : "s"} processed
                 </span>
               </>
             )}
           </div>
           {cronHealth.lastRunAt && (
-            <div className="text-[11px] text-[#5F6670] shrink-0">
+            <div className="text-[11px] text-text-muted shrink-0">
               Last run: {new Date(cronHealth.lastRunAt).toLocaleString()}
             </div>
           )}
@@ -233,7 +233,7 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
 
       <div className="mb-4 flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#5F6670] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
             value={search}
             onChange={(e) => {
@@ -269,7 +269,7 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
           <Skeleton className="h-24 w-full rounded-[6px]" />
         </div>
       ) : filteredColleges.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-[#5F6670]">
+        <Card className="p-8 text-center text-sm text-text-muted">
           No colleges found.
         </Card>
       ) : (
@@ -279,51 +279,51 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
               .slice((currentPage - 1) * pageSize, currentPage * pageSize)
               .map((c) => (
             <Link key={c.id} href={`/platform/colleges/${c.id}`}>
-              <Card className="p-4 hover:border-[#1F5C4D] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <Card className="p-4 hover:border-primary transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-[6px] bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-10 h-10 rounded-[6px] bg-primary-soft border border-primary/30 text-primary flex items-center justify-center shrink-0 mt-0.5">
                     <Building2 className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-[#1C1F23]">
+                      <span className="font-semibold text-text-main">
                         {c.name}
                       </span>
-                      <span className="text-xs font-mono text-[#5F6670]">
+                      <span className="text-xs font-mono text-text-muted">
                         /{c.slug}
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
                           c.status === "active"
-                            ? "bg-[#E6F0EC] text-[#1F5C4D]"
-                            : "bg-[#FBE9E7] text-[#A32A2A]"
+                            ? "bg-primary-soft text-primary"
+                            : "bg-danger-bg text-danger-text"
                         }`}
                       >
                         {c.status}
                       </span>
                     </div>
-                    <div className="text-xs text-[#5F6670] mt-1">
+                    <div className="text-xs text-text-muted mt-1">
                       Owners:{" "}
                       {c.owners.length > 0
                         ? c.owners.map((o) => `${o.name} (${o.email})`).join(", ")
                         : "None"}
                     </div>
-                    <div className="text-[11px] text-[#5F6670] mt-0.5">
+                    <div className="text-[11px] text-text-muted mt-0.5">
                       Created {new Date(c.createdAt).toLocaleDateString()}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-5 shrink-0 text-sm">
-                  <div className="flex items-center gap-1.5 text-[#5F6670]">
+                  <div className="flex items-center gap-1.5 text-text-muted">
                     <Users className="w-4 h-4" />
                     <span>{c.teacherCount} teachers</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[#5F6670]">
+                  <div className="flex items-center gap-1.5 text-text-muted">
                     <GraduationCap className="w-4 h-4" />
                     <span>{c.studentCount} students</span>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#5F6670]" />
+                  <ChevronRight className="w-4 h-4 text-text-muted" />
                 </div>
               </Card>
             </Link>
@@ -404,7 +404,7 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
                   id="college-plan"
                   value={planId}
                   onChange={(e) => setPlanId(e.target.value)}
-                  className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+                  className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
                 >
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -418,7 +418,7 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
                   id="college-cycle"
                   value={billingCycle}
                   onChange={(e) => setBillingCycle(e.target.value as "monthly" | "yearly")}
-                  className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+                  className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="yearly">Yearly</option>
@@ -429,7 +429,7 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
                   id="college-start"
                   value={startMode}
                   onChange={(e) => setStartMode(e.target.value as "trial" | "complimentary")}
-                  className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+                  className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
                 >
                   <option value="trial">Free Trial</option>
                   <option value="complimentary">Complimentary</option>

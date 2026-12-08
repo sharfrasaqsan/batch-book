@@ -10,13 +10,13 @@ type MarkProps = {
 };
 
 /**
- * Option A: Solid rounded square (#1F5C4D) with two knocked-out horizontal ledger
- * lines and a warm amber check mark in place of the third line.
+ * Option A: Solid rounded square (primary) with two knocked-out horizontal ledger
+ * lines and a warm turmeric check mark in place of the third line.
  */
 function LedgerTickOptionA({ size, monochrome = false, onDark = false }: MarkProps) {
   const maskId = `ledger-a-${size}-${monochrome ? "m" : "c"}-${onDark ? "d" : "l"}`;
-  const primary = monochrome ? "currentColor" : onDark ? "#2C7A67" : "#1F5C4D";
-  const accent = monochrome ? "currentColor" : "#E0912B";
+  const primary = monochrome ? "currentColor" : "var(--primary)";
+  const accent = monochrome ? "currentColor" : "var(--accent)";
 
   return (
     <svg
@@ -82,12 +82,12 @@ function LedgerTickOptionA({ size, monochrome = false, onDark = false }: MarkPro
 }
 
 /**
- * Option B: Outlined rounded square (#1F5C4D) with two horizontal ledger lines
+ * Option B: Outlined rounded square (primary) with two horizontal ledger lines
  * and a warm amber check mark in place of the third line.
  */
 function LedgerTickOptionB({ size, monochrome = false, onDark = false }: MarkProps) {
-  const primary = monochrome ? "currentColor" : onDark ? "#4EA892" : "#1F5C4D";
-  const accent = monochrome ? "currentColor" : "#D97706";
+  const primary = monochrome ? "currentColor" : "var(--primary)";
+  const accent = monochrome ? "currentColor" : "var(--accent)";
 
   return (
     <svg
@@ -137,13 +137,13 @@ function LedgerTickOptionB({ size, monochrome = false, onDark = false }: MarkPro
 }
 
 /**
- * Option C: Solid rounded square (#1F5C4D) with editorial heavier stroke weight,
+ * Option C: Solid rounded square (primary) with editorial heavier stroke weight,
  * stepped second line, and warm amber check mark in the lower row.
  */
 function LedgerTickOptionC({ size, monochrome = false, onDark = false }: MarkProps) {
   const maskId = `ledger-c-${size}-${monochrome ? "m" : "c"}-${onDark ? "d" : "l"}`;
-  const primary = monochrome ? "currentColor" : onDark ? "#2C7A67" : "#1F5C4D";
-  const accent = monochrome ? "currentColor" : "#E0912B";
+  const primary = monochrome ? "currentColor" : "var(--primary)";
+  const accent = monochrome ? "currentColor" : "var(--accent)";
 
   return (
     <svg
@@ -215,14 +215,14 @@ const OPTIONS = [
     id: "A",
     title: "Option A — Solid Ledger + Amber Check (Recommended)",
     description:
-      "Solid #1F5C4D rounded square (rx=10) with two equal knocked-out ledger lines and a warm amber check mark in place of the third line. High silhouette contrast at 16px.",
+      "Solid indigo rounded square (rx=10) with two equal knocked-out ledger lines and a warm turmeric check mark in place of the third line. High silhouette contrast at 16px.",
     Component: LedgerTickOptionA,
   },
   {
     id: "B",
     title: "Option B — Framed Ledger + Amber Check",
     description:
-      "Outlined #1F5C4D rounded square with matching horizontal lines and warm amber check mark. Lighter visual weight on editorial backgrounds.",
+      "Outlined indigo rounded square with matching horizontal lines and warm turmeric check mark. Lighter visual weight on editorial backgrounds.",
     Component: LedgerTickOptionB,
   },
   {
@@ -240,18 +240,18 @@ export default function DesignLogoPreviewPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FAF9F6] text-[#1C1F23] py-10 px-6">
+    <main className="min-h-screen bg-background text-text-main py-10 px-6">
       <div className="max-w-5xl mx-auto space-y-10">
-        <header className="border-b border-[#E4E1DA] pb-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#1F5C4D]">
+        <header className="border-b border-border pb-6">
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">
             Step L Checkpoint 1 · Dev-Only Preview
           </p>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#1C1F23] mt-1">
+          <h1 className="font-serif text-3xl font-semibold tracking-tight text-text-main mt-1">
             Ledger Tick — Logo Concept Preview
           </h1>
-          <p className="text-sm text-[#5F6670] mt-2 max-w-2xl">
-            Clean geometric SVG marks tested at 16, 32, 64, and 128 px on light (#FAF9F6) and
-            dark (#1C1F23) surfaces, in full colour (#1F5C4D + warm amber) and single colour
+          <p className="text-sm text-text-muted mt-2 max-w-2xl">
+            Clean geometric SVG marks tested at 16, 32, 64, and 128 px on light and
+            dark surfaces, in full colour (indigo + turmeric) and single colour
             (currentColor). This route returns 404 in production.
           </p>
         </header>
@@ -261,18 +261,18 @@ export default function DesignLogoPreviewPage() {
             <section
               key={id}
               data-testid={`logo-option-${id}`}
-              className="rounded-lg border border-[#E4E1DA] bg-white p-6 space-y-6"
+              className="rounded-lg border border-border bg-white p-6 space-y-6"
             >
               <div>
-                <h2 className="font-serif text-xl font-semibold text-[#1C1F23]">{title}</h2>
-                <p className="text-sm text-[#5F6670] mt-1">{description}</p>
+                <h2 className="font-serif text-xl font-semibold text-text-main">{title}</h2>
+                <p className="text-sm text-text-muted mt-1">{description}</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Light Surface: Full Colour */}
-                <div className="rounded-md border border-[#E4E1DA] bg-[#FAF9F6] p-5 space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#5F6670]">
-                    Light (#FAF9F6) · Full Colour
+                <div className="rounded-md border border-border bg-background p-5 space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                    Light · Full Colour
                   </div>
                   <div className="flex items-end gap-6 flex-wrap">
                     {SIZES.map((sz) => (
@@ -280,16 +280,16 @@ export default function DesignLogoPreviewPage() {
                         <div className="flex items-center justify-center p-1">
                           <Component size={sz} />
                         </div>
-                        <span className="text-xs tabular-nums text-[#5F6670]">{sz}px</span>
+                        <span className="text-xs tabular-nums text-text-muted">{sz}px</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Light Surface: Single Colour */}
-                <div className="rounded-md border border-[#E4E1DA] bg-[#FAF9F6] text-[#1C1F23] p-5 space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#5F6670]">
-                    Light (#FAF9F6) · Single Colour
+                <div className="rounded-md border border-border bg-background text-text-main p-5 space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                    Light · Single Colour
                   </div>
                   <div className="flex items-end gap-6 flex-wrap">
                     {SIZES.map((sz) => (
@@ -297,16 +297,16 @@ export default function DesignLogoPreviewPage() {
                         <div className="flex items-center justify-center p-1">
                           <Component size={sz} monochrome />
                         </div>
-                        <span className="text-xs tabular-nums text-[#5F6670]">{sz}px</span>
+                        <span className="text-xs tabular-nums text-text-muted">{sz}px</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Dark Surface: Full Colour */}
-                <div className="rounded-md border border-[#2C3138] bg-[#1C1F23] text-[#FAF9F6] p-5 space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#A0A8B0]">
-                    Dark (#1C1F23) · Full Colour
+                <div className="rounded-md border border-border bg-text-main text-background p-5 space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-background/70">
+                    Dark · Full Colour
                   </div>
                   <div className="flex items-end gap-6 flex-wrap">
                     {SIZES.map((sz) => (
@@ -314,16 +314,16 @@ export default function DesignLogoPreviewPage() {
                         <div className="flex items-center justify-center p-1">
                           <Component size={sz} onDark />
                         </div>
-                        <span className="text-xs tabular-nums text-[#A0A8B0]">{sz}px</span>
+                        <span className="text-xs tabular-nums text-background/70">{sz}px</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Dark Surface: Single Colour */}
-                <div className="rounded-md border border-[#2C3138] bg-[#1C1F23] text-[#FAF9F6] p-5 space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#A0A8B0]">
-                    Dark (#1C1F23) · Single Colour
+                <div className="rounded-md border border-border bg-text-main text-background p-5 space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-background/70">
+                    Dark · Single Colour
                   </div>
                   <div className="flex items-end gap-6 flex-wrap">
                     {SIZES.map((sz) => (
@@ -331,7 +331,7 @@ export default function DesignLogoPreviewPage() {
                         <div className="flex items-center justify-center p-1">
                           <Component size={sz} monochrome onDark />
                         </div>
-                        <span className="text-xs tabular-nums text-[#A0A8B0]">{sz}px</span>
+                        <span className="text-xs tabular-nums text-background/70">{sz}px</span>
                       </div>
                     ))}
                   </div>

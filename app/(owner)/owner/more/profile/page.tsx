@@ -158,7 +158,7 @@ export default function OwnerProfilePage() {
       <div className="mb-2">
         <Link
           href="/owner/more"
-          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
+          className="inline-flex items-center text-xs font-medium text-primary hover:underline min-h-[36px]"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
           Back to More
@@ -174,7 +174,7 @@ export default function OwnerProfilePage() {
         {toast && <Toast message={toast.text} variant={toast.variant} />}
 
         {/* Account Overview */}
-        <Card className="p-5 border border-[#E4E1DA] bg-white">
+        <Card className="p-5 border border-border bg-white">
           {loading ? (
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-3">
@@ -192,20 +192,20 @@ export default function OwnerProfilePage() {
           ) : (
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
                   <UserIcon className="w-5 h-5" strokeWidth={1.75} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="font-semibold text-base text-[#1C1F23]">
+                    <h2 className="font-semibold text-base text-text-main">
                       {teacherName || "College Owner"}
                     </h2>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#1F5C4D] text-[11px] font-medium">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-soft text-primary text-[11px] font-medium">
                       <ShieldCheck className="w-3 h-3" />
                       Owner
                     </span>
                   </div>
-                  <p className="text-xs text-[#5F6670] flex items-center gap-1.5 mt-1">
+                  <p className="text-xs text-text-muted flex items-center gap-1.5 mt-1">
                     <Mail className="w-3.5 h-3.5" />
                     <span>{email || "Signed in"}</span>
                   </p>
@@ -220,7 +220,7 @@ export default function OwnerProfilePage() {
                 onClick={handleSignOut}
                 className="text-xs h-9 px-3.5"
               >
-                {!signingOut && <LogOut className="w-3.5 h-3.5 mr-1.5 text-[#A32A2A]" />}
+                {!signingOut && <LogOut className="w-3.5 h-3.5 mr-1.5 text-danger-text" />}
                 <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
               </Button>
             </div>
@@ -228,7 +228,7 @@ export default function OwnerProfilePage() {
         </Card>
 
         {/* Teaching Mode Card */}
-        <Card className="p-5 border border-[#E4E1DA] bg-white space-y-4">
+        <Card className="p-5 border border-border bg-white space-y-4">
           {loading ? (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3 flex-1">
@@ -247,26 +247,26 @@ export default function OwnerProfilePage() {
           ) : (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center shrink-0">
                   <GraduationCap className="w-5 h-5" strokeWidth={1.75} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-semibold text-sm text-[#1C1F23]">
+                    <h3 className="font-semibold text-sm text-text-main">
                       Owner Teaching Mode
                     </h3>
                     {isTeacher ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E6F0EC] text-[#1F5C4D]">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary-soft text-primary">
                         <CheckCircle2 className="w-3 h-3" />
                         Active Teacher
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F0EFEB] text-[#5F6670]">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-background text-text-muted">
                         Owner Only
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#5F6670] mt-1 leading-relaxed max-w-xl">
+                  <p className="text-xs text-text-muted mt-1 leading-relaxed max-w-xl">
                     Turn this on if you also teach classes. You&apos;ll appear in teacher assignment dropdowns, have your own teaching timetable, and get a one-click <strong>Teacher View</strong> switcher without needing a separate login.
                   </p>
                 </div>
@@ -296,9 +296,9 @@ export default function OwnerProfilePage() {
           )}
 
           {isTeacher && !loading && (
-            <div className="pt-4 border-t border-[#E4E1DA] grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <div className="pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
               <div>
-                <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
+                <label className="block text-[11px] font-medium text-text-muted mb-1">
                   Display Name as Teacher
                 </label>
                 <Input
@@ -309,7 +309,7 @@ export default function OwnerProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
+                <label className="block text-[11px] font-medium text-text-muted mb-1">
                   Contact Phone (Optional)
                 </label>
                 <div className="flex gap-2">
@@ -338,17 +338,17 @@ export default function OwnerProfilePage() {
         {/* Security & Quick Links Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Change Password Card */}
-          <Card className="p-5 border border-[#E4E1DA] bg-white lg:col-span-7">
+          <Card className="p-5 border border-border bg-white lg:col-span-7">
             <div className="flex items-center gap-2 mb-1">
-              <KeyRound className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
-              <h3 className="font-semibold text-sm text-[#1C1F23]">Change Password</h3>
+              <KeyRound className="w-4 h-4 text-primary" strokeWidth={1.75} />
+              <h3 className="font-semibold text-sm text-text-main">Change Password</h3>
             </div>
-            <p className="text-xs text-[#5F6670] mb-4">
+            <p className="text-xs text-text-muted mb-4">
               Update your Owner login password regularly to keep institution data secure.
             </p>
             <form onSubmit={handlePasswordChange} className="space-y-3.5">
               <div>
-                <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
+                <label className="block text-[11px] font-medium text-text-muted mb-1">
                   Current Password
                 </label>
                 <Input
@@ -363,7 +363,7 @@ export default function OwnerProfilePage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
+                  <label className="block text-[11px] font-medium text-text-muted mb-1">
                     New Password (min 8 chars)
                   </label>
                   <Input
@@ -377,7 +377,7 @@ export default function OwnerProfilePage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
+                  <label className="block text-[11px] font-medium text-text-muted mb-1">
                     Confirm New Password
                   </label>
                   <Input
@@ -406,12 +406,12 @@ export default function OwnerProfilePage() {
           </Card>
 
           {/* Quick Institutional Shortcuts */}
-          <Card className="p-5 border border-[#E4E1DA] bg-white lg:col-span-5">
-            <h3 className="font-semibold text-sm text-[#1C1F23] mb-1">Quick Administration</h3>
-            <p className="text-xs text-[#5F6670] mb-3">
+          <Card className="p-5 border border-border bg-white lg:col-span-5">
+            <h3 className="font-semibold text-sm text-text-main mb-1">Quick Administration</h3>
+            <p className="text-xs text-text-muted mb-3">
               Jump to college &amp; staff configuration
             </p>
-            <div className="divide-y divide-[#E4E1DA] text-xs">
+            <div className="divide-y divide-border text-xs">
               {[
                 { label: "College Profile", sub: "Name, logo, contact & hours", href: "/owner/more/college", icon: Building2 },
                 { label: "Teachers & Faculty", sub: "Manage teaching staff & logins", href: "/owner/teachers", icon: Users },
@@ -421,18 +421,18 @@ export default function OwnerProfilePage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="py-2.5 flex items-center justify-between hover:bg-[#FAF9F6] px-1 rounded transition-colors group"
+                  className="py-2.5 flex items-center justify-between hover:bg-background px-1 rounded transition-colors group"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center">
+                    <div className="w-7 h-7 rounded bg-primary-soft text-primary flex items-center justify-center">
                       <item.icon className="w-3.5 h-3.5" />
                     </div>
                     <div>
-                      <div className="font-medium text-[#1C1F23] group-hover:text-[#1F5C4D]">{item.label}</div>
-                      <div className="text-[11px] text-[#5F6670]">{item.sub}</div>
+                      <div className="font-medium text-text-main group-hover:text-primary">{item.label}</div>
+                      <div className="text-[11px] text-text-muted">{item.sub}</div>
                     </div>
                   </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#5F6670] group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </Link>
               ))}
             </div>

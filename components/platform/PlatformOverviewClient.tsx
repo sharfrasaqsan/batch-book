@@ -192,7 +192,7 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
           action={
             <Link
               href="/platform/colleges"
-              className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-sm font-medium hover:bg-[#17473B] transition-colors"
+              className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 rounded-[6px] bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors"
             >
               <Building2 className="w-4 h-4" />
               <span>Manage Colleges</span>
@@ -202,9 +202,9 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
 
         {/* Attention Required Strip */}
         {!loading && hasAttentionItems && (
-          <Card className="p-4 border-[#F0D59B] bg-[#FFFBEB]">
+          <Card className="p-4 border-warning-border bg-warning-bg">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#8A5A00]">
+              <div className="flex items-center gap-2 text-sm font-semibold text-warning-text">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>Action needed across the platform</span>
               </div>
@@ -212,7 +212,7 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
                 {pendingRequests.length > 0 && (
                   <Link
                     href="/platform/subscriptions"
-                    className="px-2.5 py-1 rounded-full bg-[#FFFFFF] border border-[#F0D59B] text-[#8A5A00] font-medium hover:bg-[#FEF3C7] transition-colors"
+                    className="px-2.5 py-1 rounded-full bg-surface border border-warning-border text-warning-text font-medium hover:bg-warning-bg transition-colors"
                   >
                     {pendingRequests.length} Pending Bank Request{pendingRequests.length === 1 ? "" : "s"}
                   </Link>
@@ -220,7 +220,7 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
                 {metrics.expiringIn7Days > 0 && (
                   <Link
                     href="/platform/subscriptions"
-                    className="px-2.5 py-1 rounded-full bg-[#FFFFFF] border border-[#F0D59B] text-[#8A5A00] font-medium hover:bg-[#FEF3C7] transition-colors"
+                    className="px-2.5 py-1 rounded-full bg-surface border border-warning-border text-warning-text font-medium hover:bg-warning-bg transition-colors"
                   >
                     {metrics.expiringIn7Days} Expiring in 7d
                   </Link>
@@ -228,7 +228,7 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
                 {openDemoCount > 0 && (
                   <Link
                     href="/platform/demos"
-                    className="px-2.5 py-1 rounded-full bg-[#FFFFFF] border border-[#F0D59B] text-[#8A5A00] font-medium hover:bg-[#FEF3C7] transition-colors"
+                    className="px-2.5 py-1 rounded-full bg-surface border border-warning-border text-warning-text font-medium hover:bg-warning-bg transition-colors"
                   >
                     {openDemoCount} Open Demo{openDemoCount === 1 ? "" : "s"}
                   </Link>
@@ -236,7 +236,7 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
                 {openContactCount > 0 && (
                   <Link
                     href="/platform/messages"
-                    className="px-2.5 py-1 rounded-full bg-[#FFFFFF] border border-[#F0D59B] text-[#8A5A00] font-medium hover:bg-[#FEF3C7] transition-colors"
+                    className="px-2.5 py-1 rounded-full bg-surface border border-warning-border text-warning-text font-medium hover:bg-warning-bg transition-colors"
                   >
                     {openContactCount} Open Message{openContactCount === 1 ? "" : "s"}
                   </Link>
@@ -260,18 +260,18 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Link href="/platform/colleges" className="block group">
-              <Card className="p-4 h-full hover:border-[#1F5C4D]/50 transition-colors">
-                <div className="flex items-center justify-between text-xs font-medium text-[#5F6670]">
+              <Card className="p-4 h-full hover:border-primary/50 transition-colors">
+                <div className="flex items-center justify-between text-xs font-medium text-text-muted">
                   <span>Colleges</span>
-                  <Building2 className="w-4 h-4 text-[#1F5C4D]" />
+                  <Building2 className="w-4 h-4 text-primary" />
                 </div>
-                <div className="mt-2 text-2xl font-semibold text-[#1C1F23] tabular-nums">
+                <div className="mt-2 text-2xl font-semibold text-text-main tabular-nums">
                   {activeColleges}
-                  <span className="text-sm font-normal text-[#5F6670] ml-1.5">
+                  <span className="text-sm font-normal text-text-muted ml-1.5">
                     / {colleges.length} total
                   </span>
                 </div>
-                <div className="mt-1.5 text-xs text-[#5F6670] tabular-nums">
+                <div className="mt-1.5 text-xs text-text-muted tabular-nums">
                   {totalStudents.toLocaleString()} students · {totalTeachers.toLocaleString()} teachers
                   {suspendedColleges > 0 ? ` · ${suspendedColleges} suspended` : ""}
                 </div>
@@ -279,46 +279,46 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
             </Link>
 
             <Link href="/platform/subscriptions" className="block group">
-              <Card className="p-4 h-full hover:border-[#1F5C4D]/50 transition-colors">
-                <div className="flex items-center justify-between text-xs font-medium text-[#5F6670]">
+              <Card className="p-4 h-full hover:border-primary/50 transition-colors">
+                <div className="flex items-center justify-between text-xs font-medium text-text-muted">
                   <span>Monthly Recurring (MRR)</span>
-                  <CreditCard className="w-4 h-4 text-[#1F5C4D]" />
+                  <CreditCard className="w-4 h-4 text-primary" />
                 </div>
-                <div className="mt-2 text-2xl font-semibold text-[#1F5C4D] tabular-nums">
+                <div className="mt-2 text-2xl font-semibold text-primary tabular-nums">
                   {formatLKR(metrics.mrr)}
                 </div>
-                <div className="mt-1.5 text-xs text-[#5F6670] tabular-nums">
+                <div className="mt-1.5 text-xs text-text-muted tabular-nums">
                   {activeSubCount} active · {trialCount} in trial
                 </div>
               </Card>
             </Link>
 
             <Link href="/platform/subscriptions" className="block group">
-              <Card className="p-4 h-full hover:border-[#1F5C4D]/50 transition-colors">
-                <div className="flex items-center justify-between text-xs font-medium text-[#5F6670]">
+              <Card className="p-4 h-full hover:border-primary/50 transition-colors">
+                <div className="flex items-center justify-between text-xs font-medium text-text-muted">
                   <span>One-Time &amp; Collected (Mo)</span>
-                  <Sparkles className="w-4 h-4 text-[#D97706]" />
+                  <Sparkles className="w-4 h-4 text-accent" />
                 </div>
-                <div className="mt-2 text-2xl font-semibold text-[#1C1F23] tabular-nums">
+                <div className="mt-2 text-2xl font-semibold text-text-main tabular-nums">
                   {formatLKR(metrics.collectedThisMonth)}
                 </div>
-                <div className="mt-1.5 text-xs text-[#5F6670] tabular-nums">
+                <div className="mt-1.5 text-xs text-text-muted tabular-nums">
                   One-time: {formatLKR(metrics.oneTimeSalesThisMonth)} · {metrics.lifetimeCollegesCount} lifetime
                 </div>
               </Card>
             </Link>
 
             <Link href="/platform/subscriptions" className="block group">
-              <Card className="p-4 h-full hover:border-[#1F5C4D]/50 transition-colors">
-                <div className="flex items-center justify-between text-xs font-medium text-[#5F6670]">
+              <Card className="p-4 h-full hover:border-primary/50 transition-colors">
+                <div className="flex items-center justify-between text-xs font-medium text-text-muted">
                   <span>Renewals &amp; Risk</span>
-                  <Clock className="w-4 h-4 text-[#5F6670]" />
+                  <Clock className="w-4 h-4 text-text-muted" />
                 </div>
-                <div className="mt-2 text-2xl font-semibold text-[#1C1F23] tabular-nums">
+                <div className="mt-2 text-2xl font-semibold text-text-main tabular-nums">
                   {metrics.expiringIn7Days}
-                  <span className="text-sm font-normal text-[#5F6670] ml-1.5">expiring in 7d</span>
+                  <span className="text-sm font-normal text-text-muted ml-1.5">expiring in 7d</span>
                 </div>
-                <div className="mt-1.5 text-xs text-[#5F6670] tabular-nums">
+                <div className="mt-1.5 text-xs text-text-muted tabular-nums">
                   {metrics.graceOrLockedCount} in grace or locked · {pendingRequests.length} pending requests
                 </div>
               </Card>
@@ -330,18 +330,18 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Pending Approvals & Expiring Soon */}
           <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E4E1DA] pb-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
-                <h2 className="font-serif text-base font-semibold text-[#1C1F23]">
+                <h2 className="font-serif text-base font-semibold text-text-main">
                   Pending Subscription Approvals
                 </h2>
-                <p className="text-xs text-[#5F6670]">
+                <p className="text-xs text-text-muted">
                   Bank transfers and one-time requests awaiting verification
                 </p>
               </div>
               <Link
                 href="/platform/subscriptions"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#1F5C4D] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
                 <span>Open Queue</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -354,28 +354,28 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
                 <Skeleton className="h-12 w-full" />
               </div>
             ) : pendingRequests.length === 0 ? (
-              <div className="py-5 text-center text-xs text-[#5F6670] flex flex-col items-center gap-1.5">
-                <CheckCircle2 className="w-5 h-5 text-[#1F5C4D]" />
+              <div className="py-5 text-center text-xs text-text-muted flex flex-col items-center gap-1.5">
+                <CheckCircle2 className="w-5 h-5 text-primary" />
                 <span>All bank transfer requests have been reviewed.</span>
               </div>
             ) : (
-              <div className="divide-y divide-[#E4E1DA]">
+              <div className="divide-y divide-border">
                 {pendingRequests.slice(0, 5).map((req) => (
                   <div key={req.id} className="py-2.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-[#1C1F23] truncate">
+                      <div className="text-sm font-medium text-text-main truncate">
                         {req.collegeName}
                       </div>
-                      <div className="text-xs text-[#5F6670] truncate">
+                      <div className="text-xs text-text-muted truncate">
                         {req.planName || "Plan"} · {req.billingCycle.replace("_", "-")} ·{" "}
                         {formatShortDate(req.createdAt)}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-semibold text-[#1F5C4D] tabular-nums">
+                      <div className="text-sm font-semibold text-primary tabular-nums">
                         {formatLKR(req.amount)}
                       </div>
-                      <div className="text-[11px] text-[#5F6670]">
+                      <div className="text-[11px] text-text-muted">
                         {req.kind === "new_college" ? "New college" : "Renewal"}
                       </div>
                     </div>
@@ -385,8 +385,8 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
             )}
 
             {expiringSoonList.length > 0 && (
-              <div className="pt-3 border-t border-[#E4E1DA] space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[#5F6670]">
+              <div className="pt-3 border-t border-border space-y-2">
+                <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
                   Expiring Within 7 Days
                 </div>
                 <div className="space-y-1.5">
@@ -394,10 +394,10 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
                     <Link
                       key={sub.collegeId}
                       href={`/platform/colleges/${sub.collegeId}`}
-                      className="flex items-center justify-between text-xs py-1 hover:text-[#1F5C4D]"
+                      className="flex items-center justify-between text-xs py-1 hover:text-primary"
                     >
-                      <span className="font-medium text-[#1C1F23] truncate">{sub.collegeName}</span>
-                      <span className="tabular-nums text-[#8A5A00] shrink-0">
+                      <span className="font-medium text-text-main truncate">{sub.collegeName}</span>
+                      <span className="tabular-nums text-warning-text shrink-0">
                         {sub.daysLeft === 0 ? "Today" : `${sub.daysLeft}d left`} ({sub.effectiveEndDate})
                       </span>
                     </Link>
@@ -409,21 +409,21 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
 
           {/* Open Demos & Contact Inquiries */}
           <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E4E1DA] pb-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
-                <h2 className="font-serif text-base font-semibold text-[#1C1F23]">
+                <h2 className="font-serif text-base font-semibold text-text-main">
                   Open Demos &amp; Inquiries
                 </h2>
-                <p className="text-xs text-[#5F6670]">
+                <p className="text-xs text-text-muted">
                   {openDemoCount} demo{openDemoCount === 1 ? "" : "s"} · {openContactCount} contact
                   message{openContactCount === 1 ? "" : "s"} in pipeline
                 </p>
               </div>
               <div className="flex items-center gap-3 text-xs font-medium">
-                <Link href="/platform/demos" className="text-[#1F5C4D] hover:underline">
+                <Link href="/platform/demos" className="text-primary hover:underline">
                   Demos
                 </Link>
-                <Link href="/platform/messages" className="text-[#1F5C4D] hover:underline">
+                <Link href="/platform/messages" className="text-primary hover:underline">
                   Messages
                 </Link>
               </div>
@@ -435,20 +435,20 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
                 <Skeleton className="h-12 w-full" />
               </div>
             ) : openMessages.length === 0 ? (
-              <div className="py-5 text-center text-xs text-[#5F6670] flex flex-col items-center gap-1.5">
-                <CheckCircle2 className="w-5 h-5 text-[#1F5C4D]" />
+              <div className="py-5 text-center text-xs text-text-muted flex flex-col items-center gap-1.5">
+                <CheckCircle2 className="w-5 h-5 text-primary" />
                 <span>Inbox clear — no open demos or contact messages.</span>
               </div>
             ) : (
-              <div className="divide-y divide-[#E4E1DA]">
+              <div className="divide-y divide-border">
                 {openMessages.slice(0, 5).map((msg) => (
                   <Link
                     key={msg.id}
                     href={msg.kind === "demo" ? "/platform/demos" : "/platform/messages"}
-                    className="py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] -mx-2 px-2 rounded transition-colors"
+                    className="py-2.5 flex items-center justify-between gap-3 hover:bg-background -mx-2 px-2 rounded transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-7 h-7 rounded bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0">
+                      <div className="w-7 h-7 rounded bg-primary-soft text-primary flex items-center justify-center shrink-0">
                         {msg.kind === "demo" ? (
                           <MessageSquare className="w-3.5 h-3.5" />
                         ) : (
@@ -456,16 +456,16 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-[#1C1F23] truncate">
+                        <div className="text-sm font-medium text-text-main truncate">
                           {msg.collegeName || msg.name || msg.subject}
                         </div>
-                        <div className="text-xs text-[#5F6670] truncate">
+                        <div className="text-xs text-text-muted truncate">
                           {msg.kind === "demo" ? "Demo request" : msg.subject} ·{" "}
                           {formatShortDate(msg.createdAt)}
                         </div>
                       </div>
                     </div>
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#FAF9F6] border border-[#E4E1DA] text-[#5F6670] shrink-0 capitalize">
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-background border border-border text-text-muted shrink-0 capitalize">
                       {msg.stage.replace("_", " ")}
                     </span>
                   </Link>
@@ -477,16 +477,16 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
 
         {/* Recent Platform Activity */}
         <Card className="p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#E4E1DA] pb-3">
+          <div className="flex items-center justify-between border-b border-border pb-3">
             <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#1F5C4D]" />
-              <h2 className="font-serif text-base font-semibold text-[#1C1F23]">
+              <Activity className="w-4 h-4 text-primary" />
+              <h2 className="font-serif text-base font-semibold text-text-main">
                 Recent Platform Activity
               </h2>
             </div>
             <Link
               href="/platform/activity"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#1F5C4D] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
             >
               <span>Full Audit Log</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -500,23 +500,23 @@ export function PlatformOverviewClient({ adminEmail }: { adminEmail: string }) {
               <Skeleton className="h-9 w-full" />
             </div>
           ) : activity.length === 0 ? (
-            <p className="text-xs text-[#5F6670] py-3">No recent platform activity recorded.</p>
+            <p className="text-xs text-text-muted py-3">No recent platform activity recorded.</p>
           ) : (
-            <div className="divide-y divide-[#E4E1DA]">
+            <div className="divide-y divide-border">
               {activity.map((item) => (
                 <div
                   key={item.id}
                   className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-medium text-[#1C1F23]">
+                    <span className="font-medium text-text-main">
                       {formatActionLabel(item.action)}
                     </span>
-                    <span className="text-[#5F6670] truncate">
+                    <span className="text-text-muted truncate">
                       · {item.collegeName} · {item.whoLabel}
                     </span>
                   </div>
-                  <span className="text-[#5F6670] tabular-nums shrink-0">
+                  <span className="text-text-muted tabular-nums shrink-0">
                     {formatShortDate(item.at)}
                   </span>
                 </div>

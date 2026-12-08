@@ -859,8 +859,8 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
         <div
           className={`p-3 rounded-md text-xs font-medium flex items-center justify-between border ${
             message.type === "success"
-              ? "bg-[#E6F0EC] text-[#1F5C4D] border-[#C2DDD4]"
-              : "bg-[#FBE9E7] text-[#A32A2A] border-[#F5C7C3]"
+              ? "bg-primary-soft text-primary border-primary/30"
+              : "bg-danger-bg text-danger-text border-danger-border"
           }`}
         >
           <span>{message.text}</span>
@@ -875,18 +875,18 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       )}
 
       {/* Month Navigator Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-3 rounded-md border border-[#E4E1DA]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-3 rounded-md border border-border">
         <div className="flex items-center space-x-2">
           <Button
             variant="quiet"
             size="sm"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-border"
           >
-            <ChevronLeft className="w-5 h-5 text-[#5F6670]" />
+            <ChevronLeft className="w-5 h-5 text-text-muted" />
           </Button>
-          <div className="px-3 py-1 font-semibold text-[#1C1F23] text-sm min-w-[170px] text-center bg-[#FAF9F6] border border-[#E4E1DA] rounded">
+          <div className="px-3 py-1 font-semibold text-text-main text-sm min-w-[170px] text-center bg-background border border-border rounded">
             {formatMonthTitle(selectedMonth)}
           </div>
           <Button
@@ -894,38 +894,38 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
             size="sm"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-border"
           >
-            <ChevronRight className="w-5 h-5 text-[#5F6670]" />
+            <ChevronRight className="w-5 h-5 text-text-muted" />
           </Button>
         </div>
 
         {/* Past 2 Months Short Summary */}
         {pastMonthsSummary.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="text-[#5F6670] font-medium hidden lg:inline">Past 2 months:</span>
+            <span className="text-text-muted font-medium hidden lg:inline">Past 2 months:</span>
             {pastMonthsSummary.map((pm) => (
               <button
                 key={pm.month}
                 type="button"
                 onClick={() => setSelectedMonth(pm.month)}
                 title={`View ${pm.label}`}
-                className="px-2.5 py-1 rounded-md bg-[#FAF9F6] hover:bg-[#E6F0EC]/60 border border-[#E4E1DA] flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded-md bg-background hover:bg-primary-soft/60 border border-border flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span className="font-semibold text-[#1C1F23]">{pm.label}:</span>
-                <span className="font-semibold text-[#1F5C4D] tabular-nums">
+                <span className="font-semibold text-text-main">{pm.label}:</span>
+                <span className="font-semibold text-primary tabular-nums">
                   {formatLKR(pm.collected)}
                 </span>
-                <span className="text-[#5F6670] tabular-nums">
+                <span className="text-text-muted tabular-nums">
                   / {formatLKR(pm.expected)}
                 </span>
                 <span
                   className={`px-1.5 py-0.2 rounded-full font-semibold tabular-nums ${
                     pm.pct >= 80
-                      ? "bg-[#E6F0EC] text-[#1F5C4D]"
+                      ? "bg-primary-soft text-primary"
                       : pm.pct > 0
-                      ? "bg-[#FFF8E1] text-[#9A5B00]"
-                      : "bg-[#F0EFEB] text-[#5F6670]"
+                      ? "bg-warning-bg text-warning-text"
+                      : "bg-background text-text-muted"
                   }`}
                 >
                   {pm.pct}%
@@ -957,18 +957,18 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
             setStatusFilter("paid");
             setActiveTab("grouped");
           }}
-          className="p-3.5 border-[#C2DDD4] bg-[#E6F0EC]/30 cursor-pointer hover:border-[#1F5C4D] transition-colors"
+          className="p-3.5 border-primary/30 bg-primary-soft/30 cursor-pointer hover:border-primary transition-colors"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#1F5C4D] font-semibold">Collected</span>
-            <span className="text-[11px] font-medium text-[#1F5C4D] bg-white/80 px-2 py-0.5 rounded-full border border-[#C2DDD4]">
+            <span className="text-xs text-primary font-semibold">Collected</span>
+            <span className="text-[11px] font-medium text-primary bg-white/80 px-2 py-0.5 rounded-full border border-primary/30">
               {monthlySummary.paidCount} paid
             </span>
           </div>
           {loading ? (
             <Skeleton className="h-6 w-28 mt-1.5" />
           ) : (
-            <div className="text-xl font-bold text-[#1F5C4D] mt-1 tabular-nums">
+            <div className="text-xl font-bold text-primary mt-1 tabular-nums">
               {formatLKR(monthlySummary.totalCollected)}
             </div>
           )}
@@ -979,18 +979,18 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
             setStatusFilter("unpaid");
             setActiveTab("grouped");
           }}
-          className="p-3.5 border-[#F5C7C3] bg-[#FBE9E7]/30 cursor-pointer hover:border-[#A32A2A] transition-colors"
+          className="p-3.5 border-danger-border bg-danger-bg/30 cursor-pointer hover:border-danger-text transition-colors"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#A32A2A] font-semibold">Pending</span>
-            <span className="text-[11px] font-medium text-[#A32A2A] bg-white/80 px-2 py-0.5 rounded-full border border-[#F5C7C3]">
+            <span className="text-xs text-danger-text font-semibold">Pending</span>
+            <span className="text-[11px] font-medium text-danger-text bg-white/80 px-2 py-0.5 rounded-full border border-danger-border">
               {monthlySummary.unpaidCount} unpaid
             </span>
           </div>
           {loading ? (
             <Skeleton className="h-6 w-28 mt-1.5" />
           ) : (
-            <div className="text-xl font-bold text-[#A32A2A] mt-1 tabular-nums">
+            <div className="text-xl font-bold text-danger-text mt-1 tabular-nums">
               {formatLKR(monthlySummary.totalUnpaid)}
             </div>
           )}
@@ -998,11 +998,11 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
 
         <Card
           onClick={() => setActiveTab("classes")}
-          className="p-3.5 border-[#E4E1DA] bg-white cursor-pointer hover:border-[#1F5C4D] transition-colors"
+          className="p-3.5 border-border bg-white cursor-pointer hover:border-primary transition-colors"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5F6670] font-semibold">Expected Total</span>
-            <span className="text-[11px] font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2 py-0.5 rounded-full">
+            <span className="text-xs text-text-muted font-semibold">Expected Total</span>
+            <span className="text-[11px] font-medium text-primary bg-primary-soft px-2 py-0.5 rounded-full">
               {monthlySummary.totalExpected > 0
                 ? `${Math.round((monthlySummary.totalCollected / monthlySummary.totalExpected) * 100)}%`
                 : "0%"}{" "}
@@ -1012,30 +1012,30 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
           {loading ? (
             <Skeleton className="h-6 w-28 mt-1.5" />
           ) : (
-            <div className="text-xl font-bold text-[#1C1F23] mt-1 tabular-nums">
+            <div className="text-xl font-bold text-text-main mt-1 tabular-nums">
               {formatLKR(monthlySummary.totalExpected)}
             </div>
           )}
-          <div className="text-[11px] text-[#5F6670] mt-0.5">
+          <div className="text-[11px] text-text-muted mt-0.5">
             {monthlySummary.totalCount} records • Teacher share: {formatLKR(monthlySummary.totalTeacherShare)}
           </div>
         </Card>
       </div>
 
       {/* 4 Distinct, Easy-to-Understand Tabs */}
-      <div className="flex border-b border-[#E4E1DA] space-x-1 overflow-x-auto text-xs font-medium">
+      <div className="flex border-b border-border space-x-1 overflow-x-auto text-xs font-medium">
         <button
           onClick={() => setActiveTab("grouped")}
           className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "grouped"
-              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
-              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+              ? "border-primary text-primary font-bold"
+              : "border-transparent text-text-muted hover:text-text-main"
           }`}
         >
           <CreditCard className="w-4 h-4" />
           Fee Desk
           {monthlySummary.unpaidCount > 0 && (
-            <span className="text-[10px] font-bold bg-[#FBE9E7] text-[#A32A2A] px-1.5 py-0.2 rounded-full border border-[#F5C7C3]">
+            <span className="text-[10px] font-bold bg-danger-bg text-danger-text px-1.5 py-0.2 rounded-full border border-danger-border">
               {monthlySummary.unpaidCount}
             </span>
           )}
@@ -1045,14 +1045,14 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
           onClick={() => setActiveTab("classes")}
           className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "classes"
-              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
-              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+              ? "border-primary text-primary font-bold"
+              : "border-transparent text-text-muted hover:text-text-main"
           }`}
         >
           <BarChart3 className="w-4 h-4" />
           By Class Summary
           {classSummaryRows.length > 0 && (
-            <span className="text-[10px] font-semibold bg-[#FAF9F6] text-[#5F6670] px-1.5 py-0.2 rounded-full border border-[#E4E1DA]">
+            <span className="text-[10px] font-semibold bg-background text-text-muted px-1.5 py-0.2 rounded-full border border-border">
               {classSummaryRows.length}
             </span>
           )}
@@ -1062,11 +1062,11 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
           onClick={() => setActiveTab("pending")}
           className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "pending"
-              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
-              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+              ? "border-primary text-primary font-bold"
+              : "border-transparent text-text-muted hover:text-text-main"
           }`}
         >
-          <AlertTriangle className="w-4 h-4 text-[#9A5B00]" />
+          <AlertTriangle className="w-4 h-4 text-warning-text" />
           Arrears &amp; Calls
         </button>
 
@@ -1074,14 +1074,14 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
           onClick={() => setActiveTab("admission")}
           className={`py-2.5 px-3.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
             activeTab === "admission"
-              ? "border-[#1F5C4D] text-[#1F5C4D] font-bold"
-              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+              ? "border-primary text-primary font-bold"
+              : "border-transparent text-text-muted hover:text-text-main"
           }`}
         >
           <UserCheck className="w-4 h-4" />
           Admission Fees
           {admissionSummary.unpaidCount > 0 && (
-            <span className="text-[10px] font-bold bg-[#FBE9E7] text-[#A32A2A] px-1.5 py-0.2 rounded-full border border-[#F5C7C3]">
+            <span className="text-[10px] font-bold bg-danger-bg text-danger-text px-1.5 py-0.2 rounded-full border border-danger-border">
               {admissionSummary.unpaidCount}
             </span>
           )}
@@ -1093,7 +1093,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
         <div className="flex flex-col sm:flex-row gap-2">
           {activeTab !== "classes" && (
             <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-[#5F6670] absolute left-3 top-3" />
+              <Search className="w-3.5 h-3.5 text-text-muted absolute left-3 top-3" />
               <Input
                 placeholder="Search student, class, or receipt no..."
                 value={searchQuery}
@@ -1176,11 +1176,11 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       {/* VIEW 1: FEE DESK (1 Row per Student — Unpaid / Paid / All) */}
       {activeTab === "grouped" && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-[#5F6670] px-1">
+          <div className="flex items-center justify-between text-xs text-text-muted px-1">
             <span>
               Click <strong>Collect</strong> on any student to record full, class-selected, or split payment.
             </span>
-            <span className="font-semibold text-[#1C1F23]">
+            <span className="font-semibold text-text-main">
               {groupedStudents.length} student{groupedStudents.length === 1 ? "" : "s"} shown
             </span>
           </div>
@@ -1205,14 +1205,14 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   ? `There are no unpaid student fees for ${formatMonthTitle(selectedMonth)}.`
                   : "Try changing your search or filter selection."
               }
-              icon={<CheckCircle2 className="w-8 h-8 text-[#1F5C4D]" strokeWidth={1.5} />}
+              icon={<CheckCircle2 className="w-8 h-8 text-primary" strokeWidth={1.5} />}
             />
           ) : (
             <div className="flex flex-col gap-3">
               {/* Clean Desktop Table */}
-              <div className="hidden md:block bg-white border border-[#E4E1DA] rounded-[6px] overflow-hidden">
+              <div className="hidden md:block bg-white border border-border rounded-[6px] overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-[#5F6670]">
+                  <thead className="bg-background border-b border-border text-text-muted">
                     <tr>
                       <th className="py-2.5 px-3.5 font-semibold">Student</th>
                       <th className="py-2.5 px-3.5 font-semibold">Classes</th>
@@ -1221,20 +1221,20 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                       <th className="py-2.5 px-3.5 font-semibold text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4E1DA]">
+                  <tbody className="divide-y divide-border">
                     {groupedStudents
                       .slice((groupedPage - 1) * groupedPageSize, groupedPage * groupedPageSize)
                       .map((grp) => (
                         <tr
                           key={grp.studentId}
                           onClick={() => handleOpenStudentSheet(grp)}
-                          className="hover:bg-[#FAF9F6] transition-colors cursor-pointer"
+                          className="hover:bg-background transition-colors cursor-pointer"
                         >
                           <td className="py-3 px-3.5">
-                            <div className="font-semibold text-sm text-[#1C1F23]">
+                            <div className="font-semibold text-sm text-text-main">
                               {grp.studentName}
                             </div>
-                            <div className="text-[11px] text-[#5F6670]">
+                            <div className="text-[11px] text-text-muted">
                               {grp.grade || "—"} {grp.school ? `• ${grp.school}` : ""}
                             </div>
                           </td>
@@ -1248,10 +1248,10 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                                     key={fee.id}
                                     className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] ${
                                       isPaid
-                                        ? "bg-[#E6F0EC]/60 border-[#C2DDD4] text-[#1F5C4D]"
+                                        ? "bg-primary-soft/60 border-primary/30 text-primary"
                                         : prevPaid > 0
-                                        ? "bg-[#FFF8E1] border-[#FDE68A] text-[#9A5B00]"
-                                        : "bg-[#FAF9F6] border-[#E4E1DA] text-[#1C1F23]"
+                                        ? "bg-warning-bg border-warning-border text-warning-text"
+                                        : "bg-background border-border text-text-main"
                                     }`}
                                   >
                                     <ClassBadge name={fee.className} size="xs" />
@@ -1267,18 +1267,18 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                               })}
                             </div>
                           </td>
-                          <td className="py-3 px-3.5 text-right font-semibold text-[#1F5C4D] tabular-nums">
+                          <td className="py-3 px-3.5 text-right font-semibold text-primary tabular-nums">
                             {formatLKR(grp.totalPaid)}
                           </td>
                           <td className="py-3 px-3.5 text-right">
                             <div
                               className={`font-bold text-sm tabular-nums ${
-                                grp.totalDue > 0 ? "text-[#A32A2A]" : "text-[#1F5C4D]"
+                                grp.totalDue > 0 ? "text-danger-text" : "text-primary"
                               }`}
                             >
                               {grp.totalDue > 0 ? formatLKR(grp.totalDue) : "Settled"}
                             </div>
-                            <div className="text-[11px] text-[#5F6670]">
+                            <div className="text-[11px] text-text-muted">
                               {grp.paidCount}/{grp.fees.length} paid
                             </div>
                           </td>
@@ -1292,7 +1292,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                                 handleOpenStudentSheet(grp);
                               }}
                               className={`h-8 px-3 text-xs ${
-                                grp.totalDue > 0 ? "bg-[#1F5C4D] text-white" : ""
+                                grp.totalDue > 0 ? "bg-primary text-on-primary" : ""
                               }`}
                             >
                               {grp.totalDue > 0 ? "Collect" : "Receipts"}
@@ -1312,32 +1312,32 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                     <div
                       key={grp.studentId}
                       onClick={() => handleOpenStudentSheet(grp)}
-                      className="p-3.5 bg-white border border-[#E4E1DA] hover:border-[#1F5C4D] rounded-md cursor-pointer transition-colors space-y-2.5"
+                      className="p-3.5 bg-white border border-border hover:border-primary rounded-md cursor-pointer transition-colors space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="font-semibold text-sm text-[#1C1F23]">
+                          <div className="font-semibold text-sm text-text-main">
                             {grp.studentName}
                           </div>
-                          <div className="text-[11px] text-[#5F6670]">
+                          <div className="text-[11px] text-text-muted">
                             {grp.grade || "—"} {grp.school ? `• ${grp.school}` : ""}
                           </div>
                         </div>
                         <div className="text-right">
                           <div
                             className={`text-sm font-bold tabular-nums ${
-                              grp.totalDue > 0 ? "text-[#A32A2A]" : "text-[#1F5C4D]"
+                              grp.totalDue > 0 ? "text-danger-text" : "text-primary"
                             }`}
                           >
                             {grp.totalDue > 0 ? formatLKR(grp.totalDue) : "Settled"}
                           </div>
-                          <div className="text-[11px] text-[#5F6670]">
+                          <div className="text-[11px] text-text-muted">
                             {grp.paidCount}/{grp.fees.length} paid
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E4E1DA]/60">
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
                         <div className="flex flex-wrap gap-1">
                           {grp.fees.map((fee) => (
                             <ClassBadge key={fee.id} name={fee.className} size="xs" />
@@ -1348,7 +1348,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                           variant={grp.totalDue > 0 ? "primary" : "secondary"}
                           size="sm"
                           className={`h-7 px-3 text-xs shrink-0 ${
-                            grp.totalDue > 0 ? "bg-[#1F5C4D] text-white" : ""
+                            grp.totalDue > 0 ? "bg-primary text-on-primary" : ""
                           }`}
                         >
                           {grp.totalDue > 0 ? "Collect" : "Receipts"}
@@ -1390,14 +1390,14 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
             <EmptyState
               title="No class fee records"
               description={`No class fees found for ${formatMonthTitle(selectedMonth)}.`}
-              icon={<BarChart3 className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
+              icon={<BarChart3 className="w-8 h-8 text-text-muted" strokeWidth={1.5} />}
             />
           ) : (
             <>
               {/* Desktop Class Summary Table */}
-              <div className="hidden md:block bg-white border border-[#E4E1DA] rounded-[6px] overflow-hidden">
+              <div className="hidden md:block bg-white border border-border rounded-[6px] overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-[#5F6670]">
+                  <thead className="bg-background border-b border-border text-text-muted">
                     <tr>
                       <th className="py-2.5 px-3.5 font-semibold">Class</th>
                       <th className="py-2.5 px-3.5 font-semibold text-center">Students</th>
@@ -1408,55 +1408,55 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                       <th className="py-2.5 px-3.5 font-semibold text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4E1DA]">
+                  <tbody className="divide-y divide-border">
                     {classSummaryRows.map((row) => {
                       const pct =
                         row.expectedAmount > 0
                           ? Math.round((row.collectedAmount / row.expectedAmount) * 100)
                           : 0;
                       return (
-                        <tr key={row.classId} className="hover:bg-[#FAF9F6] transition-colors">
+                        <tr key={row.classId} className="hover:bg-background transition-colors">
                           <td className="py-3 px-3.5">
                             <div className="flex items-center gap-2">
                               <ClassBadge name={row.className} size="xs" />
-                              <span className="font-semibold text-[#1C1F23]">{row.className}</span>
+                              <span className="font-semibold text-text-main">{row.className}</span>
                             </div>
                           </td>
-                          <td className="py-3 px-3.5 text-center font-semibold text-[#1C1F23] tabular-nums">
+                          <td className="py-3 px-3.5 text-center font-semibold text-text-main tabular-nums">
                             {row.totalStudents}
                           </td>
                           <td className="py-3 px-3.5 text-center">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#1F5C4D] font-semibold tabular-nums">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-soft text-primary font-semibold tabular-nums">
                               {row.paidCount} paid
                             </span>
                           </td>
                           <td className="py-3 px-3.5 text-center">
                             {row.unpaidCount > 0 ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FBE9E7] text-[#A32A2A] font-semibold tabular-nums">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-danger-bg text-danger-text font-semibold tabular-nums">
                                 {row.unpaidCount} unpaid
                                 {row.partialCount > 0 ? ` (${row.partialCount} partial)` : ""}
                               </span>
                             ) : (
-                              <span className="text-[#1F5C4D] font-medium">All Paid</span>
+                              <span className="text-primary font-medium">All Paid</span>
                             )}
                           </td>
                           <td className="py-3 px-3.5 text-right tabular-nums">
-                            <div className="font-bold text-[#1F5C4D]">
+                            <div className="font-bold text-primary">
                               {formatLKR(row.collectedAmount)}
                             </div>
-                            <div className="text-[11px] text-[#5F6670]">
+                            <div className="text-[11px] text-text-muted">
                               of {formatLKR(row.expectedAmount)}
                             </div>
                           </td>
                           <td className="py-3 px-3.5">
                             <div className="flex items-center gap-2">
-                              <div className="flex-1 h-2 bg-[#EFECE6] rounded-full overflow-hidden">
+                              <div className="flex-1 h-2 bg-background rounded-full overflow-hidden">
                                 <div
-                                  className="h-full bg-[#1F5C4D] rounded-full transition-all"
+                                  className="h-full bg-primary rounded-full transition-all"
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
-                              <span className="text-[11px] font-semibold text-[#1C1F23] tabular-nums w-8 text-right">
+                              <span className="text-[11px] font-semibold text-text-main tabular-nums w-8 text-right">
                                 {pct}%
                               </span>
                             </div>
@@ -1491,33 +1491,33 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                       ? Math.round((row.collectedAmount / row.expectedAmount) * 100)
                       : 0;
                   return (
-                    <Card key={row.classId} className="p-3.5 bg-white border-[#E4E1DA] space-y-2.5 text-xs">
+                    <Card key={row.classId} className="p-3.5 bg-white border-border space-y-2.5 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <ClassBadge name={row.className} size="xs" />
-                        <span className="text-[11px] font-semibold text-[#5F6670]">
+                        <span className="text-[11px] font-semibold text-text-muted">
                           {row.totalStudents} students
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#1F5C4D] font-semibold">
+                        <span className="px-2 py-0.5 rounded-full bg-primary-soft text-primary font-semibold">
                           {row.paidCount} paid
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-[#FBE9E7] text-[#A32A2A] font-semibold">
+                        <span className="px-2 py-0.5 rounded-full bg-danger-bg text-danger-text font-semibold">
                           {row.unpaidCount} unpaid
                         </span>
-                        <span className="ml-auto font-bold text-[#1C1F23] tabular-nums">
+                        <span className="ml-auto font-bold text-text-main tabular-nums">
                           {pct}%
                         </span>
                       </div>
 
-                      <div className="h-2 bg-[#EFECE6] rounded-full overflow-hidden">
-                        <div className="h-full bg-[#1F5C4D] rounded-full" style={{ width: `${pct}%` }} />
+                      <div className="h-2 bg-background rounded-full overflow-hidden">
+                        <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
                       </div>
 
                       <div className="flex items-center justify-between pt-1">
-                        <span className="text-[#5F6670]">
-                          <strong className="text-[#1F5C4D]">{formatLKR(row.collectedAmount)}</strong> / {formatLKR(row.expectedAmount)}
+                        <span className="text-text-muted">
+                          <strong className="text-primary">{formatLKR(row.collectedAmount)}</strong> / {formatLKR(row.expectedAmount)}
                         </span>
                         <Button
                           type="button"
@@ -1545,12 +1545,12 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       {/* VIEW 2: PENDING ARREARS VIEW (Current & Earlier Months with Tap-to-Call) */}
       {activeTab === "pending" && (
         <div className="space-y-4">
-          <div className="bg-[#FAF9F6] p-3 rounded-md border border-[#E4E1DA] text-xs text-[#5F6670] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="bg-background p-3 rounded-md border border-border text-xs text-text-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <strong className="text-[#1C1F23]">Arrears Recovery View:</strong> Showing all unpaid student fees for{" "}
+              <strong className="text-text-main">Arrears Recovery View:</strong> Showing all unpaid student fees for{" "}
               <strong>{formatMonthTitle(selectedMonth)} and earlier</strong>.
             </div>
-            <div className="font-bold text-[#A32A2A]">
+            <div className="font-bold text-danger-text">
               Total Pending Tuition: {formatLKR(pendingData.totalPendingTuition)}
             </div>
           </div>
@@ -1570,7 +1570,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
             <EmptyState
               title="No pending arrears"
               description={`No outstanding student tuition fees found for ${formatMonthTitle(selectedMonth)} or earlier.`}
-              icon={<CheckCircle2 className="w-8 h-8 text-[#1F5C4D]" strokeWidth={1.5} />}
+              icon={<CheckCircle2 className="w-8 h-8 text-primary" strokeWidth={1.5} />}
             />
           ) : (
             <div className="space-y-3">
@@ -1580,23 +1580,23 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   .map((s) => (
                   <Card
                     key={s.studentId}
-                    className="p-3.5 bg-white border-[#E4E1DA] hover:border-[#A32A2A]/40 transition-colors"
+                    className="p-3.5 bg-white border-border hover:border-danger-text/40 transition-colors"
                   >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-[#1C1F23]">{s.studentName}</span>
-                        <span className="text-[11px] bg-[#FAF9F6] border border-[#E4E1DA] px-1.5 py-0.5 rounded text-[#5F6670]">
+                        <span className="font-bold text-sm text-text-main">{s.studentName}</span>
+                        <span className="text-[11px] bg-background border border-border px-1.5 py-0.5 rounded text-text-muted">
                           {s.grade}
                         </span>
                       </div>
 
-                      <div className="text-xs text-[#5F6670] flex flex-wrap items-center gap-x-2">
-                        <span>Guardian: <strong className="text-[#1C1F23]">{s.guardianName}</strong></span>
+                      <div className="text-xs text-text-muted flex flex-wrap items-center gap-x-2">
+                        <span>Guardian: <strong className="text-text-main">{s.guardianName}</strong></span>
                         {s.guardianPhone && (
                           <a
                             href={`tel:${s.guardianPhone}`}
-                            className="inline-flex items-center gap-1 font-semibold text-[#1F5C4D] bg-[#E6F0EC] px-2 py-0.5 rounded border border-[#C2DDD4] hover:bg-[#d5e7df] transition-colors"
+                            className="inline-flex items-center gap-1 font-semibold text-primary bg-primary-soft px-2 py-0.5 rounded border border-primary/30 hover:bg-primary-soft-hover transition-colors"
                           >
                             <Phone className="w-3 h-3" />
                             {s.guardianPhone} (Tap to Call)
@@ -1605,11 +1605,11 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                       </div>
 
                       {/* Arrears Breakdown */}
-                      <div className="text-[11px] text-[#5F6670] pt-1 flex flex-wrap gap-1.5">
+                      <div className="text-[11px] text-text-muted pt-1 flex flex-wrap gap-1.5">
                         {s.unpaidFees.map((u: any) => (
                           <span
                             key={u.id}
-                            className="bg-[#FBE9E7] text-[#A32A2A] px-2 py-0.5 rounded border border-[#F5C7C3]"
+                            className="bg-danger-bg text-danger-text px-2 py-0.5 rounded border border-danger-border"
                           >
                             {u.month}: {u.className} ({formatLKR(u.amount)})
                           </span>
@@ -1617,9 +1617,9 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                       </div>
                     </div>
 
-                    <div className="text-right sm:border-l sm:border-[#E4E1DA] sm:pl-4">
-                      <div className="text-xs text-[#5F6670]">Total Arrears</div>
-                      <div className="text-base font-bold text-[#A32A2A] tabular-nums mt-0.5">
+                    <div className="text-right sm:border-l sm:border-border sm:pl-4">
+                      <div className="text-xs text-text-muted">Total Arrears</div>
+                      <div className="text-base font-bold text-danger-text tabular-nums mt-0.5">
                         {formatLKR(s.totalPendingAmount)}
                       </div>
                     </div>
@@ -1640,19 +1640,19 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
           )}
 
           {/* Unpaid Admission Fees Section (Mandated in Prompt) */}
-          <div className="pt-4 border-t border-[#E4E1DA] space-y-3">
+          <div className="pt-4 border-t border-border space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#1C1F23] flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#9A5B00]" />
+              <h3 className="text-sm font-bold text-text-main flex items-center gap-2">
+                <FileText className="w-4 h-4 text-warning-text" />
                 Unpaid Admission Fees (Separate List)
               </h3>
-              <span className="text-xs font-semibold text-[#A32A2A]">
+              <span className="text-xs font-semibold text-danger-text">
                 Total: {formatLKR(pendingData.totalUnpaidAdmissionAmount)}
               </span>
             </div>
 
             {pendingData.unpaidAdmissionStudents.length === 0 ? (
-              <p className="text-xs text-[#5F6670]">No unpaid admission fees recorded.</p>
+              <p className="text-xs text-text-muted">No unpaid admission fees recorded.</p>
             ) : (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -1661,16 +1661,16 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                     .map((adm) => (
                     <div
                       key={adm.studentId}
-                      className="p-3 bg-white border border-[#E4E1DA] rounded flex items-center justify-between text-xs"
+                      className="p-3 bg-white border border-border rounded flex items-center justify-between text-xs"
                     >
                       <div>
-                        <div className="font-semibold text-[#1C1F23]">{adm.studentName}</div>
-                        <div className="text-[11px] text-[#5F6670] mt-0.5">
+                        <div className="font-semibold text-text-main">{adm.studentName}</div>
+                        <div className="text-[11px] text-text-muted mt-0.5">
                           Guardian: {adm.guardianName}{" "}
                           {adm.guardianPhone && (
                             <a
                               href={`tel:${adm.guardianPhone}`}
-                              className="text-[#1F5C4D] hover:underline ml-1 font-medium"
+                              className="text-primary hover:underline ml-1 font-medium"
                             >
                               ({adm.guardianPhone})
                             </a>
@@ -1678,7 +1678,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-[#A32A2A]">{formatLKR(adm.amount)}</div>
+                        <div className="font-bold text-danger-text">{formatLKR(adm.amount)}</div>
                         <StatusChip status="unpaid" className="text-[10px] mt-0.5" />
                       </div>
                     </div>
@@ -1703,38 +1703,38 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       {activeTab === "admission" && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Card className="p-3 border-[#C2DDD4] bg-[#E6F0EC]/30">
-              <div className="text-xs text-[#1F5C4D] font-medium">Admission Collected</div>
-              <div className="text-lg font-bold text-[#1F5C4D] mt-1">
+            <Card className="p-3 border-primary/30 bg-primary-soft/30">
+              <div className="text-xs text-primary font-medium">Admission Collected</div>
+              <div className="text-lg font-bold text-primary mt-1">
                 {formatLKR(admissionSummary.totalCollected)}
               </div>
-              <div className="text-[11px] text-[#1F5C4D] mt-0.5">
+              <div className="text-[11px] text-primary mt-0.5">
                 {admissionSummary.paidCount} students paid
               </div>
             </Card>
 
-            <Card className="p-3 border-[#F5C7C3] bg-[#FBE9E7]/30">
-              <div className="text-xs text-[#A32A2A] font-medium">Unpaid Admissions</div>
-              <div className="text-lg font-bold text-[#A32A2A] mt-1">
+            <Card className="p-3 border-danger-border bg-danger-bg/30">
+              <div className="text-xs text-danger-text font-medium">Unpaid Admissions</div>
+              <div className="text-lg font-bold text-danger-text mt-1">
                 {admissionSummary.unpaidCount}
               </div>
-              <div className="text-[11px] text-[#A32A2A] mt-0.5">Pending collection</div>
+              <div className="text-[11px] text-danger-text mt-0.5">Pending collection</div>
             </Card>
 
-            <Card className="p-3 border-[#E4E1DA] bg-white">
-              <div className="text-xs text-[#5F6670] font-medium">Exempt / Not Applicable</div>
-              <div className="text-lg font-bold text-[#1C1F23] mt-1">
+            <Card className="p-3 border-border bg-white">
+              <div className="text-xs text-text-muted font-medium">Exempt / Not Applicable</div>
+              <div className="text-lg font-bold text-text-main mt-1">
                 {admissionSummary.notApplicableCount}
               </div>
-              <div className="text-[11px] text-[#5F6670] mt-0.5">Existing students</div>
+              <div className="text-[11px] text-text-muted mt-0.5">Existing students</div>
             </Card>
 
-            <Card className="p-3 border-[#E4E1DA] bg-white">
-              <div className="text-xs text-[#5F6670] font-medium">Total Registered</div>
-              <div className="text-lg font-bold text-[#1C1F23] mt-1">
+            <Card className="p-3 border-border bg-white">
+              <div className="text-xs text-text-muted font-medium">Total Registered</div>
+              <div className="text-lg font-bold text-text-main mt-1">
                 {admissionSummary.totalCount}
               </div>
-              <div className="text-[11px] text-[#5F6670] mt-0.5">Permanent students</div>
+              <div className="text-[11px] text-text-muted mt-0.5">Permanent students</div>
             </Card>
           </div>
 
@@ -1749,7 +1749,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               <EmptyState
                 title="No students found"
                 description="No student admission records match your current filter."
-                icon={<UserCheck className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
+                icon={<UserCheck className="w-8 h-8 text-text-muted" strokeWidth={1.5} />}
               />
             ) : (
             <div className="space-y-2">
@@ -1761,21 +1761,21 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                 return (
                   <Card
                     key={s.id}
-                    className="p-3.5 bg-white border-[#E4E1DA] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                    className="p-3.5 bg-white border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-[#1C1F23]">{s.name}</span>
+                        <span className="font-bold text-sm text-text-main">{s.name}</span>
                         <StatusChip status={adm?.status || "unpaid"} />
-                        <span className="text-[11px] text-[#5F6670]">{s.grade}</span>
+                        <span className="text-[11px] text-text-muted">{s.grade}</span>
                       </div>
 
-                      <div className="text-xs text-[#5F6670]">
+                      <div className="text-xs text-text-muted">
                         Guardian: {s.guardianName}{" "}
                         {s.guardianPhone && (
                           <a
                             href={`tel:${s.guardianPhone}`}
-                            className="text-[#1F5C4D] hover:underline ml-1 font-medium"
+                            className="text-primary hover:underline ml-1 font-medium"
                           >
                             ({s.guardianPhone})
                           </a>
@@ -1783,8 +1783,8 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                       </div>
 
                       {isPaid && adm?.receiptNo && (
-                        <div className="text-[11px] text-[#1F5C4D] flex items-center gap-2">
-                          <span className="font-mono bg-[#E6F0EC] px-1.5 py-0.5 rounded border border-[#C2DDD4]">
+                        <div className="text-[11px] text-primary flex items-center gap-2">
+                          <span className="font-mono bg-primary-soft px-1.5 py-0.5 rounded border border-primary/30">
                             {adm.receiptNo}
                           </span>
                           <span>Paid on {adm.paidDate}</span>
@@ -1794,10 +1794,10 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
 
                     <div className="flex items-center justify-between sm:justify-end gap-3 pt-1 sm:pt-0">
                       <div className="text-right">
-                        <div className="font-bold text-sm text-[#1C1F23]">
+                        <div className="font-bold text-sm text-text-main">
                           {formatLKR(isPaid ? adm.amount : adm?.amount || 2500)}
                         </div>
-                        <div className="text-[11px] text-[#5F6670]">Admission Fee</div>
+                        <div className="text-[11px] text-text-muted">Admission Fee</div>
                       </div>
 
                       <div className="flex items-center gap-1.5">
@@ -1814,7 +1814,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                             href={`/api/owner/fees/receipt/${adm.receiptNo}/pdf`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="h-8 px-2 text-xs flex items-center gap-1 border border-[#C2DDD4] bg-[#E6F0EC] text-[#1F5C4D] rounded font-medium hover:bg-[#d0e4dc] transition-colors"
+                            className="h-8 px-2 text-xs flex items-center gap-1 border border-primary/30 bg-primary-soft text-primary rounded font-medium hover:bg-primary-soft-hover transition-colors"
                           >
                             <Download className="w-3 h-3" />
                             PDF
@@ -1849,12 +1849,12 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       >
         {selectedStudentSheet && (
           <div className="space-y-4 text-xs pb-4">
-            <div className="bg-[#FAF9F6] p-3 rounded border border-[#E4E1DA] flex items-center justify-between gap-3 flex-wrap">
+            <div className="bg-background p-3 rounded border border-border flex items-center justify-between gap-3 flex-wrap">
               <div className="space-y-1">
-                <div className="font-semibold text-sm text-[#1C1F23]">
+                <div className="font-semibold text-sm text-text-main">
                   {selectedStudentSheet.studentName} ({selectedStudentSheet.grade || "Grade 10"})
                 </div>
-                <div className="text-[#5F6670]">
+                <div className="text-text-muted">
                   Billing Month: <strong>{formatMonthTitle(selectedMonth)}</strong>
                 </div>
               </div>
@@ -1869,7 +1869,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-9 px-3.5 text-xs inline-flex items-center gap-1.5 rounded-[6px] bg-[#1F5C4D] text-white font-medium hover:bg-[#164439] transition-colors shrink-0"
+                  className="h-9 px-3.5 text-xs inline-flex items-center gap-1.5 rounded-[6px] bg-primary text-on-primary font-medium hover:bg-primary-hover transition-colors shrink-0"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Receipt (PDF)</span>
@@ -1878,11 +1878,11 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
             </div>
 
             {/* Payment Method, Date & Split Tool */}
-            <div className="p-3 bg-white border border-[#E4E1DA] rounded space-y-3">
-              <div className="font-semibold text-[#1C1F23]">Payment Details &amp; Split</div>
+            <div className="p-3 bg-white border border-border rounded space-y-3">
+              <div className="font-semibold text-text-main">Payment Details &amp; Split</div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[#5F6670] mb-1">Method</label>
+                  <label className="block text-text-muted mb-1">Method</label>
                   <Select
                     value={selectedPaymentMethod}
                     onChange={(e) => setSelectedPaymentMethod(e.target.value as PaymentMethod)}
@@ -1893,7 +1893,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   </Select>
                 </div>
                 <div>
-                  <label className="block text-[#5F6670] mb-1">Payment Date</label>
+                  <label className="block text-text-muted mb-1">Payment Date</label>
                   <Input
                     type="date"
                     value={selectedPaymentDate}
@@ -1904,8 +1904,8 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               </div>
 
               {selectedStudentSheet.fees.some((f) => f.status !== "paid") && (
-                <div className="pt-2 border-t border-[#E4E1DA]/70 space-y-2.5">
-                  <label className="flex items-center gap-2 text-xs font-medium text-[#1C1F23] cursor-pointer select-none">
+                <div className="pt-2 border-t border-border/70 space-y-2.5">
+                  <label className="flex items-center gap-2 text-xs font-medium text-text-main cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={isPartialMode}
@@ -1922,7 +1922,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                           setPayAmounts(resetAmounts);
                         }
                       }}
-                      className="h-4 w-4 accent-[#1F5C4D] cursor-pointer"
+                      className="h-4 w-4 accent-primary cursor-pointer"
                     />
                     <span>Partial / Custom Split Payment</span>
                   </label>
@@ -1969,14 +1969,14 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
 
                     return (
                       <div className="space-y-2 pt-1">
-                        <div className="flex items-center justify-between text-[11px] bg-[#FAF9F6] px-2.5 py-1.5 rounded border border-[#E4E1DA]">
+                        <div className="flex items-center justify-between text-[11px] bg-background px-2.5 py-1.5 rounded border border-border">
                           <span>
                             Paying Now:{" "}
-                            <strong className="text-[#1F5C4D]">{formatLKR(payingNow)}</strong>
+                            <strong className="text-primary">{formatLKR(payingNow)}</strong>
                           </span>
                           <span>
                             Balance Left:{" "}
-                            <strong className={balanceAfter > 0 ? "text-[#A32A2A]" : "text-[#1F5C4D]"}>
+                            <strong className={balanceAfter > 0 ? "text-danger-text" : "text-primary"}>
                               {formatLKR(balanceAfter)}
                             </strong>
                           </span>
@@ -1987,7 +1987,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                           size="sm"
                           onClick={handleCollectSelectedOrSplit}
                           disabled={submittingAction || payingNow <= 0}
-                          className="w-full h-10 text-xs bg-[#1F5C4D] text-white hover:bg-[#164439] flex items-center justify-center gap-2"
+                          className="w-full h-10 text-xs bg-primary text-on-primary hover:bg-primary-hover flex items-center justify-center gap-2"
                         >
                           <CheckCheck className="w-4 h-4" />
                           {submittingAction
@@ -2003,7 +2003,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
 
             {/* Class Fees breakdown with Checkboxes & Per-Class Pay Input */}
             <div className="space-y-2">
-              <div className="font-semibold text-[#1C1F23]">
+              <div className="font-semibold text-text-main">
                 Select Classes &amp; Amounts
               </div>
               {selectedStudentSheet.fees.map((fee) => {
@@ -2016,7 +2016,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   <div
                     key={fee.id}
                     className={`p-3 bg-white border rounded flex flex-col gap-2 transition-colors ${
-                      !isPaid && isChecked ? "border-[#1F5C4D]/60" : "border-[#E4E1DA]"
+                      !isPaid && isChecked ? "border-primary/60" : "border-border"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -2027,32 +2027,32 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                             checked={isChecked}
                             onChange={() => handleToggleFeeCheck(fee)}
                             aria-label={`Select ${fee.className}`}
-                            className="mt-0.5 h-4 w-4 accent-[#1F5C4D] cursor-pointer"
+                            className="mt-0.5 h-4 w-4 accent-primary cursor-pointer"
                           />
                         )}
                         <div>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <ClassBadge name={fee.className} size="xs" />
-                            <span className="font-semibold text-[#1C1F23] text-xs">
+                            <span className="font-semibold text-text-main text-xs">
                               {fee.className}
                             </span>
                           </div>
-                          <div className="text-[11px] text-[#5F6670] mt-0.5">
+                          <div className="text-[11px] text-text-muted mt-0.5">
                             Total: {formatLKR(fee.amount)}
                             {prevPaid > 0 && !isPaid && (
-                              <span className="text-[#1F5C4D] font-medium ml-1.5">
+                              <span className="text-primary font-medium ml-1.5">
                                 • Paid {formatLKR(prevPaid)} (Due: {formatLKR(remaining)})
                               </span>
                             )}
                             {fee.note && (
-                              <span className="text-[#9A5B00] ml-1">({fee.note})</span>
+                              <span className="text-warning-text ml-1">({fee.note})</span>
                             )}
                           </div>
                         </div>
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="font-bold text-sm text-[#1C1F23]">
+                        <div className="font-bold text-sm text-text-main">
                           {isPaid ? formatLKR(fee.amount) : formatLKR(remaining)}
                         </div>
                         <StatusChip status={fee.status} className="mt-0.5" />
@@ -2060,8 +2060,8 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                     </div>
 
                     {!isPaid && isChecked && isPartialMode && (
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E4E1DA]/60">
-                        <label className="text-[11px] text-[#5F6670]">Pay now (LKR):</label>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
+                        <label className="text-[11px] text-text-muted">Pay now (LKR):</label>
                         <Input
                           type="number"
                           min="0"
@@ -2076,14 +2076,14 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                       </div>
                     )}
 
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4E1DA]/60">
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
                       {!isPaid ? (
                         <>
                           <Button
                             variant="quiet"
                             size="sm"
                             onClick={() => handleOpenAdjustFee(fee)}
-                            className="h-8 px-2 text-xs border border-[#E4E1DA]"
+                            className="h-8 px-2 text-xs border border-border"
                           >
                             <Edit2 className="w-3 h-3 mr-1" />
                             Adjust
@@ -2093,7 +2093,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                             size="sm"
                             onClick={() => handleMarkSingleFeePaid(fee.id)}
                             disabled={submittingAction}
-                            className="h-8 px-3 text-xs bg-[#1F5C4D] text-white"
+                            className="h-8 px-3 text-xs bg-primary text-on-primary"
                           >
                             Mark Paid
                           </Button>
@@ -2103,7 +2103,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                           variant="quiet"
                           size="sm"
                           onClick={() => handleRevertUnpaid(fee)}
-                          className="h-8 px-2 text-[11px] text-[#A32A2A]"
+                          className="h-8 px-2 text-[11px] text-danger-text"
                         >
                           Revert
                         </Button>
@@ -2120,17 +2120,17 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       {/* MODAL: Adjust Mid-Month Joiner Fee (Requires Note) */}
       {adjustFeeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-lg border border-[#E4E1DA] max-w-md w-full p-5 space-y-4 shadow-lg">
-            <div className="flex items-center justify-between border-b border-[#E4E1DA] pb-3">
+          <div className="bg-white rounded-lg border border-border max-w-md w-full p-5 space-y-4 shadow-lg">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
-                <h3 className="font-semibold text-base text-[#1C1F23]">Adjust Mid-Month Fee</h3>
-                <p className="text-xs text-[#5F6670] mt-0.5">
+                <h3 className="font-semibold text-base text-text-main">Adjust Mid-Month Fee</h3>
+                <p className="text-xs text-text-muted mt-0.5">
                   {adjustFeeModal.studentName} — {adjustFeeModal.className || "Class"}
                 </p>
               </div>
               <button
                 onClick={() => setAdjustFeeModal(null)}
-                className="p-1 text-[#5F6670] hover:text-[#1C1F23]"
+                className="p-1 text-text-muted hover:text-text-main"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -2138,7 +2138,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
             </div>
 
             {adjustError && (
-              <div className="p-2.5 bg-[#FBE9E7] text-[#A32A2A] border border-[#F5C7C3] rounded text-xs flex items-center gap-1.5">
+              <div className="p-2.5 bg-danger-bg text-danger-text border border-danger-border rounded text-xs flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{adjustError}</span>
               </div>
@@ -2146,8 +2146,8 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block font-medium text-[#1C1F23] mb-1">
-                  Adjusted Fee Amount (LKR) <span className="text-[#A32A2A]">*</span>
+                <label className="block font-medium text-text-main mb-1">
+                  Adjusted Fee Amount (LKR) <span className="text-danger-text">*</span>
                 </label>
                 <Input
                   type="number"
@@ -2160,8 +2160,8 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               </div>
 
               <div>
-                <label className="block font-medium text-[#1C1F23] mb-1">
-                  Adjusted Teacher Share (LKR) <span className="text-[#A32A2A]">*</span>
+                <label className="block font-medium text-text-main mb-1">
+                  Adjusted Teacher Share (LKR) <span className="text-danger-text">*</span>
                 </label>
                 <Input
                   type="number"
@@ -2171,14 +2171,14 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   onChange={(e) => setEditTeacherShare(e.target.value)}
                   className="h-9 text-xs font-semibold"
                 />
-                <p className="text-[11px] text-[#5F6670] mt-1">
+                <p className="text-[11px] text-text-muted mt-1">
                   Teacher share cannot exceed the total monthly fee.
                 </p>
               </div>
 
               <div>
-                <label className="block font-medium text-[#1C1F23] mb-1">
-                  Reason / Short Note <span className="text-[#A32A2A]">*</span>
+                <label className="block font-medium text-text-main mb-1">
+                  Reason / Short Note <span className="text-danger-text">*</span>
                 </label>
                 <Input
                   placeholder="e.g. Joined on 15th Nov, prorated 50%"
@@ -2186,13 +2186,13 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   onChange={(e) => setEditNote(e.target.value)}
                   className="h-9 text-xs"
                 />
-                <p className="text-[11px] text-[#5F6670] mt-1">
+                <p className="text-[11px] text-text-muted mt-1">
                   A short note is required whenever adjusting a fee record.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-end space-x-2 pt-3 border-t border-[#E4E1DA]">
+            <div className="flex items-center justify-end space-x-2 pt-3 border-t border-border">
               <Button
                 variant="quiet"
                 size="sm"
@@ -2206,7 +2206,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                 size="sm"
                 onClick={handleSaveAdjustFee}
                 disabled={submittingAdjust}
-                className="h-9 px-4 bg-[#1F5C4D] text-white"
+                className="h-9 px-4 bg-primary text-on-primary"
               >
                 {submittingAdjust ? "Saving..." : "Save Adjustments"}
               </Button>
@@ -2218,15 +2218,15 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       {/* MODAL: Admission Fee Settlement */}
       {admissionModalStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-lg border border-[#E4E1DA] max-w-md w-full p-5 space-y-4 shadow-lg">
-            <div className="flex items-center justify-between border-b border-[#E4E1DA] pb-3">
+          <div className="bg-white rounded-lg border border-border max-w-md w-full p-5 space-y-4 shadow-lg">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
-                <h3 className="font-semibold text-base text-[#1C1F23]">Admission Fee Status</h3>
-                <p className="text-xs text-[#5F6670] mt-0.5">{admissionModalStudent.name}</p>
+                <h3 className="font-semibold text-base text-text-main">Admission Fee Status</h3>
+                <p className="text-xs text-text-muted mt-0.5">{admissionModalStudent.name}</p>
               </div>
               <button
                 onClick={() => setAdmissionModalStudent(null)}
-                className="p-1 text-[#5F6670] hover:text-[#1C1F23]"
+                className="p-1 text-text-muted hover:text-text-main"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -2235,15 +2235,15 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block font-medium text-[#1C1F23] mb-1">Admission Status</label>
+                <label className="block font-medium text-text-main mb-1">Admission Status</label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setAdmStatus("paid")}
                     className={`py-2 px-2 rounded border text-center font-medium transition-colors text-xs ${
                       admStatus === "paid"
-                        ? "bg-[#E6F0EC] text-[#1F5C4D] border-[#1F5C4D]"
-                        : "bg-white text-[#5F6670] border-[#E4E1DA]"
+                        ? "bg-primary-soft text-primary border-primary"
+                        : "bg-white text-text-muted border-border"
                     }`}
                   >
                     Paid
@@ -2253,8 +2253,8 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                     onClick={() => setAdmStatus("unpaid")}
                     className={`py-2 px-2 rounded border text-center font-medium transition-colors text-xs ${
                       admStatus === "unpaid"
-                        ? "bg-[#FBE9E7] text-[#A32A2A] border-[#A32A2A]"
-                        : "bg-white text-[#5F6670] border-[#E4E1DA]"
+                        ? "bg-danger-bg text-danger-text border-danger-text"
+                        : "bg-white text-text-muted border-border"
                     }`}
                   >
                     Unpaid
@@ -2264,8 +2264,8 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                     onClick={() => setAdmStatus("notApplicable")}
                     className={`py-2 px-2 rounded border text-center font-medium transition-colors text-xs ${
                       admStatus === "notApplicable"
-                        ? "bg-[#FAF9F6] text-[#1C1F23] border-[#1C1F23] font-semibold"
-                        : "bg-white text-[#5F6670] border-[#E4E1DA]"
+                        ? "bg-background text-text-main border-text-main font-semibold"
+                        : "bg-white text-text-muted border-border"
                     }`}
                   >
                     Exempt / N/A
@@ -2276,7 +2276,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               {admStatus === "paid" && (
                 <>
                   <div>
-                    <label className="block font-medium text-[#1C1F23] mb-1">
+                    <label className="block font-medium text-text-main mb-1">
                       Admission Amount (LKR)
                     </label>
                     <Input
@@ -2290,15 +2290,15 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   </div>
 
                   <div>
-                    <label className="block font-medium text-[#1C1F23] mb-1">Payment Method</label>
+                    <label className="block font-medium text-text-main mb-1">Payment Method</label>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => setAdmMethod("cash")}
                         className={`py-2 px-3 rounded border text-center font-medium transition-colors ${
                           admMethod === "cash"
-                            ? "bg-[#E6F0EC] text-[#1F5C4D] border-[#1F5C4D]"
-                            : "bg-white text-[#5F6670] border-[#E4E1DA]"
+                            ? "bg-primary-soft text-primary border-primary"
+                            : "bg-white text-text-muted border-border"
                         }`}
                       >
                         Cash
@@ -2308,8 +2308,8 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                         onClick={() => setAdmMethod("bank")}
                         className={`py-2 px-3 rounded border text-center font-medium transition-colors ${
                           admMethod === "bank"
-                            ? "bg-[#E6F0EC] text-[#1F5C4D] border-[#1F5C4D]"
-                            : "bg-white text-[#5F6670] border-[#E4E1DA]"
+                            ? "bg-primary-soft text-primary border-primary"
+                            : "bg-white text-text-muted border-border"
                         }`}
                       >
                         Bank Transfer
@@ -2318,7 +2318,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   </div>
 
                   <div>
-                    <label className="block font-medium text-[#1C1F23] mb-1">Paid Date</label>
+                    <label className="block font-medium text-text-main mb-1">Paid Date</label>
                     <Input
                       type="date"
                       value={admDate}
@@ -2330,7 +2330,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               )}
             </div>
 
-            <div className="flex items-center justify-end space-x-2 pt-3 border-t border-[#E4E1DA]">
+            <div className="flex items-center justify-end space-x-2 pt-3 border-t border-border">
               <Button
                 variant="quiet"
                 size="sm"
@@ -2344,7 +2344,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                 size="sm"
                 onClick={handleSaveAdmissionFee}
                 disabled={submittingAdmission}
-                className="h-9 px-4 bg-[#1F5C4D] text-white"
+                className="h-9 px-4 bg-primary text-on-primary"
               >
                 {submittingAdmission ? "Saving..." : "Save Status"}
               </Button>
@@ -2356,7 +2356,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
       {/* MODAL: Printable Receipt Preview */}
       {receiptModalNumber && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-lg border border-[#E4E1DA] max-w-lg w-full p-6 space-y-5 shadow-2xl overflow-y-auto max-h-[90vh]">
+          <div className="bg-white rounded-lg border border-border max-w-lg w-full p-6 space-y-5 shadow-2xl overflow-y-auto max-h-[90vh]">
             {loadingReceipt ? (
               <div className="py-12 space-y-3">
                 <Skeleton className="h-6 w-1/2 mx-auto" />
@@ -2365,26 +2365,26 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
               </div>
             ) : receiptData ? (
               <div className="space-y-4">
-                <div className="text-center border-b border-[#E4E1DA] pb-4">
-                  <h2 className="text-lg font-bold text-[#1C1F23]">
+                <div className="text-center border-b border-border pb-4">
+                  <h2 className="text-lg font-bold text-text-main">
                     {receiptData.college?.name || "Tutorial College"}
                   </h2>
-                  <p className="text-xs text-[#5F6670]">{receiptData.college?.address}</p>
-                  <div className="inline-block mt-2 px-3 py-1 bg-[#FAF9F6] border border-[#E4E1DA] rounded text-xs font-semibold uppercase tracking-wider text-[#1F5C4D]">
+                  <p className="text-xs text-text-muted">{receiptData.college?.address}</p>
+                  <div className="inline-block mt-2 px-3 py-1 bg-background border border-border rounded text-xs font-semibold uppercase tracking-wider text-primary">
                     Official Payment Receipt
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs py-1">
                   <div>
-                    <span className="text-[#5F6670]">Receipt No:</span>{" "}
-                    <span className="font-mono font-bold text-[#1C1F23]">
+                    <span className="text-text-muted">Receipt No:</span>{" "}
+                    <span className="font-mono font-bold text-text-main">
                       {receiptData.receiptNo}
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[#5F6670]">Date:</span>{" "}
-                    <span className="font-medium text-[#1C1F23]">
+                    <span className="text-text-muted">Date:</span>{" "}
+                    <span className="font-medium text-text-main">
                       {new Date(receiptData.date).toLocaleDateString("en-GB", {
                         day: "2-digit",
                         month: "short",
@@ -2393,18 +2393,18 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                     </span>
                   </div>
                   <div>
-                    <span className="text-[#5F6670]">Student:</span>{" "}
-                    <span className="font-bold text-[#1C1F23]">{receiptData.studentName}</span>
+                    <span className="text-text-muted">Student:</span>{" "}
+                    <span className="font-bold text-text-main">{receiptData.studentName}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[#5F6670]">Grade:</span>{" "}
-                    <span className="font-medium text-[#1C1F23]">{receiptData.studentGrade}</span>
+                    <span className="text-text-muted">Grade:</span>{" "}
+                    <span className="font-medium text-text-main">{receiptData.studentGrade}</span>
                   </div>
                 </div>
 
-                <div className="border border-[#E4E1DA] rounded overflow-hidden">
+                <div className="border border-border rounded overflow-hidden">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-[#5F6670]">
+                    <thead className="bg-background border-b border-border text-text-muted">
                       <tr>
                         <th className="py-2 px-3 font-semibold">Description</th>
                         <th className="py-2 px-3 font-semibold text-right">Amount (LKR)</th>
@@ -2412,18 +2412,18 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                     </thead>
                     <tbody>
                       <tr>
-                        <td className="py-3 px-3 text-[#1C1F23]">
+                        <td className="py-3 px-3 text-text-main">
                           <div className="font-medium">{receiptData.description}</div>
                         </td>
-                        <td className="py-3 px-3 text-right font-bold text-sm text-[#1C1F23]">
+                        <td className="py-3 px-3 text-right font-bold text-sm text-text-main">
                           {receiptData.amountFormatted}
                         </td>
                       </tr>
                     </tbody>
-                    <tfoot className="bg-[#FAF9F6] border-t border-[#E4E1DA]">
+                    <tfoot className="bg-background border-t border-border">
                       <tr>
-                        <th className="py-2.5 px-3 font-bold text-sm text-[#1C1F23]">Total Paid</th>
-                        <th className="py-2.5 px-3 font-bold text-sm text-right text-[#1F5C4D]">
+                        <th className="py-2.5 px-3 font-bold text-sm text-text-main">Total Paid</th>
+                        <th className="py-2.5 px-3 font-bold text-sm text-right text-primary">
                           {receiptData.amountFormatted}
                         </th>
                       </tr>
@@ -2432,12 +2432,12 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                 </div>
               </div>
             ) : (
-              <div className="text-center py-6 text-sm text-[#A32A2A]">
+              <div className="text-center py-6 text-sm text-danger-text">
                 Receipt data could not be loaded.
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-4 border-t border-[#E4E1DA]">
+            <div className="flex items-center justify-between pt-4 border-t border-border">
               <Button
                 variant="quiet"
                 size="sm"
@@ -2451,7 +2451,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                   variant="quiet"
                   size="sm"
                   onClick={() => window.print()}
-                  className="h-9 px-3 border border-[#E4E1DA] text-xs"
+                  className="h-9 px-3 border border-border text-xs"
                 >
                   <Printer className="w-3.5 h-3.5 mr-1" />
                   Print
@@ -2461,7 +2461,7 @@ export function FeesClientView({ initialYearId }: FeesClientViewProps) {
                     href={`/api/owner/fees/receipt/${receiptModalNumber}/pdf`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="h-9 px-3 text-xs bg-[#1F5C4D] text-white rounded font-medium hover:bg-[#164439] flex items-center gap-1.5 transition-colors"
+                    className="h-9 px-3 text-xs bg-primary text-on-primary rounded font-medium hover:bg-primary-hover flex items-center gap-1.5 transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download PDF

@@ -392,7 +392,7 @@ export default function StudentDetailPage() {
       <div className="mb-2">
         <Link
           href="/owner/students"
-          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
+          className="inline-flex items-center text-xs font-medium text-primary hover:underline min-h-[36px]"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
           <span>Back to Student Directory</span>
@@ -425,30 +425,30 @@ export default function StudentDetailPage() {
         <div className="lg:col-span-5 space-y-4">
           {/* Profile Card */}
           <Card className="p-4 flex flex-col gap-3">
-          <CardHeader className="p-0 border-b border-[#E4E1DA] pb-2.5">
+          <CardHeader className="p-0 border-b border-border pb-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                <User className="w-4 h-4 text-primary" strokeWidth={1.75} />
                 <CardTitle>Student Information</CardTitle>
               </div>
-              <span className="text-[11px] font-mono text-[#5F6670]">ID: {student.id.substring(0, 10)}</span>
+              <span className="text-[11px] font-mono text-text-muted">ID: {student.id.substring(0, 10)}</span>
             </div>
           </CardHeader>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <span className="text-[#5F6670] block">School</span>
-              <span className="font-medium text-[#1C1F23] flex items-center gap-1.5 mt-0.5">
-                <School className="w-3.5 h-3.5 text-[#5F6670]" strokeWidth={1.75} />
+              <span className="text-text-muted block">School</span>
+              <span className="font-medium text-text-main flex items-center gap-1.5 mt-0.5">
+                <School className="w-3.5 h-3.5 text-text-muted" strokeWidth={1.75} />
                 {student.school}
               </span>
             </div>
 
             <div>
-              <span className="text-[#5F6670] block">Grade for Year {yearId}</span>
+              <span className="text-text-muted block">Grade for Year {yearId}</span>
               <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                <span className="font-medium text-[#1F5C4D] flex items-center gap-1.5">
-                  <GraduationCap className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.75} />
+                <span className="font-medium text-primary flex items-center gap-1.5">
+                  <GraduationCap className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
                   {student.grade}
                 </span>
                 {(() => {
@@ -482,36 +482,36 @@ export default function StudentDetailPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <span className="text-[#5F6670] block">Residential Address</span>
-              <span className="font-medium text-[#1C1F23] flex items-center gap-1.5 mt-0.5">
-                <MapPin className="w-3.5 h-3.5 text-[#5F6670] shrink-0" strokeWidth={1.75} />
+              <span className="text-text-muted block">Residential Address</span>
+              <span className="font-medium text-text-main flex items-center gap-1.5 mt-0.5">
+                <MapPin className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.75} />
                 {student.address}
               </span>
             </div>
 
             <div>
-              <span className="text-[#5F6670] block">Guardian</span>
-              <span className="font-medium text-[#1C1F23] mt-0.5 block">{student.guardianName}</span>
-              <span className="text-[#5F6670] tabular-nums flex items-center gap-1 mt-0.5">
-                <Phone className="w-3 h-3 text-[#5F6670]" strokeWidth={1.75} />
+              <span className="text-text-muted block">Guardian</span>
+              <span className="font-medium text-text-main mt-0.5 block">{student.guardianName}</span>
+              <span className="text-text-muted tabular-nums flex items-center gap-1 mt-0.5">
+                <Phone className="w-3 h-3 text-text-muted" strokeWidth={1.75} />
                 {student.guardianPhone}
               </span>
             </div>
 
             {student.studentPhone && (
               <div>
-                <span className="text-[#5F6670] block">Student Direct Phone</span>
-                <span className="font-medium text-[#1C1F23] tabular-nums flex items-center gap-1 mt-0.5">
-                  <Phone className="w-3 h-3 text-[#5F6670]" strokeWidth={1.75} />
+                <span className="text-text-muted block">Student Direct Phone</span>
+                <span className="font-medium text-text-main tabular-nums flex items-center gap-1 mt-0.5">
+                  <Phone className="w-3 h-3 text-text-muted" strokeWidth={1.75} />
                   {student.studentPhone}
                 </span>
               </div>
             )}
           </div>
 
-          <div className="pt-2 border-t border-[#E4E1DA] flex items-center justify-between text-xs text-[#5F6670]">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-text-muted">
             <div className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.75} />
+              <ShieldCheck className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
               <span>
                 Joined College: <strong>{formatColomboDate(student.joinedAt)}</strong>
               </span>
@@ -522,10 +522,10 @@ export default function StudentDetailPage() {
 
         {/* Admission Fee Card */}
         <Card className="p-4 flex flex-col gap-3">
-          <CardHeader className="p-0 border-b border-[#E4E1DA] pb-2.5">
+          <CardHeader className="p-0 border-b border-border pb-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                <CreditCard className="w-4 h-4 text-primary" strokeWidth={1.75} />
                 <CardTitle>Admission Fee</CardTitle>
               </div>
               <StatusChip status={feeChipStatus} label={feeLabel} />
@@ -534,15 +534,15 @@ export default function StudentDetailPage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
-              <span className="text-[#5F6670] block">Amount</span>
-              <span className="font-semibold text-sm text-[#1C1F23] tabular-nums mt-0.5 block">
+              <span className="text-text-muted block">Amount</span>
+              <span className="font-semibold text-sm text-text-main tabular-nums mt-0.5 block">
                 <MoneyText amount={fee?.amount ?? 0} />
               </span>
             </div>
 
             <div>
-              <span className="text-[#5F6670] block">Status</span>
-              <span className="font-medium text-[#1C1F23] capitalize mt-0.5 block">
+              <span className="text-text-muted block">Status</span>
+              <span className="font-medium text-text-main capitalize mt-0.5 block">
                 {feeStatus === "notApplicable" ? "Not Applicable" : feeStatus}
               </span>
             </div>
@@ -550,23 +550,23 @@ export default function StudentDetailPage() {
             {feeStatus === "paid" && (
               <>
                 <div>
-                  <span className="text-[#5F6670] block">Payment Method</span>
-                  <span className="font-medium text-[#1C1F23] capitalize mt-0.5 block">
+                  <span className="text-text-muted block">Payment Method</span>
+                  <span className="font-medium text-text-main capitalize mt-0.5 block">
                     {fee?.method || "Cash"}
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-[#5F6670] block">Paid Date</span>
-                  <span className="font-medium text-[#1C1F23] mt-0.5 block">
+                  <span className="text-text-muted block">Paid Date</span>
+                  <span className="font-medium text-text-main mt-0.5 block">
                     {fee?.paidDate ? formatColomboDate(fee.paidDate) : "Recorded"}
                   </span>
                 </div>
 
                 {fee?.receiptNo && (
                   <div className="col-span-2">
-                    <span className="text-[#5F6670] block">Receipt Number</span>
-                    <span className="font-mono text-xs text-[#1C1F23] mt-0.5 block">
+                    <span className="text-text-muted block">Receipt Number</span>
+                    <span className="font-mono text-xs text-text-main mt-0.5 block">
                       {fee.receiptNo}
                     </span>
                   </div>
@@ -581,36 +581,36 @@ export default function StudentDetailPage() {
       <div className="lg:col-span-7 space-y-4">
         {/* Current Classes in Active Year */}
         <Card className="p-4 flex flex-col gap-3">
-          <CardHeader className="p-0 border-b border-[#E4E1DA] pb-2.5">
+          <CardHeader className="p-0 border-b border-border pb-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                <BookOpen className="w-4 h-4 text-primary" strokeWidth={1.75} />
                 <CardTitle>Enrolled Classes ({yearId})</CardTitle>
               </div>
-              <span className="text-xs text-[#5F6670]">
+              <span className="text-xs text-text-muted">
                 {enrolledClasses.length} class{enrolledClasses.length === 1 ? "" : "es"}
               </span>
             </div>
           </CardHeader>
 
           {enrolledClasses.length === 0 ? (
-            <div className="py-4 text-center text-xs text-[#5F6670]">
+            <div className="py-4 text-center text-xs text-text-muted">
               <p>Student is not currently enrolled in any classes for Year {yearId}.</p>
-              <Link href="/owner/classes" className="inline-block mt-2 text-[#1F5C4D] font-medium hover:underline">
+              <Link href="/owner/classes" className="inline-block mt-2 text-primary font-medium hover:underline">
                 Manage Class Enrolments &rarr;
               </Link>
             </div>
           ) : (
-            <div className="divide-y divide-[#E4E1DA]">
+            <div className="divide-y divide-border">
               {enrolledClasses.map((cls) => (
                 <div key={cls.id} className="py-2.5 flex items-center justify-between text-xs">
                   <div>
-                    <span className="font-semibold text-[#1C1F23]">{cls.name}</span>
-                    <span className="text-[#5F6670] block">Teacher: {cls.teacherName || "Unassigned"}</span>
+                    <span className="font-semibold text-text-main">{cls.name}</span>
+                    <span className="text-text-muted block">Teacher: {cls.teacherName || "Unassigned"}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <ClassBadge subject={cls.subject} name={cls.name} size="xs" />
-                    <span className="px-2 py-0.5 rounded bg-[#FAF9F6] border border-[#E4E1DA] text-[#5F6670]">
+                    <span className="px-2 py-0.5 rounded bg-background border border-border text-text-muted">
                       {cls.grade}
                     </span>
                   </div>
@@ -622,29 +622,29 @@ export default function StudentDetailPage() {
 
         {/* Fee History */}
         <Card className="p-4 flex flex-col gap-3">
-          <CardHeader className="p-0 border-b border-[#E4E1DA] pb-2.5">
+          <CardHeader className="p-0 border-b border-border pb-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                <History className="w-4 h-4 text-primary" strokeWidth={1.75} />
                 <CardTitle>Fee History ({yearId})</CardTitle>
               </div>
-              <span className="text-xs text-[#5F6670]">
+              <span className="text-xs text-text-muted">
                 {feeHistory.length} record{feeHistory.length === 1 ? "" : "s"}
               </span>
             </div>
           </CardHeader>
 
           {feeHistory.length === 0 ? (
-            <div className="py-6 text-center text-xs text-[#5F6670] bg-[#FAF9F6] rounded border border-[#E4E1DA] p-4">
-              <Calendar className="w-6 h-6 text-[#5F6670] mx-auto mb-1.5 opacity-60" strokeWidth={1.75} />
-              <p className="font-medium text-[#1C1F23]">No fee records found for this year</p>
-              <p className="mt-1 text-[11px] text-[#5F6670] max-w-sm mx-auto">
+            <div className="py-6 text-center text-xs text-text-muted bg-background rounded border border-border p-4">
+              <Calendar className="w-6 h-6 text-text-muted mx-auto mb-1.5 opacity-60" strokeWidth={1.75} />
+              <p className="font-medium text-text-main">No fee records found for this year</p>
+              <p className="mt-1 text-[11px] text-text-muted max-w-sm mx-auto">
                 Fee records are created when the student is enrolled or when the Fees screen is opened for a month.
               </p>
             </div>
           ) : (
             <div className="flex flex-col">
-              <div className="divide-y divide-[#E4E1DA]">
+              <div className="divide-y divide-border">
                 {feeHistory
                   .slice((feePage - 1) * feePageSize, feePage * feePageSize)
                   .map((fee) => {
@@ -653,25 +653,25 @@ export default function StudentDetailPage() {
                     <div key={fee.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[#1C1F23]">{fee.className || "Class Fee"}</span>
+                          <span className="font-semibold text-text-main">{fee.className || "Class Fee"}</span>
                           <StatusChip status={fee.status} />
-                          <span className="text-[11px] font-mono bg-[#FAF9F6] border border-[#E4E1DA] px-1.5 py-0.5 rounded text-[#5F6670]">
+                          <span className="text-[11px] font-mono bg-background border border-border px-1.5 py-0.5 rounded text-text-muted">
                             {fee.month}
                           </span>
                         </div>
 
                         {fee.note && (
-                          <div className="text-[11px] text-[#9A5B00] italic">
+                          <div className="text-[11px] text-warning-text italic">
                             Note: {fee.note}
                           </div>
                         )}
 
                         {isPaid && (
-                          <div className="text-[11px] text-[#1F5C4D] flex items-center gap-2">
+                          <div className="text-[11px] text-primary flex items-center gap-2">
                             <span className="uppercase font-semibold tracking-wider">{fee.paymentMethod || "Cash"}</span>
                             {fee.paidAt && <span>• {new Date(fee.paidAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span>}
                             {fee.receiptNo && (
-                              <span className="font-mono bg-[#E6F0EC] px-1.5 py-0.5 rounded border border-[#C2DDD4]">
+                              <span className="font-mono bg-primary-soft px-1.5 py-0.5 rounded border border-primary/30">
                                 {fee.receiptNo}
                               </span>
                             )}
@@ -681,10 +681,10 @@ export default function StudentDetailPage() {
 
                       <div className="flex items-center justify-between sm:justify-end gap-3 pt-1 sm:pt-0">
                         <div className="text-right">
-                          <div className="font-bold text-sm text-[#1C1F23]">
+                          <div className="font-bold text-sm text-text-main">
                             <MoneyText amount={fee.amount} />
                           </div>
-                          <div className="text-[11px] text-[#5F6670]">
+                          <div className="text-[11px] text-text-muted">
                             Share: <MoneyText amount={fee.teacherShare} />
                           </div>
                         </div>
@@ -694,7 +694,7 @@ export default function StudentDetailPage() {
                             href={`/api/owner/fees/receipt/${fee.receiptNo}/pdf`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-2.5 py-1 text-xs font-medium text-[#1F5C4D] bg-[#E6F0EC] hover:bg-[#d0e4dc] border border-[#C2DDD4] rounded flex items-center gap-1 transition-colors"
+                            className="px-2.5 py-1 text-xs font-medium text-primary bg-primary-soft hover:bg-primary-soft-hover border border-primary/30 rounded flex items-center gap-1 transition-colors"
                           >
                             PDF
                           </a>
@@ -729,13 +729,13 @@ export default function StudentDetailPage() {
       >
         <form onSubmit={handleUpdateStudent} className="flex flex-col gap-4">
           {formError && (
-            <div className="p-3 text-xs text-[#A32A2A] bg-[#FBE9E7] border border-[#A32A2A]/20 rounded">
+            <div className="p-3 text-xs text-danger-text bg-danger-bg border border-danger-text/20 rounded">
               {formError}
             </div>
           )}
 
-          <div className="p-2.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded text-xs flex items-center gap-2 text-[#5F6670]">
-            <ShieldCheck className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={1.75} />
+          <div className="p-2.5 bg-background border border-border rounded text-xs flex items-center gap-2 text-text-muted">
+            <ShieldCheck className="w-4 h-4 text-primary shrink-0" strokeWidth={1.75} />
             <span>
               Joined College: <strong>{formatColomboDate(student.joinedAt)}</strong>. (Immutable creation date)
             </span>
@@ -816,22 +816,22 @@ export default function StudentDetailPage() {
           </Field>
 
           {/* Enrolling Classes Selection Card - Shows ONLY classes related to the selected grade */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="font-semibold text-xs text-[#1C1F23]">Enrolling Classes</h4>
-                  <span className="bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/20 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums">
+                  <h4 className="font-semibold text-xs text-text-main">Enrolling Classes</h4>
+                  <span className="bg-primary-soft text-primary border border-primary/20 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums">
                     {selectedClassIds.length} selected
                   </span>
                   {selectedClassIds.length > 0 && selectedClassesTotalMonthlyFee > 0 && (
-                    <span className="bg-[#FFFFFF] text-[#1F5C4D] border border-[#1F5C4D]/30 px-2 py-0.5 rounded text-[10px] font-bold tabular-nums shadow-xs">
+                    <span className="bg-surface text-primary border border-primary/30 px-2 py-0.5 rounded text-[10px] font-bold tabular-nums shadow-xs">
                       Total: <MoneyText amount={selectedClassesTotalMonthlyFee} />/mo
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-[#5F6670] mt-0.5">
-                  Showing classes for <strong className="text-[#1C1F23]">{formGrade || "selected grade"}</strong> in Year {yearId}
+                <p className="text-[11px] text-text-muted mt-0.5">
+                  Showing classes for <strong className="text-text-main">{formGrade || "selected grade"}</strong> in Year {yearId}
                 </p>
               </div>
 
@@ -847,7 +847,7 @@ export default function StudentDetailPage() {
                       setSelectedClassIds((prev) => Array.from(new Set([...prev, ...relatedIds])));
                     }
                   }}
-                  className="text-[11px] text-[#1F5C4D] hover:underline font-medium shrink-0 pt-0.5 cursor-pointer"
+                  className="text-[11px] text-primary hover:underline font-medium shrink-0 pt-0.5 cursor-pointer"
                 >
                   {relatedClasses.every((c) => selectedClassIds.includes(c.id))
                     ? "Deselect All"
@@ -862,10 +862,10 @@ export default function StudentDetailPage() {
                 <Skeleton height="56px" />
               </div>
             ) : relatedClasses.length === 0 ? (
-              <div className="p-4 bg-[#FFFFFF] border border-[#E4E1DA] rounded text-center text-xs text-[#5F6670]">
-                <BookOpen className="w-5 h-5 mx-auto mb-1 text-[#5F6670]/60" strokeWidth={1.5} />
-                <p className="font-medium text-[#1C1F23]">No active classes found for {formGrade}</p>
-                <p className="text-[11px] mt-0.5 text-[#5F6670]">
+              <div className="p-4 bg-surface border border-border rounded text-center text-xs text-text-muted">
+                <BookOpen className="w-5 h-5 mx-auto mb-1 text-text-muted/60" strokeWidth={1.5} />
+                <p className="font-medium text-text-main">No active classes found for {formGrade}</p>
+                <p className="text-[11px] mt-0.5 text-text-muted">
                   Classes created for {formGrade} in Academic Year {yearId} will appear here.
                 </p>
               </div>
@@ -886,38 +886,38 @@ export default function StudentDetailPage() {
                       }}
                       className={`p-2.5 rounded border transition-colors cursor-pointer select-none flex items-start gap-3 ${
                         isSelected
-                          ? "bg-[#E6F0EC] border-[#1F5C4D]/40 text-[#1C1F23]"
-                          : "bg-[#FFFFFF] border-[#E4E1DA] hover:border-[#1F5C4D]/30 text-[#1C1F23]"
+                          ? "bg-primary-soft border-primary/40 text-text-main"
+                          : "bg-surface border-border hover:border-primary/30 text-text-main"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => {}} // handled by parent div onClick
-                        className="mt-0.5 w-4 h-4 rounded text-[#1F5C4D] focus:ring-[#1F5C4D] border-[#E4E1DA] cursor-pointer shrink-0"
+                        className="mt-0.5 w-4 h-4 rounded text-primary focus:ring-primary/40 border-border cursor-pointer shrink-0"
                       />
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-xs text-[#1C1F23] truncate">
+                          <span className="font-semibold text-xs text-text-main truncate">
                             {cls.name || `${cls.grade} ${cls.subject}`}
                           </span>
                           {fee ? (
-                            <span className="text-[11px] font-semibold text-[#1F5C4D] tabular-nums shrink-0">
+                            <span className="text-[11px] font-semibold text-primary tabular-nums shrink-0">
                               <MoneyText amount={fee} />/mo
                             </span>
                           ) : null}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-[#5F6670]">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-text-muted">
                           <span className="flex items-center gap-1">
-                            <GraduationCap className="w-3 h-3 text-[#1F5C4D] shrink-0" strokeWidth={1.75} />
+                            <GraduationCap className="w-3 h-3 text-primary shrink-0" strokeWidth={1.75} />
                             <span className="truncate">{cls.teacherName || "Unassigned"}</span>
                           </span>
 
                           {slots.length > 0 ? (
                             <span className="flex items-center gap-1 text-[11px]">
-                              <Clock className="w-3 h-3 text-[#5F6670] shrink-0" strokeWidth={1.75} />
+                              <Clock className="w-3 h-3 text-text-muted shrink-0" strokeWidth={1.75} />
                               <span className="tabular-nums font-mono text-[10.5px]">
                                 {slots
                                   .map((s) => `${getWeekdayName(s.weekday).slice(0, 3)} ${formatTimeRange(s.startTime, s.endTime)}`)
@@ -925,7 +925,7 @@ export default function StudentDetailPage() {
                               </span>
                             </span>
                           ) : (
-                            <span className="text-[#5F6670]/80 italic">No schedule set</span>
+                            <span className="text-text-muted/80 italic">No schedule set</span>
                           )}
                         </div>
                       </div>
@@ -936,11 +936,11 @@ export default function StudentDetailPage() {
             )}
 
             {selectedClassIds.length > 0 && (
-              <div className="pt-2.5 border-t border-[#E4E1DA] flex items-center justify-between text-xs">
-                <span className="text-[#5F6670] text-[11px] font-medium">
+              <div className="pt-2.5 border-t border-border flex items-center justify-between text-xs">
+                <span className="text-text-muted text-[11px] font-medium">
                   Total Monthly Fee ({selectedClassIds.length} {selectedClassIds.length === 1 ? "class" : "classes"}):
                 </span>
-                <span className="font-bold text-[#1F5C4D] tabular-nums text-xs">
+                <span className="font-bold text-primary tabular-nums text-xs">
                   <MoneyText amount={selectedClassesTotalMonthlyFee} />/mo
                 </span>
               </div>
@@ -948,8 +948,8 @@ export default function StudentDetailPage() {
           </div>
 
           {/* Admission Fee */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
-            <h4 className="font-semibold text-xs text-[#1C1F23]">Admission Fee</h4>
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
+            <h4 className="font-semibold text-xs text-text-main">Admission Fee</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field id="edit-detail-fee-status" label="Fee Status" required>
                 <Select
@@ -974,7 +974,7 @@ export default function StudentDetailPage() {
             </div>
 
             {formFeeStatus === "paid" && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#E4E1DA]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-border">
                 <Field id="edit-detail-fee-method" label="Method">
                   <Select
                     value={formFeeMethod}

@@ -69,17 +69,17 @@ interface PaymentRow {
 function accessChip(state: SubscriptionDetail["accessState"]) {
   switch (state) {
     case "active":
-      return { label: "Active", cls: "bg-[#E6F0EC] text-[#1F5C4D]" };
+      return { label: "Active", cls: "bg-primary-soft text-primary" };
     case "complimentary":
-      return { label: "Complimentary", cls: "bg-[#E0F2FE] text-[#0369A1]" };
+      return { label: "Complimentary", cls: "bg-primary-soft text-primary" };
     case "trial":
-      return { label: "Trial", cls: "bg-[#F0EFEB] text-[#5F6670]" };
+      return { label: "Trial", cls: "bg-background text-text-muted" };
     case "grace":
-      return { label: "Grace", cls: "bg-[#FBF1DE] text-[#9A5B00]" };
+      return { label: "Grace", cls: "bg-warning-bg text-warning-text" };
     case "locked":
-      return { label: "Locked", cls: "bg-[#FBE9E7] text-[#A32A2A]" };
+      return { label: "Locked", cls: "bg-danger-bg text-danger-text" };
     case "suspended":
-      return { label: "Suspended", cls: "bg-[#FBE9E7] text-[#A32A2A]" };
+      return { label: "Suspended", cls: "bg-danger-bg text-danger-text" };
   }
 }
 
@@ -320,7 +320,7 @@ export function CollegeSubscriptionPanel({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-serif font-bold text-lg text-[#1C1F23]">Subscription</h2>
+            <h2 className="font-serif font-bold text-lg text-text-main">Subscription</h2>
             {chip && (
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${chip.cls}`}
@@ -329,18 +329,18 @@ export function CollegeSubscriptionPanel({
               </span>
             )}
             {sub?.isLifetime && (
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase bg-[#E6F0EC] text-[#1F5C4D]">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase bg-primary-soft text-primary">
                 Lifetime
               </span>
             )}
             {sub?.status === "cancelled" && (
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase bg-[#FBF1DE] text-[#9A5B00]">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase bg-warning-bg text-warning-text">
                 Cancelled
               </span>
             )}
           </div>
           {sub && (
-            <p className="text-xs text-[#5F6670] mt-1 tabular-nums">
+            <p className="text-xs text-text-muted mt-1 tabular-nums">
               {sub.planName} ({sub.billingCycle === "one_time" ? "One-time" : sub.billingCycle}) &bull;{" "}
               {formatLKR(sub.price)} &bull;{" "}
               {sub.isComplimentary
@@ -421,14 +421,14 @@ export function CollegeSubscriptionPanel({
       {/* Plan, Cycle & Custom Price */}
       <form
         onSubmit={handleSavePlan}
-        className="grid sm:grid-cols-4 gap-3 items-end pt-4 border-t border-[#E4E1DA]"
+        className="grid sm:grid-cols-4 gap-3 items-end pt-4 border-t border-border"
       >
         <Field id="sub-plan" label="Plan">
           <select
             id="sub-plan"
             value={planId}
             onChange={(e) => handlePlanOrCycleChange(e.target.value, cycle)}
-            className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+            className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
           >
             {plans.map((p) => (
               <option key={p.id} value={p.id}>
@@ -445,7 +445,7 @@ export function CollegeSubscriptionPanel({
             onChange={(e) =>
               handlePlanOrCycleChange(planId, e.target.value as "monthly" | "yearly" | "one_time")
             }
-            className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+            className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
           >
             <option value="monthly">Monthly</option>
             <option value="yearly">Yearly</option>
@@ -469,31 +469,31 @@ export function CollegeSubscriptionPanel({
       </form>
 
       {/* Payment History */}
-      <div className="pt-4 border-t border-[#E4E1DA]">
-        <h3 className="text-sm font-semibold text-[#1C1F23] mb-2">
+      <div className="pt-4 border-t border-border">
+        <h3 className="text-sm font-semibold text-text-main mb-2">
           Payment History ({payments.length})
         </h3>
         {payments.length === 0 ? (
-          <div className="text-xs text-[#5F6670] py-2">No subscription payments recorded yet.</div>
+          <div className="text-xs text-text-muted py-2">No subscription payments recorded yet.</div>
         ) : (
-          <div className="divide-y divide-[#E4E1DA]">
+          <div className="divide-y divide-border">
             {payments.map((pm) => (
               <div
                 key={pm.id}
                 className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
               >
                 <div>
-                  <div className="font-medium text-[#1C1F23] flex items-center gap-2 flex-wrap">
+                  <div className="font-medium text-text-main flex items-center gap-2 flex-wrap">
                     <span className="font-mono">{pm.receiptNo}</span>
                     <span className="tabular-nums font-semibold">{formatLKR(pm.amount)}</span>
-                    <span className="uppercase text-[#5F6670]">{pm.method}</span>
+                    <span className="uppercase text-text-muted">{pm.method}</span>
                     {pm.isReversal && (
-                      <span className="px-1.5 py-0.5 rounded bg-[#FBE9E7] text-[#A32A2A] text-[10px] font-semibold">
+                      <span className="px-1.5 py-0.5 rounded bg-danger-bg text-danger-text text-[10px] font-semibold">
                         Reversal
                       </span>
                     )}
                   </div>
-                  <div className="text-[#5F6670] mt-0.5 tabular-nums">
+                  <div className="text-text-muted mt-0.5 tabular-nums">
                     Paid {pm.paidOn}
                     {pm.periodFrom && pm.periodTo
                       ? ` • Covers ${pm.periodFrom} → ${pm.periodTo}`
@@ -505,7 +505,7 @@ export function CollegeSubscriptionPanel({
                 <div className="flex items-center gap-2 shrink-0">
                   <a
                     href={`/api/platform/receipts/${encodeURIComponent(pm.receiptNo)}/pdf`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] hover:bg-[#FAF9F6] font-medium"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border border-border bg-surface text-text-main hover:bg-background font-medium"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Receipt PDF
@@ -556,7 +556,7 @@ export function CollegeSubscriptionPanel({
                   setPayAmount(String(unit * (nextCycle === "one_time" ? 1 : Number(payPeriods) || 1)));
                 }
               }}
-              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
             >
               <option value="monthly">Monthly</option>
               <option value="yearly">Yearly</option>
@@ -609,7 +609,7 @@ export function CollegeSubscriptionPanel({
                   setPayAmount(String(unit * (nextCycle === "one_time" ? 1 : Number(payPeriods) || 1)));
                 }
               }}
-              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
             >
               <option value="monthly">Monthly</option>
               <option value="yearly">Yearly</option>
@@ -622,7 +622,7 @@ export function CollegeSubscriptionPanel({
                 id="pay-method"
                 value={payMethod}
                 onChange={(e) => setPayMethod(e.target.value as "bank" | "cash" | "other")}
-                className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-[#FFFFFF] text-[#1C1F23] border border-[#E4E1DA] rounded-[6px]"
+                className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
               >
                 <option value="bank">Bank Transfer</option>
                 <option value="cash">Cash</option>
@@ -716,9 +716,9 @@ export function CollegeSubscriptionPanel({
         title={`Reverse Payment ${reverseTarget?.receiptNo || ""}`}
       >
         <form onSubmit={handleReversePayment} className="flex flex-col gap-3.5">
-          <p className="text-xs text-[#5F6670]">
+          <p className="text-xs text-text-muted">
             Payments are immutable. This creates a negative reversing entry for{" "}
-            <span className="font-semibold text-[#1C1F23]">
+            <span className="font-semibold text-text-main">
               {reverseTarget ? formatLKR(reverseTarget.amount) : ""}
             </span>
             .

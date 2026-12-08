@@ -50,18 +50,18 @@ export function PushPermissionPrompt() {
   if (!showPrompt) return null;
 
   return (
-    <div className="mb-4 p-4 bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] relative shadow-sm">
+    <div className="mb-4 p-4 bg-surface border border-border rounded-[6px] relative shadow-sm">
       <button
         type="button"
         onClick={handleDismiss}
-        className="absolute top-3 right-3 text-[#5F6670] hover:text-[#1C1F23]"
+        className="absolute top-3 right-3 text-text-muted hover:text-text-main"
         aria-label="Dismiss notification prompt"
       >
         <X className="w-4 h-4" />
       </button>
 
       {granted ? (
-        <div className="flex items-center gap-2.5 text-[#1F5C4D]">
+        <div className="flex items-center gap-2.5 text-primary">
           <CheckCircle2 className="w-5 h-5 shrink-0" />
           <span className="text-sm font-semibold">
             Push notifications enabled! You will now receive class and salary updates.
@@ -70,12 +70,12 @@ export function PushPermissionPrompt() {
       ) : (
         <div className="space-y-3 pr-6">
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-8 h-8 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0 mt-0.5">
               <Bell className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-[#1C1F23]">Stay updated with push alerts</h4>
-              <p className="text-xs text-[#5F6670] mt-0.5">
+              <h4 className="text-sm font-semibold text-text-main">Stay updated with push alerts</h4>
+              <p className="text-xs text-text-muted mt-0.5">
                 Enable push notifications to receive instant timetable updates, salary notices, and class reminders.
               </p>
             </div>
@@ -83,16 +83,16 @@ export function PushPermissionPrompt() {
 
           {/* iPhone Add to Home Screen Help Card */}
           {isIos && !isStandalone && (
-            <div className="p-3 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[6px] flex items-start gap-2.5">
-              <Smartphone className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5" />
-              <div className="text-xs text-[#5F6670] space-y-1">
-                <span className="font-semibold text-[#1C1F23] block">
+            <div className="p-3 bg-background border border-border rounded-[6px] flex items-start gap-2.5">
+              <Smartphone className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+              <div className="text-xs text-text-muted space-y-1">
+                <span className="font-semibold text-text-main block">
                   iPhone Users (iOS 16.4+)
                 </span>
                 <span>
                   Push notifications require installing this app to your Home Screen: tap the{" "}
-                  <Share className="w-3.5 h-3.5 inline mx-0.5 text-[#1C1F23]" /> Share button in Safari,
-                  then select <strong className="text-[#1C1F23]">Add to Home Screen</strong>.
+                  <Share className="w-3.5 h-3.5 inline mx-0.5 text-text-main" /> Share button in Safari,
+                  then select <strong className="text-text-main">Add to Home Screen</strong>.
                 </span>
               </div>
             </div>

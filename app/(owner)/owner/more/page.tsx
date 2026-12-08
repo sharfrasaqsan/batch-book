@@ -275,29 +275,29 @@ export default function OwnerMorePage() {
         {toast && <Toast message={toast.text} variant={toast.variant} />}
 
         {/* Owner Teaching Mode Card */}
-        <Card className="p-4 sm:p-5 border border-[#E4E1DA] bg-white">
+        <Card className="p-4 sm:p-5 border border-border bg-white">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center shrink-0">
                 <GraduationCap className="w-5 h-5" strokeWidth={1.75} />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-semibold text-sm text-[#1C1F23]">
+                  <h3 className="font-semibold text-sm text-text-main">
                     Owner Teaching Profile
                   </h3>
                   {isTeacher ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E6F0EC] text-[#1F5C4D]">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary-soft text-primary">
                       <CheckCircle2 className="w-3 h-3" />
                       Active Teacher
                     </span>
                   ) : (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F0EFEB] text-[#5F6670]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-background text-text-muted">
                       Owner Only
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#5F6670] mt-1 leading-relaxed">
+                <p className="text-xs text-text-muted mt-1 leading-relaxed">
                   Enable this if you also teach classes. You&apos;ll appear in teacher assignment dropdowns and get a one-click <strong>Teacher View</strong> switcher without needing a separate login.
                 </p>
               </div>
@@ -326,9 +326,9 @@ export default function OwnerMorePage() {
           </div>
 
           {isTeacher && !teachingLoading && (
-            <div className="mt-4 pt-3 border-t border-[#E4E1DA] flex flex-col sm:flex-row sm:items-end gap-3">
+            <div className="mt-4 pt-3 border-t border-border flex flex-col sm:flex-row sm:items-end gap-3">
               <div className="flex-1 max-w-sm">
-                <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
+                <label className="block text-[11px] font-medium text-text-muted mb-1">
                   Display Name as Teacher
                 </label>
                 <Input
@@ -356,24 +356,24 @@ export default function OwnerMorePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {adminSections.map((sec) => (
             <Link key={sec.href} href={sec.href} className="group block">
-              <Card className="p-4 h-full flex flex-col justify-between border border-[#E4E1DA] hover:border-[#1F5C4D] hover:bg-[#FAF9F6]/60 transition-all">
+              <Card className="p-4 h-full flex flex-col justify-between border border-border hover:border-primary hover:bg-background/60 transition-all">
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <div className="w-9 h-9 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div className="w-9 h-9 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center group-hover:scale-105 transition-transform">
                       <sec.icon className="w-4 h-4" strokeWidth={1.75} />
                     </div>
-                    <span className="text-[10px] font-semibold text-[#5F6670] uppercase tracking-wider bg-[#F0EFEB] px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider bg-background px-2 py-0.5 rounded">
                       {sec.category}
                     </span>
                   </div>
-                  <h3 className="font-semibold text-sm text-[#1C1F23] group-hover:text-[#1F5C4D] transition-colors">
+                  <h3 className="font-semibold text-sm text-text-main group-hover:text-primary transition-colors">
                     {sec.title}
                   </h3>
-                  <p className="text-xs text-[#5F6670] mt-1 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-text-muted mt-1 line-clamp-2 leading-relaxed">
                     {sec.subtitle}
                   </p>
                 </div>
-                <div className="mt-4 pt-2 border-t border-[#E4E1DA]/60 flex items-center justify-between text-xs font-medium text-[#1F5C4D]">
+                <div className="mt-4 pt-2 border-t border-border/60 flex items-center justify-between text-xs font-medium text-primary">
                   <span>Configure</span>
                   <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
@@ -382,14 +382,14 @@ export default function OwnerMorePage() {
           ))}
 
           {/* Institutional System Defaults Tile */}
-          <Card className="p-4 flex flex-col justify-between border border-[#E4E1DA] bg-white">
+          <Card className="p-4 flex flex-col justify-between border border-border bg-white">
             <div>
               <div className="flex items-center justify-between mb-3">
-                <div className="w-9 h-9 rounded-[6px] bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center">
                   <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-semibold text-[#5F6670] uppercase tracking-wider bg-[#F0EFEB] px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider bg-background px-2 py-0.5 rounded">
                     System
                   </span>
                   {!instLoading && !instEditing && (
@@ -401,7 +401,7 @@ export default function OwnerMorePage() {
                         setDraftMaxRooms(String(maxRooms));
                         setInstEditing(true);
                       }}
-                      className="p-1 rounded hover:bg-[#FAF9F6] text-[#1F5C4D] cursor-pointer"
+                      className="p-1 rounded hover:bg-background text-primary cursor-pointer"
                       title="Edit Institution Defaults"
                       aria-label="Edit Institution Defaults"
                     >
@@ -410,7 +410,7 @@ export default function OwnerMorePage() {
                   )}
                 </div>
               </div>
-              <h3 className="font-semibold text-sm text-[#1C1F23]">Institution Defaults</h3>
+              <h3 className="font-semibold text-sm text-text-main">Institution Defaults</h3>
 
               {instLoading ? (
                 <div className="mt-3 space-y-2.5">
@@ -421,7 +421,7 @@ export default function OwnerMorePage() {
               ) : instEditing ? (
                 <form onSubmit={handleSaveInstitutionDefaults} className="mt-3 space-y-2.5 text-xs">
                   <div>
-                    <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
+                    <label className="block text-[11px] font-medium text-text-muted mb-1">
                       Currency
                     </label>
                     <Select
@@ -440,7 +440,7 @@ export default function OwnerMorePage() {
                     </Select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
+                    <label className="block text-[11px] font-medium text-text-muted mb-1">
                       Timezone
                     </label>
                     <Select
@@ -460,7 +460,7 @@ export default function OwnerMorePage() {
                     </Select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#5F6670] mb-1">
+                    <label className="block text-[11px] font-medium text-text-muted mb-1">
                       Rooms Capacity (Max Concurrent Classes)
                     </label>
                     <Input
@@ -472,7 +472,7 @@ export default function OwnerMorePage() {
                       disabled={instSaving}
                       className="h-8 text-xs"
                     />
-                    <p className="text-[11px] text-[#5F6670] mt-1">
+                    <p className="text-[11px] text-text-muted mt-1">
                       Number of classrooms available at the same time (1–20). Timetable clash checks enforce this limit.
                     </p>
                   </div>
@@ -499,23 +499,23 @@ export default function OwnerMorePage() {
                 </form>
               ) : (
                 <div className="mt-2.5 space-y-2 text-xs">
-                  <div className="flex justify-between py-1 border-b border-[#E4E1DA]">
-                    <span className="text-[#5F6670]">Currency</span>
-                    <span className="font-semibold text-[#1C1F23]">{currency}</span>
+                  <div className="flex justify-between py-1 border-b border-border">
+                    <span className="text-text-muted">Currency</span>
+                    <span className="font-semibold text-text-main">{currency}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-[#E4E1DA]">
-                    <span className="text-[#5F6670]">Timezone</span>
-                    <span className="font-semibold text-[#1C1F23]">{timezone}</span>
+                  <div className="flex justify-between py-1 border-b border-border">
+                    <span className="text-text-muted">Timezone</span>
+                    <span className="font-semibold text-text-main">{timezone}</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-[#5F6670]">Rooms Capacity</span>
-                    <span className="font-semibold text-[#1C1F23]">{maxRooms} Classes Max</span>
+                    <span className="text-text-muted">Rooms Capacity</span>
+                    <span className="font-semibold text-text-main">{maxRooms} Classes Max</span>
                   </div>
                 </div>
               )}
             </div>
             {!instEditing && (
-              <div className="mt-4 pt-2 border-t border-[#E4E1DA]/60 flex items-center justify-between text-[11px] text-[#5F6670]">
+              <div className="mt-4 pt-2 border-t border-border/60 flex items-center justify-between text-[11px] text-text-muted">
                 <span>Institutional single-college settings</span>
                 {!instLoading && (
                   <button
@@ -526,7 +526,7 @@ export default function OwnerMorePage() {
                       setDraftMaxRooms(String(maxRooms));
                       setInstEditing(true);
                     }}
-                    className="text-[#1F5C4D] font-medium hover:underline cursor-pointer"
+                    className="text-primary font-medium hover:underline cursor-pointer"
                   >
                     Edit
                   </button>
@@ -537,13 +537,13 @@ export default function OwnerMorePage() {
         </div>
 
         {/* Data Export (CSV) Card */}
-        <Card className="p-4 sm:p-5 border border-[#E4E1DA] bg-white space-y-3">
+        <Card className="p-4 sm:p-5 border border-border bg-white space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-semibold text-sm text-[#1C1F23]">
+              <h3 className="font-semibold text-sm text-text-main">
                 Export College Data (CSV)
               </h3>
-              <p className="text-xs text-[#5F6670] mt-0.5">
+              <p className="text-xs text-text-muted mt-0.5">
                 Download students, classes, enrolments, fee records, and salary records for any academic year.
               </p>
             </div>
@@ -577,7 +577,7 @@ export default function OwnerMorePage() {
               <a
                 key={type}
                 href={`/api/owner/export?type=${type}${exportYear ? `&yearId=${encodeURIComponent(exportYear)}` : ""}`}
-                className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors"
+                className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 rounded-[6px] border border-border bg-background text-xs font-medium text-text-main hover:border-primary hover:text-primary transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{label}</span>
@@ -596,7 +596,7 @@ export default function OwnerMorePage() {
             onClick={handleSignOut}
             className="w-full sm:w-auto text-xs px-5 h-9"
           >
-            {!signingOut && <LogOut className="w-4 h-4 mr-2 text-[#5F6670]" strokeWidth={1.75} />}
+            {!signingOut && <LogOut className="w-4 h-4 mr-2 text-text-muted" strokeWidth={1.75} />}
             <span>{signingOut ? "Signing out..." : "Sign Out of Owner Account"}</span>
           </Button>
         </div>

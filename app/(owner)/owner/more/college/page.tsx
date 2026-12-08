@@ -139,7 +139,7 @@ export default function CollegeProfilePage() {
       <div className="mb-2">
         <Link
           href="/owner/more"
-          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
+          className="inline-flex items-center text-xs font-medium text-primary hover:underline min-h-[36px]"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
           Back to More
@@ -189,7 +189,7 @@ export default function CollegeProfilePage() {
         {/* Left Column: Logo Card */}
         <div className="lg:col-span-4 flex flex-col gap-4">
           <Card className="p-5 flex flex-col items-center text-center gap-3">
-            <div className="w-24 h-24 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex items-center justify-center overflow-hidden relative">
+            <div className="w-24 h-24 rounded-[6px] border border-border bg-background flex items-center justify-center overflow-hidden relative">
               {profile.logoUrl ? (
                 <Image
                   src={profile.logoUrl}
@@ -199,12 +199,12 @@ export default function CollegeProfilePage() {
                   unoptimized
                 />
               ) : (
-                <Building2 className="w-10 h-10 text-[#5F6670]" strokeWidth={1.75} />
+                <Building2 className="w-10 h-10 text-text-muted" strokeWidth={1.75} />
               )}
             </div>
 
             <label className="cursor-pointer">
-              <span className="inline-flex items-center px-3.5 py-1.5 text-xs font-medium border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] rounded-[6px] hover:bg-[#FAF9F6] transition-colors min-h-[44px]">
+              <span className="inline-flex items-center px-3.5 py-1.5 text-xs font-medium border border-border bg-surface text-text-main rounded-[6px] hover:bg-background transition-colors min-h-[44px]">
                 <Upload className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.75} />
                 {uploadingLogo ? "Uploading..." : "Upload Logo"}
               </span>
@@ -216,7 +216,7 @@ export default function CollegeProfilePage() {
                 disabled={uploadingLogo}
               />
             </label>
-            <p className="text-[11px] text-[#5F6670] leading-relaxed">
+            <p className="text-[11px] text-text-muted leading-relaxed">
               Square or horizontal logo PNG / JPG. Displayed on salary payment vouchers, student receipts, and the public college website.
             </p>
           </Card>

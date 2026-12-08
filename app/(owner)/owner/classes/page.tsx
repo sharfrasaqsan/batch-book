@@ -1178,7 +1178,7 @@ export default function OwnerClassesPage() {
                 <Skeleton className="h-6 w-16 rounded-full" />
               </div>
               <Skeleton className="h-4 w-36" />
-              <div className="pt-2 border-t border-[#E4E1DA] flex items-center justify-between">
+              <div className="pt-2 border-t border-border flex items-center justify-between">
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-8 w-20" />
               </div>
@@ -1228,7 +1228,7 @@ export default function OwnerClassesPage() {
               return (
                 <Card
                   key={cls.id}
-                  className="p-4 flex flex-col justify-between h-full bg-white border border-[#E4E1DA] rounded-[8px] hover:border-[#1F5C4D]/40 transition-colors shadow-2xs relative overflow-hidden"
+                  className="p-4 flex flex-col justify-between h-full bg-white border border-border rounded-[8px] hover:border-primary/40 transition-colors shadow-2xs relative overflow-hidden"
                   style={{ borderTop: `4px solid ${theme.accent}` }}
                 >
                   {/* Header */}
@@ -1236,33 +1236,33 @@ export default function OwnerClassesPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
                         <ClassBadge subject={cls.subject} color={cls.color} size="xs" />
-                        <span className="text-[10px] font-semibold text-[#5F6670] bg-[#FAF9F6] border border-[#E4E1DA] px-1.5 py-0.2 rounded">
+                        <span className="text-[10px] font-semibold text-text-muted bg-background border border-border px-1.5 py-0.2 rounded">
                           {cls.grade}
                         </span>
                       </div>
                       <Link
                         href={`/owner/classes/${cls.id}`}
-                        className="font-serif font-semibold text-base text-[#1C1F23] hover:text-[#1F5C4D] transition-colors truncate block"
+                        className="font-serif font-semibold text-base text-text-main hover:text-primary transition-colors truncate block"
                       >
                         {cls.name}
                       </Link>
                       {cls.isMultiTeacher && cls.teachers && cls.teachers.length > 0 ? (
                         <div className="flex flex-col gap-1 mt-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-semibold bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/30 px-1.5 py-0.2 rounded">
+                            <span className="text-[10px] font-semibold bg-primary-soft text-primary border border-primary/30 px-1.5 py-0.2 rounded">
                               Co-Taught ({cls.teachers.length} Teachers)
                             </span>
                           </div>
-                          <div className="flex items-start gap-1.5 text-xs text-[#5F6670]">
-                            <GraduationCap className="w-3.5 h-3.5 shrink-0 text-[#1F5C4D] mt-0.5" strokeWidth={1.75} />
+                          <div className="flex items-start gap-1.5 text-xs text-text-muted">
+                            <GraduationCap className="w-3.5 h-3.5 shrink-0 text-primary mt-0.5" strokeWidth={1.75} />
                             <span className="leading-snug">
                               {cls.teachers.map((t) => `${t.teacherName} (${t.splitPercentage}%)`).join(" & ")}
                             </span>
                           </div>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-xs text-[#5F6670] mt-0.5">
-                          <GraduationCap className="w-3.5 h-3.5 shrink-0 text-[#1F5C4D]" strokeWidth={1.75} />
+                        <div className="flex items-center gap-1.5 text-xs text-text-muted mt-0.5">
+                          <GraduationCap className="w-3.5 h-3.5 shrink-0 text-primary" strokeWidth={1.75} />
                           <span className="truncate">{cls.teacherName || "Unassigned Teacher"}</span>
                         </div>
                       )}
@@ -1275,7 +1275,7 @@ export default function OwnerClassesPage() {
                       onClick={() => openEditSheet(cls)}
                       title={`Edit ${cls.name}`}
                       aria-label={`Edit ${cls.name}`}
-                      className="w-7 h-7 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#1F5C4D] hover:bg-[#E6F0EC] border border-[#E4E1DA] hover:border-[#1F5C4D]/30 transition-colors cursor-pointer"
+                      className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-primary hover:bg-primary-soft border border-border hover:border-primary/30 transition-colors cursor-pointer"
                     >
                       <Edit2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
@@ -1284,7 +1284,7 @@ export default function OwnerClassesPage() {
                       onClick={() => openDeleteDialog(cls)}
                       title={`Delete ${cls.name}`}
                       aria-label={`Delete ${cls.name}`}
-                      className="w-7 h-7 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] border border-[#E4E1DA] hover:border-[#A32A2A]/30 transition-colors cursor-pointer"
+                      className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-danger-text hover:bg-danger-bg border border-border hover:border-danger-text/30 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
@@ -1292,9 +1292,9 @@ export default function OwnerClassesPage() {
                 </div>
 
                 {/* Timetable Schedule Sessions */}
-                <div className="py-2 flex flex-col gap-1 border-t border-[#E4E1DA]/60 my-1">
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#5F6670] mb-0.5">
-                    <Clock className="w-3 h-3 text-[#1F5C4D]" strokeWidth={2} />
+                <div className="py-2 flex flex-col gap-1 border-t border-border/60 my-1">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-0.5">
+                    <Clock className="w-3 h-3 text-primary" strokeWidth={2} />
                     <span>Weekly Schedule</span>
                   </div>
                   {classSlots.length > 0 ? (
@@ -1302,67 +1302,67 @@ export default function OwnerClassesPage() {
                       {classSlots.map((s, idx) => (
                         <div
                           key={s.id || idx}
-                          className="flex items-center justify-between text-xs py-1 px-2 rounded bg-[#FAF9F6] border border-[#E4E1DA]/60 text-[#1C1F23]"
+                          className="flex items-center justify-between text-xs py-1 px-2 rounded bg-background border border-border/60 text-text-main"
                         >
                           <span className="font-medium flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#1F5C4D]" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                             {getWeekdayName(s.weekday)}
                           </span>
-                          <span className="tabular-nums font-mono text-[11px] text-[#5F6670]">
+                          <span className="tabular-nums font-mono text-[11px] text-text-muted">
                             {formatTimeRange(s.startTime, s.endTime)}
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-xs text-[#5F6670] italic py-0.5">
+                    <div className="text-xs text-text-muted italic py-0.5">
                       No weekly schedule set
                     </div>
                   )}
                 </div>
 
                 {/* Terms Breakdown */}
-                <div className="pt-2 border-t border-[#E4E1DA]/60 flex flex-col gap-2">
+                <div className="pt-2 border-t border-border/60 flex flex-col gap-2">
                   {/* Fee & Target Cadence Row */}
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <span className="text-[10px] uppercase font-semibold tracking-wider text-[#5F6670] block">
+                      <span className="text-[10px] uppercase font-semibold tracking-wider text-text-muted block">
                         Monthly Fee
                       </span>
                       <div className="flex items-baseline gap-1 mt-0.5">
-                        <span className="text-base font-semibold text-[#1C1F23] tabular-nums">
+                        <span className="text-base font-semibold text-text-main tabular-nums">
                           <MoneyText amount={terms.monthlyFee} />
                         </span>
-                        <span className="text-[11px] text-[#5F6670]">/ student</span>
+                        <span className="text-[11px] text-text-muted">/ student</span>
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[10px] uppercase font-semibold tracking-wider text-[#5F6670] block">
+                      <span className="text-[10px] uppercase font-semibold tracking-wider text-text-muted block">
                         Target Cadence
                       </span>
-                      <span className="text-xs font-semibold text-[#1C1F23] tabular-nums mt-0.5 block">
-                        {terms.requiredSessionsPerMonth || 8} sessions <span className="font-normal text-[#5F6670]">/ mo</span>
+                      <span className="text-xs font-semibold text-text-main tabular-nums mt-0.5 block">
+                        {terms.requiredSessionsPerMonth || 8} sessions <span className="font-normal text-text-muted">/ mo</span>
                       </span>
                     </div>
                   </div>
 
                   {/* Revenue Split Bar */}
-                  <div className="flex flex-col gap-1 text-xs bg-[#FAF9F6] px-2.5 py-1.5 rounded border border-[#E4E1DA]/80">
+                  <div className="flex flex-col gap-1 text-xs bg-background px-2.5 py-1.5 rounded border border-border/80">
                     <div className="flex items-center justify-between">
-                      <span className="text-[#5F6670]">
-                        Teacher Share: <strong className="text-[#1C1F23] font-medium tabular-nums"><MoneyText amount={terms.teacherSharePerStudent} /></strong>
+                      <span className="text-text-muted">
+                        Teacher Share: <strong className="text-text-main font-medium tabular-nums"><MoneyText amount={terms.teacherSharePerStudent} /></strong>
                       </span>
-                      <span className="text-[#E4E1DA]">•</span>
-                      <span className="text-[#5F6670]">
-                        College: <strong className="text-[#1F5C4D] font-medium tabular-nums"><MoneyText amount={terms.ownerShare ?? terms.monthlyFee - terms.teacherSharePerStudent} /></strong>
+                      <span className="text-border">•</span>
+                      <span className="text-text-muted">
+                        College: <strong className="text-primary font-medium tabular-nums"><MoneyText amount={terms.ownerShare ?? terms.monthlyFee - terms.teacherSharePerStudent} /></strong>
                       </span>
                     </div>
                     {cls.isMultiTeacher && cls.teachers && cls.teachers.length > 0 && terms.teacherSharePerStudent > 0 && (
-                      <div className="text-[10px] text-[#5F6670] border-t border-[#E4E1DA]/60 pt-1 flex items-center gap-2 flex-wrap">
+                      <div className="text-[10px] text-text-muted border-t border-border/60 pt-1 flex items-center gap-2 flex-wrap">
                         {cls.teachers.map((t) => (
                           <span key={t.teacherId}>
-                            {t.teacherName}: <strong className="text-[#1C1F23]"><MoneyText amount={Math.round((terms.teacherSharePerStudent * t.splitPercentage) / 100)} /></strong> ({t.splitPercentage}%)
+                            {t.teacherName}: <strong className="text-text-main"><MoneyText amount={Math.round((terms.teacherSharePerStudent * t.splitPercentage) / 100)} /></strong> ({t.splitPercentage}%)
                           </span>
                         ))}
                       </div>
@@ -1371,17 +1371,17 @@ export default function OwnerClassesPage() {
                 </div>
 
                 {/* Footer link */}
-                <div className="flex items-center justify-between pt-2.5 border-t border-[#E4E1DA] mt-auto">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#5F6670]">
-                    <Users className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.75} />
-                    <span className="tabular-nums font-semibold text-[#1C1F23]">
+                <div className="flex items-center justify-between pt-2.5 border-t border-border mt-auto">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
+                    <Users className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
+                    <span className="tabular-nums font-semibold text-text-main">
                       {cls.enrolledStudentCount ?? 0}
                     </span>
                     <span>enrolled</span>
                   </span>
 
                   <Link href={`/owner/classes/${cls.id}`}>
-                    <Button variant="secondary" className="text-xs h-7 px-2.5 gap-1 text-[#1F5C4D] hover:bg-[#E6F0EC]">
+                    <Button variant="secondary" className="text-xs h-7 px-2.5 gap-1 text-primary hover:bg-primary-soft">
                       <span>Students &amp; Details</span>
                       <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </Button>
@@ -1408,7 +1408,7 @@ export default function OwnerClassesPage() {
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Create New Class">
         <form onSubmit={handleCreateClass} className="flex flex-col gap-4">
           {formError && (
-            <div className="p-3 text-xs text-[#A32A2A] bg-[#FBE9E7] border border-[#A32A2A]/20 rounded">
+            <div className="p-3 text-xs text-danger-text bg-danger-bg border border-danger-text/20 rounded">
               {formError}
             </div>
           )}
@@ -1442,24 +1442,24 @@ export default function OwnerClassesPage() {
           </div>
 
           {formGrade && formSubject && (
-            <div className="p-2.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded text-xs">
-              <span className="text-[#5F6670]">Generated Class Name:</span>
-              <strong className="text-[#1C1F23] ml-2 font-semibold">
+            <div className="p-2.5 bg-background border border-border rounded text-xs">
+              <span className="text-text-muted">Generated Class Name:</span>
+              <strong className="text-text-main ml-2 font-semibold">
                 {generateClassName(formGrade, formSubject)}
               </strong>
             </div>
           )}
 
           {/* Teacher Selection */}
-          <div className="flex flex-col gap-2 p-3 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[8px]">
+          <div className="flex flex-col gap-2 p-3 bg-background border border-border rounded-[8px]">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-[#1C1F23] flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+              <label className="text-xs font-semibold text-text-main flex items-center gap-1.5">
+                <GraduationCap className="w-4 h-4 text-primary" strokeWidth={1.75} />
                 Teacher Assignment
               </label>
 
               {/* Multiple Teachers Tickbox */}
-              <label className="flex items-center gap-1.5 text-xs text-[#1C1F23] cursor-pointer select-none">
+              <label className="flex items-center gap-1.5 text-xs text-text-main cursor-pointer select-none">
                 <input
                   type="checkbox"
                   id="create-multi-teacher-check"
@@ -1474,9 +1474,9 @@ export default function OwnerClassesPage() {
                       ]);
                     }
                   }}
-                  className="rounded border-[#E4E1DA] text-[#1F5C4D] focus:ring-[#1F5C4D] w-3.5 h-3.5"
+                  className="rounded border-border text-primary focus:ring-primary/40 w-3.5 h-3.5"
                 />
-                <span className="font-medium text-[#1F5C4D]">Multiple Teachers (Co-Teaching)</span>
+                <span className="font-medium text-primary">Multiple Teachers (Co-Teaching)</span>
               </label>
             </div>
 
@@ -1520,14 +1520,14 @@ export default function OwnerClassesPage() {
             ) : (
               /* Co-Teaching Configuration */
               <div className="flex flex-col gap-2.5 mt-1">
-                <div className="flex items-center justify-between text-xs text-[#5F6670] bg-white p-2 rounded border border-[#E4E1DA]">
+                <div className="flex items-center justify-between text-xs text-text-muted bg-white p-2 rounded border border-border">
                   <span>Assign 2 or 3 teachers with fixed percentage split.</span>
                   <div className="flex items-center gap-2">
                     <span
                       className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
                         formCoTeachers.reduce((s, t) => s + (Number(t.splitPercentage) || 0), 0) === 100
-                          ? "bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/30"
-                          : "bg-[#FFF5F5] text-[#A32A2A] border border-[#A32A2A]/30"
+                          ? "bg-primary-soft text-primary border border-primary/30"
+                          : "bg-danger-bg text-danger-text border border-danger-text/30"
                       }`}
                     >
                       Total Split: {formCoTeachers.reduce((s, t) => s + (Number(t.splitPercentage) || 0), 0)}%
@@ -1535,7 +1535,7 @@ export default function OwnerClassesPage() {
                     <button
                       type="button"
                       onClick={() => handleFormEqualizeSplit(formCoTeachers.length)}
-                      className="text-[11px] text-[#1F5C4D] hover:underline font-medium cursor-pointer"
+                      className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
                     >
                       Equal Split
                     </button>
@@ -1545,10 +1545,10 @@ export default function OwnerClassesPage() {
                 {formCoTeachers.map((co, idx) => (
                   <div
                     key={idx}
-                    className="p-2.5 bg-white border border-[#E4E1DA] rounded-[6px] flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+                    className="p-2.5 bg-white border border-border rounded-[6px] flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
                   >
                     <div className="flex-1">
-                      <label className="text-[11px] font-semibold text-[#5F6670] block mb-1">
+                      <label className="text-[11px] font-semibold text-text-muted block mb-1">
                         {idx === 0 ? "Teacher 1 (Lead)" : `Teacher ${idx + 1} (Co-Teacher)`}
                       </label>
                       <Select
@@ -1567,7 +1567,7 @@ export default function OwnerClassesPage() {
                     </div>
 
                     <div className="w-full sm:w-28">
-                      <label className="text-[11px] font-semibold text-[#5F6670] block mb-1">
+                      <label className="text-[11px] font-semibold text-text-muted block mb-1">
                         Split %
                       </label>
                       <div className="relative">
@@ -1579,9 +1579,9 @@ export default function OwnerClassesPage() {
                           onChange={(e) =>
                             handleFormCoTeacherChange(idx, "splitPercentage", Number(e.target.value))
                           }
-                          className="w-full text-xs h-8 px-2 pr-6 border border-[#E4E1DA] rounded bg-white text-[#1C1F23] focus:border-[#1F5C4D] focus:outline-none"
+                          className="w-full text-xs h-8 px-2 pr-6 border border-border rounded bg-white text-text-main focus:border-primary focus:outline-none"
                         />
-                        <span className="absolute right-2 top-2 text-xs text-[#5F6670]">%</span>
+                        <span className="absolute right-2 top-2 text-xs text-text-muted">%</span>
                       </div>
                     </div>
 
@@ -1591,7 +1591,7 @@ export default function OwnerClassesPage() {
                           type="button"
                           onClick={() => handleFormRemoveTeacher(idx)}
                           title="Remove Teacher"
-                          className="h-8 px-2 text-xs text-[#A32A2A] hover:bg-[#FFF5F5] border border-[#A32A2A]/30 rounded transition-colors"
+                          className="h-8 px-2 text-xs text-danger-text hover:bg-danger-bg border border-danger-text/30 rounded transition-colors"
                         >
                           Remove
                         </button>
@@ -1605,7 +1605,7 @@ export default function OwnerClassesPage() {
                     type="button"
                     variant="secondary"
                     onClick={handleFormAddTeacher}
-                    className="text-xs h-7 self-start gap-1 text-[#1F5C4D]"
+                    className="text-xs h-7 self-start gap-1 text-primary"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add 3rd Teacher</span>
@@ -1615,20 +1615,20 @@ export default function OwnerClassesPage() {
             )}
 
             {formSubject && displayedTeachers.length === 0 && (
-              <div className="text-xs text-[#A32A2A] bg-[#FFF5F5] p-2.5 rounded border border-[#A32A2A]/20 flex flex-col gap-1">
+              <div className="text-xs text-danger-text bg-danger-bg p-2.5 rounded border border-danger-text/20 flex flex-col gap-1">
                 <span className="font-semibold">No teachers teach {formSubject}.</span>
-                <span className="text-[11px] text-[#5F6670]">
+                <span className="text-[11px] text-text-muted">
                   To assign a teacher to this class, please add {formSubject} to their profile under Teachers first.
                 </span>
               </div>
             )}
 
             {formDuplicateClass && (
-              <div className="flex items-start gap-2.5 p-3 bg-[#FFF5F5] border border-[#A32A2A]/30 text-[#A32A2A] rounded-[6px] text-xs shadow-sm">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#A32A2A]" strokeWidth={2} />
+              <div className="flex items-start gap-2.5 p-3 bg-danger-bg border border-danger-text/30 text-danger-text rounded-[6px] text-xs shadow-sm">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-danger-text" strokeWidth={2} />
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-semibold text-[#801F1F]">Class Already Created</span>
-                  <span className="leading-relaxed text-[#1C1F23]">
+                  <span className="font-semibold text-danger-text">Class Already Created</span>
+                  <span className="leading-relaxed text-text-main">
                     {formDuplicateClass.message}
                   </span>
                 </div>
@@ -1648,17 +1648,17 @@ export default function OwnerClassesPage() {
           </div>
 
           {/* Weekly Timetable Sessions Card (Allows 1, 2, or multiple sessions; Monday 1st) */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
-                <h4 className="font-semibold text-xs text-[#1C1F23]">Weekly Timetable Sessions</h4>
+                <Clock className="w-4 h-4 text-primary" strokeWidth={1.75} />
+                <h4 className="font-semibold text-xs text-text-main">Weekly Timetable Sessions</h4>
               </div>
               <Button
                 type="button"
                 variant="secondary"
                 onClick={addCreateScheduleSession}
-                className="text-xs h-7 px-2.5 gap-1 text-[#1F5C4D]"
+                className="text-xs h-7 px-2.5 gap-1 text-primary"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Session</span>
@@ -1666,7 +1666,7 @@ export default function OwnerClassesPage() {
             </div>
 
             {formSchedules.length === 0 ? (
-              <div className="p-3 bg-white border border-[#E4E1DA] rounded text-xs text-[#5F6670] text-center flex flex-col items-center gap-1.5">
+              <div className="p-3 bg-white border border-border rounded text-xs text-text-muted text-center flex flex-col items-center gap-1.5">
                 <p>No timetable sessions added yet.</p>
                 <Button
                   type="button"
@@ -1686,17 +1686,17 @@ export default function OwnerClassesPage() {
                     <div
                       key={idx}
                       className={`p-3 bg-white border rounded-[6px] flex flex-col gap-2.5 transition-colors ${
-                        clashError ? "border-[#A32A2A] bg-[#FFF5F5]/70" : "border-[#E4E1DA]"
+                        clashError ? "border-danger-text bg-danger-bg/70" : "border-border"
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#1C1F23]">
+                        <span className="text-xs font-semibold text-text-main">
                           Session #{idx + 1}
                         </span>
                         <button
                           type="button"
                           onClick={() => removeCreateSchedule(idx)}
-                          className="text-[#5F6670] hover:text-[#A32A2A] p-1 rounded hover:bg-[#FBE9E7] transition-colors"
+                          className="text-text-muted hover:text-danger-text p-1 rounded hover:bg-danger-bg transition-colors"
                           title="Remove session"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -1744,23 +1744,23 @@ export default function OwnerClassesPage() {
                       </div>
 
                       {sch.startTime && sch.endTime && !clashError && !formGradeWarnings[idx] && (
-                        <div className="text-[11px] text-[#1F5C4D] bg-[#E6F0EC] px-2 py-1 rounded border border-[#1F5C4D]/20">
+                        <div className="text-[11px] text-primary bg-primary-soft px-2 py-1 rounded border border-primary/20">
                           {getWeekdayName(sch.weekday)} • {formatTimeRange(sch.startTime, sch.endTime)}
                         </div>
                       )}
 
                       {sch.startTime && sch.endTime && !clashError && formGradeWarnings[idx] && (
-                        <div className="flex items-start gap-1.5 p-2 bg-[#FFF8E1] text-[#8C6B00] rounded text-xs border border-[#B78103]/30">
-                          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B78103]" strokeWidth={1.75} />
+                        <div className="flex items-start gap-1.5 p-2 bg-warning-bg text-warning-text rounded text-xs border border-warning-text/30">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-warning-text" strokeWidth={1.75} />
                           <div className="flex flex-col gap-0.5">
-                            <span className="font-semibold text-[#664D00]">Concurrent Notice</span>
+                            <span className="font-semibold text-warning-text">Concurrent Notice</span>
                             <span className="leading-snug">{formGradeWarnings[idx]}</span>
                           </div>
                         </div>
                       )}
 
                       {clashError && (
-                        <div className="flex items-start gap-1.5 p-2 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/20">
+                        <div className="flex items-start gap-1.5 p-2 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/20">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.75} />
                           <span className="font-medium">{clashError}</span>
                         </div>
@@ -1773,10 +1773,10 @@ export default function OwnerClassesPage() {
           </div>
 
           {/* Class Terms Card (No prefilled default values) */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <Coins className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
-              <h4 className="font-semibold text-xs text-[#1C1F23]">Class Terms &amp; Rates</h4>
+              <Coins className="w-4 h-4 text-primary" strokeWidth={1.75} />
+              <h4 className="font-semibold text-xs text-text-main">Class Terms &amp; Rates</h4>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1807,22 +1807,22 @@ export default function OwnerClassesPage() {
 
             {/* Computed Owner Share Line */}
             {formFee !== "" && (
-              <div className="p-2 bg-white rounded border border-[#E4E1DA] text-xs flex items-center justify-between">
-                <span className="text-[#5F6670]">Computed College Share / Student:</span>
-                <strong className="text-[#1F5C4D] tabular-nums font-semibold">
+              <div className="p-2 bg-white rounded border border-border text-xs flex items-center justify-between">
+                <span className="text-text-muted">Computed College Share / Student:</span>
+                <strong className="text-primary tabular-nums font-semibold">
                   <MoneyText amount={computedOwnerShare} />
                 </strong>
               </div>
             )}
 
             {isTeacherShareInvalid && (
-              <div className="flex items-center gap-1.5 p-2 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/20">
+              <div className="flex items-center gap-1.5 p-2 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/20">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span>Teacher share cannot exceed the monthly class fee.</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E4E1DA]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border">
               <Field id="create-class-sessions" label="Sessions / Month" required>
                 <Input
                   type="number"
@@ -1847,7 +1847,7 @@ export default function OwnerClassesPage() {
           </div>
 
           {hasFormClashes && (
-            <div className="flex items-center gap-1.5 p-2.5 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/30">
+            <div className="flex items-center gap-1.5 p-2.5 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/30">
               <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span className="font-semibold">
                 Scheduling conflict detected. Please resolve overlapping sessions before saving.
@@ -1856,10 +1856,10 @@ export default function OwnerClassesPage() {
           )}
 
           {!hasFormClashes && hasFormGradeWarnings && (
-            <div className="flex items-start gap-2 p-2.5 bg-[#FFF8E1] text-[#8C6B00] rounded text-xs border border-[#B78103]/30">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#B78103]" strokeWidth={2} />
+            <div className="flex items-start gap-2 p-2.5 bg-warning-bg text-warning-text rounded text-xs border border-warning-text/30">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-warning-text" strokeWidth={2} />
               <div className="flex flex-col gap-0.5">
-                <span className="font-semibold text-[#664D00]">Concurrent Class Notice</span>
+                <span className="font-semibold text-warning-text">Concurrent Class Notice</span>
                 <span className="text-[11px] leading-relaxed">
                   One or more sessions overlap with another class in this grade. Confirmation is required before saving.
                 </span>
@@ -1868,7 +1868,7 @@ export default function OwnerClassesPage() {
           )}
 
           {formDuplicateClass && (
-            <div className="flex items-center gap-1.5 p-2.5 bg-[#FFF5F5] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/30">
+            <div className="flex items-center gap-1.5 p-2.5 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/30">
               <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span className="font-semibold">{formDuplicateClass.message}</span>
             </div>
@@ -1903,7 +1903,7 @@ export default function OwnerClassesPage() {
       >
         <form onSubmit={handleEditClass} className="flex flex-col gap-4">
           {editError && (
-            <div className="p-3 text-xs text-[#A32A2A] bg-[#FBE9E7] border border-[#A32A2A]/20 rounded">
+            <div className="p-3 text-xs text-danger-text bg-danger-bg border border-danger-text/20 rounded">
               {editError}
             </div>
           )}
@@ -1937,24 +1937,24 @@ export default function OwnerClassesPage() {
           </div>
 
           {editGrade && editSubject && (
-            <div className="p-2.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded text-xs">
-              <span className="text-[#5F6670]">Updated Class Name:</span>
-              <strong className="text-[#1C1F23] ml-2 font-semibold">
+            <div className="p-2.5 bg-background border border-border rounded text-xs">
+              <span className="text-text-muted">Updated Class Name:</span>
+              <strong className="text-text-main ml-2 font-semibold">
                 {generateClassName(editGrade, editSubject)}
               </strong>
             </div>
           )}
 
           {/* Teacher Selection */}
-          <div className="flex flex-col gap-2 p-3 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[8px]">
+          <div className="flex flex-col gap-2 p-3 bg-background border border-border rounded-[8px]">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-[#1C1F23] flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+              <label className="text-xs font-semibold text-text-main flex items-center gap-1.5">
+                <GraduationCap className="w-4 h-4 text-primary" strokeWidth={1.75} />
                 Teacher Assignment
               </label>
 
               {/* Multiple Teachers Tickbox */}
-              <label className="flex items-center gap-1.5 text-xs text-[#1C1F23] cursor-pointer select-none">
+              <label className="flex items-center gap-1.5 text-xs text-text-main cursor-pointer select-none">
                 <input
                   type="checkbox"
                   id="edit-multi-teacher-check"
@@ -1969,9 +1969,9 @@ export default function OwnerClassesPage() {
                       ]);
                     }
                   }}
-                  className="rounded border-[#E4E1DA] text-[#1F5C4D] focus:ring-[#1F5C4D] w-3.5 h-3.5"
+                  className="rounded border-border text-primary focus:ring-primary/40 w-3.5 h-3.5"
                 />
-                <span className="font-medium text-[#1F5C4D]">Multiple Teachers (Co-Teaching)</span>
+                <span className="font-medium text-primary">Multiple Teachers (Co-Teaching)</span>
               </label>
             </div>
 
@@ -2015,14 +2015,14 @@ export default function OwnerClassesPage() {
             ) : (
               /* Co-Teaching Configuration */
               <div className="flex flex-col gap-2.5 mt-1">
-                <div className="flex items-center justify-between text-xs text-[#5F6670] bg-white p-2 rounded border border-[#E4E1DA]">
+                <div className="flex items-center justify-between text-xs text-text-muted bg-white p-2 rounded border border-border">
                   <span>Assign 2 or 3 teachers with fixed percentage split.</span>
                   <div className="flex items-center gap-2">
                     <span
                       className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
                         editCoTeachers.reduce((s, t) => s + (Number(t.splitPercentage) || 0), 0) === 100
-                          ? "bg-[#E6F0EC] text-[#1F5C4D] border border-[#1F5C4D]/30"
-                          : "bg-[#FFF5F5] text-[#A32A2A] border border-[#A32A2A]/30"
+                          ? "bg-primary-soft text-primary border border-primary/30"
+                          : "bg-danger-bg text-danger-text border border-danger-text/30"
                       }`}
                     >
                       Total Split: {editCoTeachers.reduce((s, t) => s + (Number(t.splitPercentage) || 0), 0)}%
@@ -2030,7 +2030,7 @@ export default function OwnerClassesPage() {
                     <button
                       type="button"
                       onClick={() => handleEditEqualizeSplit(editCoTeachers.length)}
-                      className="text-[11px] text-[#1F5C4D] hover:underline font-medium cursor-pointer"
+                      className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
                     >
                       Equal Split
                     </button>
@@ -2040,10 +2040,10 @@ export default function OwnerClassesPage() {
                 {editCoTeachers.map((co, idx) => (
                   <div
                     key={idx}
-                    className="p-2.5 bg-white border border-[#E4E1DA] rounded-[6px] flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+                    className="p-2.5 bg-white border border-border rounded-[6px] flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
                   >
                     <div className="flex-1">
-                      <label className="text-[11px] font-semibold text-[#5F6670] block mb-1">
+                      <label className="text-[11px] font-semibold text-text-muted block mb-1">
                         {idx === 0 ? "Teacher 1 (Lead)" : `Teacher ${idx + 1} (Co-Teacher)`}
                       </label>
                       <Select
@@ -2062,7 +2062,7 @@ export default function OwnerClassesPage() {
                     </div>
 
                     <div className="w-full sm:w-28">
-                      <label className="text-[11px] font-semibold text-[#5F6670] block mb-1">
+                      <label className="text-[11px] font-semibold text-text-muted block mb-1">
                         Split %
                       </label>
                       <div className="relative">
@@ -2074,9 +2074,9 @@ export default function OwnerClassesPage() {
                           onChange={(e) =>
                             handleEditCoTeacherChange(idx, "splitPercentage", Number(e.target.value))
                           }
-                          className="w-full text-xs h-8 px-2 pr-6 border border-[#E4E1DA] rounded bg-white text-[#1C1F23] focus:border-[#1F5C4D] focus:outline-none"
+                          className="w-full text-xs h-8 px-2 pr-6 border border-border rounded bg-white text-text-main focus:border-primary focus:outline-none"
                         />
-                        <span className="absolute right-2 top-2 text-xs text-[#5F6670]">%</span>
+                        <span className="absolute right-2 top-2 text-xs text-text-muted">%</span>
                       </div>
                     </div>
 
@@ -2086,7 +2086,7 @@ export default function OwnerClassesPage() {
                           type="button"
                           onClick={() => handleEditRemoveTeacher(idx)}
                           title="Remove Teacher"
-                          className="h-8 px-2 text-xs text-[#A32A2A] hover:bg-[#FFF5F5] border border-[#A32A2A]/30 rounded transition-colors"
+                          className="h-8 px-2 text-xs text-danger-text hover:bg-danger-bg border border-danger-text/30 rounded transition-colors"
                         >
                           Remove
                         </button>
@@ -2100,7 +2100,7 @@ export default function OwnerClassesPage() {
                     type="button"
                     variant="secondary"
                     onClick={handleEditAddTeacher}
-                    className="text-xs h-7 self-start gap-1 text-[#1F5C4D]"
+                    className="text-xs h-7 self-start gap-1 text-primary"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add 3rd Teacher</span>
@@ -2110,20 +2110,20 @@ export default function OwnerClassesPage() {
             )}
 
             {editSubject && editDisplayedTeachers.length === 0 && (
-              <div className="text-xs text-[#A32A2A] bg-[#FFF5F5] p-2.5 rounded border border-[#A32A2A]/20 flex flex-col gap-1">
+              <div className="text-xs text-danger-text bg-danger-bg p-2.5 rounded border border-danger-text/20 flex flex-col gap-1">
                 <span className="font-semibold">No teachers teach {editSubject}.</span>
-                <span className="text-[11px] text-[#5F6670]">
+                <span className="text-[11px] text-text-muted">
                   To assign a teacher to this class, please add {editSubject} to their profile under Teachers first.
                 </span>
               </div>
             )}
 
             {editDuplicateClass && (
-              <div className="flex items-start gap-2.5 p-3 bg-[#FFF5F5] border border-[#A32A2A]/30 text-[#A32A2A] rounded-[6px] text-xs shadow-sm">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#A32A2A]" strokeWidth={2} />
+              <div className="flex items-start gap-2.5 p-3 bg-danger-bg border border-danger-text/30 text-danger-text rounded-[6px] text-xs shadow-sm">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-danger-text" strokeWidth={2} />
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-semibold text-[#801F1F]">Class Already Created</span>
-                  <span className="leading-relaxed text-[#1C1F23]">
+                  <span className="font-semibold text-danger-text">Class Already Created</span>
+                  <span className="leading-relaxed text-text-main">
                     {editDuplicateClass.message}
                   </span>
                 </div>
@@ -2140,17 +2140,17 @@ export default function OwnerClassesPage() {
           </div>
 
           {/* Weekly Timetable Sessions Card (Edit/Add/Remove multiple sessions) */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
-                <h4 className="font-semibold text-xs text-[#1C1F23]">Weekly Timetable Sessions</h4>
+                <Clock className="w-4 h-4 text-primary" strokeWidth={1.75} />
+                <h4 className="font-semibold text-xs text-text-main">Weekly Timetable Sessions</h4>
               </div>
               <Button
                 type="button"
                 variant="secondary"
                 onClick={addEditScheduleSession}
-                className="text-xs h-7 px-2.5 gap-1 text-[#1F5C4D]"
+                className="text-xs h-7 px-2.5 gap-1 text-primary"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Session</span>
@@ -2158,7 +2158,7 @@ export default function OwnerClassesPage() {
             </div>
 
             {editSchedules.length === 0 ? (
-              <div className="p-3 bg-white border border-[#E4E1DA] rounded text-xs text-[#5F6670] text-center flex flex-col items-center gap-1.5">
+              <div className="p-3 bg-white border border-border rounded text-xs text-text-muted text-center flex flex-col items-center gap-1.5">
                 <p>No timetable sessions currently scheduled.</p>
                 <Button
                   type="button"
@@ -2178,17 +2178,17 @@ export default function OwnerClassesPage() {
                     <div
                       key={idx}
                       className={`p-3 bg-white border rounded-[6px] flex flex-col gap-2.5 transition-colors ${
-                        clashError ? "border-[#A32A2A] bg-[#FFF5F5]/70" : "border-[#E4E1DA]"
+                        clashError ? "border-danger-text bg-danger-bg/70" : "border-border"
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#1C1F23]">
+                        <span className="text-xs font-semibold text-text-main">
                           Session #{idx + 1}
                         </span>
                         <button
                           type="button"
                           onClick={() => removeEditSchedule(idx)}
-                          className="text-[#5F6670] hover:text-[#A32A2A] p-1 rounded hover:bg-[#FBE9E7] transition-colors"
+                          className="text-text-muted hover:text-danger-text p-1 rounded hover:bg-danger-bg transition-colors"
                           title="Remove session"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -2236,23 +2236,23 @@ export default function OwnerClassesPage() {
                       </div>
 
                       {sch.startTime && sch.endTime && !clashError && !editGradeWarnings[idx] && (
-                        <div className="text-[11px] text-[#1F5C4D] bg-[#E6F0EC] px-2 py-1 rounded border border-[#1F5C4D]/20">
+                        <div className="text-[11px] text-primary bg-primary-soft px-2 py-1 rounded border border-primary/20">
                           {getWeekdayName(sch.weekday)} • {formatTimeRange(sch.startTime, sch.endTime)}
                         </div>
                       )}
 
                       {sch.startTime && sch.endTime && !clashError && editGradeWarnings[idx] && (
-                        <div className="flex items-start gap-1.5 p-2 bg-[#FFF8E1] text-[#8C6B00] rounded text-xs border border-[#B78103]/30">
-                          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B78103]" strokeWidth={1.75} />
+                        <div className="flex items-start gap-1.5 p-2 bg-warning-bg text-warning-text rounded text-xs border border-warning-text/30">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-warning-text" strokeWidth={1.75} />
                           <div className="flex flex-col gap-0.5">
-                            <span className="font-semibold text-[#664D00]">Concurrent Notice</span>
+                            <span className="font-semibold text-warning-text">Concurrent Notice</span>
                             <span className="leading-snug">{editGradeWarnings[idx]}</span>
                           </div>
                         </div>
                       )}
 
                       {clashError && (
-                        <div className="flex items-start gap-1.5 p-2 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/20">
+                        <div className="flex items-start gap-1.5 p-2 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/20">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.75} />
                           <span className="font-medium">{clashError}</span>
                         </div>
@@ -2265,10 +2265,10 @@ export default function OwnerClassesPage() {
           </div>
 
           {/* Class Terms Card */}
-          <div className="p-3.5 border border-[#E4E1DA] rounded bg-[#FAF9F6] flex flex-col gap-3">
+          <div className="p-3.5 border border-border rounded bg-background flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <Coins className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
-              <h4 className="font-semibold text-xs text-[#1C1F23]">Class Terms &amp; Rates</h4>
+              <Coins className="w-4 h-4 text-primary" strokeWidth={1.75} />
+              <h4 className="font-semibold text-xs text-text-main">Class Terms &amp; Rates</h4>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2298,22 +2298,22 @@ export default function OwnerClassesPage() {
             </div>
 
             {editFee !== "" && (
-              <div className="p-2 bg-white rounded border border-[#E4E1DA] text-xs flex items-center justify-between">
-                <span className="text-[#5F6670]">Computed College Share / Student:</span>
-                <strong className="text-[#1F5C4D] tabular-nums font-semibold">
+              <div className="p-2 bg-white rounded border border-border text-xs flex items-center justify-between">
+                <span className="text-text-muted">Computed College Share / Student:</span>
+                <strong className="text-primary tabular-nums font-semibold">
                   <MoneyText amount={editComputedOwnerShare} />
                 </strong>
               </div>
             )}
 
             {isEditTeacherShareInvalid && (
-              <div className="flex items-center gap-1.5 p-2 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/20">
+              <div className="flex items-center gap-1.5 p-2 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/20">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span>Teacher share cannot exceed the monthly class fee.</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E4E1DA]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border">
               <Field id="edit-class-sessions" label="Sessions / Month" required>
                 <Input
                   type="number"
@@ -2338,7 +2338,7 @@ export default function OwnerClassesPage() {
           </div>
 
           {hasEditClashes && (
-            <div className="flex items-center gap-1.5 p-2.5 bg-[#FBE9E7] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/30">
+            <div className="flex items-center gap-1.5 p-2.5 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/30">
               <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span className="font-semibold">
                 Scheduling conflict detected. Please resolve overlapping sessions before saving.
@@ -2347,10 +2347,10 @@ export default function OwnerClassesPage() {
           )}
 
           {!hasEditClashes && hasEditGradeWarnings && (
-            <div className="flex items-start gap-2 p-2.5 bg-[#FFF8E1] text-[#8C6B00] rounded text-xs border border-[#B78103]/30">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#B78103]" strokeWidth={2} />
+            <div className="flex items-start gap-2 p-2.5 bg-warning-bg text-warning-text rounded text-xs border border-warning-text/30">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-warning-text" strokeWidth={2} />
               <div className="flex flex-col gap-0.5">
-                <span className="font-semibold text-[#664D00]">Concurrent Class Notice</span>
+                <span className="font-semibold text-warning-text">Concurrent Class Notice</span>
                 <span className="text-[11px] leading-relaxed">
                   One or more sessions overlap with another class in this grade. Confirmation is required before saving.
                 </span>
@@ -2359,7 +2359,7 @@ export default function OwnerClassesPage() {
           )}
 
           {editDuplicateClass && (
-            <div className="flex items-center gap-1.5 p-2.5 bg-[#FFF5F5] text-[#A32A2A] rounded text-xs border border-[#A32A2A]/30">
+            <div className="flex items-center gap-1.5 p-2.5 bg-danger-bg text-danger-text rounded text-xs border border-danger-text/30">
               <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span className="font-semibold">{editDuplicateClass.message}</span>
             </div>

@@ -139,22 +139,22 @@ export default function OwnerRequestsPage() {
         />
 
       {/* Tabs */}
-      <div className="flex border-b border-[#E4E1DA] mb-4 text-xs font-semibold">
+      <div className="flex border-b border-border mb-4 text-xs font-semibold">
         <button
           type="button"
           onClick={() => setActiveTab("pending")}
           className={`min-h-[44px] px-4 py-2 flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === "pending"
-              ? "border-[#1F5C4D] text-[#1F5C4D]"
-              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+              ? "border-primary text-primary"
+              : "border-transparent text-text-muted hover:text-text-main"
           }`}
         >
           <span>Pending</span>
           <span
             className={`px-1.5 py-0.2 rounded-full text-[10px] ${
               pendingRequests.length > 0
-                ? "bg-[#1F5C4D] text-white"
-                : "bg-[#FAF9F6] text-[#5F6670]"
+                ? "bg-primary text-on-primary"
+                : "bg-background text-text-muted"
             }`}
           >
             {pendingRequests.length}
@@ -166,12 +166,12 @@ export default function OwnerRequestsPage() {
           onClick={() => setActiveTab("resolved")}
           className={`min-h-[44px] px-4 py-2 flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === "resolved"
-              ? "border-[#1F5C4D] text-[#1F5C4D]"
-              : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+              ? "border-primary text-primary"
+              : "border-transparent text-text-muted hover:text-text-main"
           }`}
         >
           <span>Resolved</span>
-          <span className="bg-[#FAF9F6] text-[#5F6670] px-1.5 py-0.2 rounded-full text-[10px]">
+          <span className="bg-background text-text-muted px-1.5 py-0.2 rounded-full text-[10px]">
             {resolvedRequests.length}
           </span>
         </button>
@@ -202,7 +202,7 @@ export default function OwnerRequestsPage() {
       ) : activeTab === "pending" ? (
         pendingRequests.length === 0 ? (
           <EmptyState
-            icon={<Inbox className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
+            icon={<Inbox className="w-8 h-8 text-text-muted" strokeWidth={1.5} />}
             title="No pending requests"
             description="All teacher session correction requests have been resolved."
           />
@@ -233,7 +233,7 @@ export default function OwnerRequestsPage() {
         )
       ) : resolvedRequests.length === 0 ? (
         <EmptyState
-          icon={<CheckCircle2 className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
+          icon={<CheckCircle2 className="w-8 h-8 text-text-muted" strokeWidth={1.5} />}
           title="No resolved requests"
           description="Approved and rejected correction requests will appear here in the history log."
         />
@@ -306,8 +306,8 @@ function RequestCard({
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div>
-          <span className="font-semibold text-sm text-[#1C1F23] block">{request.className}</span>
-          <div className="flex items-center gap-1.5 text-xs text-[#5F6670] mt-0.5">
+          <span className="font-semibold text-sm text-text-main block">{request.className}</span>
+          <div className="flex items-center gap-1.5 text-xs text-text-muted mt-0.5">
             <User className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>{request.teacherName}</span>
           </div>
@@ -325,12 +325,12 @@ function RequestCard({
       </div>
 
       {/* Session Details */}
-      <div className="flex items-center gap-3 text-xs bg-[#FAF9F6] p-2.5 rounded-[6px] border border-[#E4E1DA]">
-        <div className="flex items-center gap-1 text-[#5F6670]">
+      <div className="flex items-center gap-3 text-xs bg-background p-2.5 rounded-[6px] border border-border">
+        <div className="flex items-center gap-1 text-text-muted">
           <Calendar className="w-3.5 h-3.5" strokeWidth={1.75} />
           <span>{formatDateDisplay(request.sessionDate)}</span>
         </div>
-        <div className="flex items-center gap-1 text-[#5F6670] tabular-nums">
+        <div className="flex items-center gap-1 text-text-muted tabular-nums">
           <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
           <span>{request.sessionTime}</span>
         </div>
@@ -338,27 +338,27 @@ function RequestCard({
 
       {/* Status Transition */}
       <div className="flex items-center gap-2 text-xs">
-        <span className="text-[#5F6670]">Requested Change:</span>
-        <span className="capitalize font-medium text-[#5F6670] bg-[#FAF9F6] px-2 py-0.5 rounded border border-[#E4E1DA]">
+        <span className="text-text-muted">Requested Change:</span>
+        <span className="capitalize font-medium text-text-muted bg-background px-2 py-0.5 rounded border border-border">
           {request.currentStatus}
         </span>
-        <ArrowRight className="w-3.5 h-3.5 text-[#5F6670]" strokeWidth={2} />
-        <span className="capitalize font-semibold text-[#1F5C4D] bg-[#E6F0EC] px-2 py-0.5 rounded border border-[#1F5C4D]/30">
+        <ArrowRight className="w-3.5 h-3.5 text-text-muted" strokeWidth={2} />
+        <span className="capitalize font-semibold text-primary bg-primary-soft px-2 py-0.5 rounded border border-primary/30">
           {request.requestedStatus}
         </span>
       </div>
 
       {/* Teacher Reason */}
-      <div className="text-xs text-[#1C1F23] bg-[#FAF9F6] p-2.5 rounded-[6px] border-l-2 border-[#1F5C4D]">
-        <span className="text-[11px] font-semibold text-[#5F6670] block mb-0.5 uppercase tracking-wider">
+      <div className="text-xs text-text-main bg-background p-2.5 rounded-[6px] border-l-2 border-primary">
+        <span className="text-[11px] font-semibold text-text-muted block mb-0.5 uppercase tracking-wider">
           Teacher&apos;s Reason
         </span>
-        <p className="italic text-[#1C1F23]">&ldquo;{request.reason}&rdquo;</p>
+        <p className="italic text-text-main">&ldquo;{request.reason}&rdquo;</p>
       </div>
 
       {/* Action Footer */}
       {isPending && onApprove && onReject && (
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4E1DA]">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <Button variant="secondary" onClick={onReject} className="text-xs h-8 px-3">
             Reject
           </Button>
@@ -369,7 +369,7 @@ function RequestCard({
       )}
 
       {!isPending && request.resolvedAt && (
-        <div className="text-[11px] text-[#5F6670] text-right pt-1 border-t border-[#E4E1DA]">
+        <div className="text-[11px] text-text-muted text-right pt-1 border-t border-border">
           Resolved on {formatDateDisplay(request.resolvedAt.slice(0, 10))}
         </div>
       )}

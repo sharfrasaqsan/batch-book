@@ -44,16 +44,16 @@ interface StageMeta {
 }
 
 const DEMO_STAGES: StageMeta[] = [
-  { id: "new", label: "New", badgeCls: "bg-[#E6F0EC] text-[#1F5C4D]" },
-  { id: "in_progress", label: "In Progress", badgeCls: "bg-[#FBF1DE] text-[#9A5B00]" },
-  { id: "won", label: "Won", badgeCls: "bg-[#E6F0EC] text-[#1F5C4D]" },
-  { id: "lost", label: "Lost", badgeCls: "bg-[#FBE9E7] text-[#A32A2A]" },
+  { id: "new", label: "New", badgeCls: "bg-primary-soft text-primary" },
+  { id: "in_progress", label: "In Progress", badgeCls: "bg-warning-bg text-warning-text" },
+  { id: "won", label: "Won", badgeCls: "bg-primary-soft text-primary" },
+  { id: "lost", label: "Lost", badgeCls: "bg-danger-bg text-danger-text" },
 ];
 
 const CONTACT_STAGES: StageMeta[] = [
-  { id: "new", label: "New", badgeCls: "bg-[#E0F2FE] text-[#0369A1]" },
-  { id: "in_progress", label: "In Progress", badgeCls: "bg-[#FBF1DE] text-[#9A5B00]" },
-  { id: "resolved", label: "Handled", badgeCls: "bg-[#F0EFEB] text-[#5F6670]" },
+  { id: "new", label: "New", badgeCls: "bg-primary-soft text-primary" },
+  { id: "in_progress", label: "In Progress", badgeCls: "bg-warning-bg text-warning-text" },
+  { id: "resolved", label: "Handled", badgeCls: "bg-background text-text-muted" },
 ];
 
 function formatTime(iso: string): string {
@@ -183,8 +183,8 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
               }}
               className={`px-3 py-1.5 rounded-[6px] text-xs font-medium border transition-colors ${
                 stageFilter === "all"
-                  ? "bg-[#1F5C4D] text-[#FFFFFF] border-[#1F5C4D]"
-                  : "bg-[#FFFFFF] text-[#5F6670] border-[#E4E1DA] hover:text-[#1C1F23]"
+                  ? "bg-primary text-on-primary border-primary"
+                  : "bg-surface text-text-muted border-border hover:text-text-main"
               }`}
             >
               All ({messages.length})
@@ -202,8 +202,8 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
                   }}
                   className={`px-3 py-1.5 rounded-[6px] text-xs font-medium border transition-colors ${
                     active
-                      ? "bg-[#1F5C4D] text-[#FFFFFF] border-[#1F5C4D]"
-                      : "bg-[#FFFFFF] text-[#5F6670] border-[#E4E1DA] hover:text-[#1C1F23]"
+                      ? "bg-primary text-on-primary border-primary"
+                      : "bg-surface text-text-muted border-border hover:text-text-main"
                   }`}
                 >
                   {s.label} ({count})
@@ -213,7 +213,7 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
           </div>
 
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-[#5F6670] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               value={search}
               onChange={(e) => {
@@ -238,7 +238,7 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-[#5F6670]">
+          <Card className="p-8 text-center text-sm text-text-muted">
             {mode === "demo"
               ? "No demo requests match the current filter."
               : "No contact messages match the current filter."}
@@ -267,35 +267,35 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
                           )}
                           <span>{meta.label}</span>
                         </span>
-                        <span className="font-semibold text-sm text-[#1C1F23]">
+                        <span className="font-semibold text-sm text-text-main">
                           {item.name || "Visitor"}
                         </span>
                         {item.collegeName && (
-                          <span className="inline-flex items-center gap-1 text-xs text-[#5F6670]">
+                          <span className="inline-flex items-center gap-1 text-xs text-text-muted">
                             <Building2 className="w-3.5 h-3.5" />
                             <span>{item.collegeName}</span>
                           </span>
                         )}
                         {item.studentCount && (
-                          <span className="text-xs text-[#5F6670]">
+                          <span className="text-xs text-text-muted">
                             · {item.studentCount} students
                           </span>
                         )}
                       </div>
 
                       {item.subject && item.subject !== "Demo Request" && (
-                        <div className="text-xs font-medium text-[#1C1F23]">{item.subject}</div>
+                        <div className="text-xs font-medium text-text-main">{item.subject}</div>
                       )}
 
                       {item.message && (
-                        <p className="text-sm text-[#3A4048] whitespace-pre-line leading-relaxed">
+                        <p className="text-sm text-text-main whitespace-pre-line leading-relaxed">
                           {item.message}
                         </p>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-[#5F6670] pt-1">
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-text-muted pt-1">
                         {item.contact && (
-                          <span className="inline-flex items-center gap-1 font-medium text-[#1F5C4D]">
+                          <span className="inline-flex items-center gap-1 font-medium text-primary">
                             <Phone className="w-3.5 h-3.5" />
                             <span>{item.contact}</span>
                           </span>
@@ -311,7 +311,7 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
                           type="button"
                           disabled={isBusy}
                           onClick={() => updateStage(item.id, "in_progress")}
-                          className="min-h-[36px] px-3 py-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D] hover:text-[#1F5C4D] transition-colors disabled:opacity-50"
+                          className="min-h-[36px] px-3 py-1.5 rounded-[6px] border border-border bg-background text-xs font-medium text-text-main hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
                         >
                           In Progress
                         </button>
@@ -324,7 +324,7 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
                               type="button"
                               disabled={isBusy}
                               onClick={() => updateStage(item.id, "won")}
-                              className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium hover:bg-[#17473B] transition-colors disabled:opacity-50"
+                              className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1 rounded-[6px] bg-primary text-on-primary text-xs font-medium hover:bg-primary-hover transition-colors disabled:opacity-50"
                             >
                               <Trophy className="w-3.5 h-3.5" />
                               <span>Won</span>
@@ -335,7 +335,7 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
                               type="button"
                               disabled={isBusy}
                               onClick={() => updateStage(item.id, "lost")}
-                              className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1 rounded-[6px] border border-[#F2C7C4] bg-[#FBE9E7] text-[#A32A2A] text-xs font-medium hover:bg-[#F7D7D4] transition-colors disabled:opacity-50"
+                              className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1 rounded-[6px] border border-danger-border bg-danger-bg text-danger-text text-xs font-medium hover:bg-danger-border transition-colors disabled:opacity-50"
                             >
                               <XCircle className="w-3.5 h-3.5" />
                               <span>Lost</span>
@@ -348,7 +348,7 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
                             type="button"
                             disabled={isBusy}
                             onClick={() => updateStage(item.id, "resolved")}
-                            className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium hover:bg-[#17473B] transition-colors disabled:opacity-50"
+                            className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1 rounded-[6px] bg-primary text-on-primary text-xs font-medium hover:bg-primary-hover transition-colors disabled:opacity-50"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Mark Handled</span>
@@ -361,7 +361,7 @@ export function MessagesListClient({ mode }: MessagesListClientProps) {
                           type="button"
                           disabled={isBusy}
                           onClick={() => updateStage(item.id, "new")}
-                          className="min-h-[36px] px-2.5 py-1.5 inline-flex items-center gap-1 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-xs font-medium text-[#5F6670] hover:text-[#1C1F23] transition-colors disabled:opacity-50"
+                          className="min-h-[36px] px-2.5 py-1.5 inline-flex items-center gap-1 rounded-[6px] border border-border bg-surface text-xs font-medium text-text-muted hover:text-text-main transition-colors disabled:opacity-50"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>Reopen</span>

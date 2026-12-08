@@ -52,21 +52,21 @@ function formatRelativeTime(isoString: string): string {
 function getNotificationIcon(title: string, body: string) {
   const text = `${title} ${body}`.toLowerCase();
   if (text.includes("timetable") || text.includes("schedule") || text.includes("slot") || text.includes("session")) {
-    return <Calendar className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={2} />;
+    return <Calendar className="w-3.5 h-3.5 text-primary" strokeWidth={2} />;
   }
   if (text.includes("fee") || text.includes("salary") || text.includes("pay") || text.includes("invoice")) {
-    return <CreditCard className="w-3.5 h-3.5 text-[#D97706]" strokeWidth={2} />;
+    return <CreditCard className="w-3.5 h-3.5 text-accent" strokeWidth={2} />;
   }
   if (text.includes("message") || text.includes("contact") || text.includes("inquiry")) {
-    return <MessageSquare className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={2} />;
+    return <MessageSquare className="w-3.5 h-3.5 text-primary" strokeWidth={2} />;
   }
   if (text.includes("student") || text.includes("enrol") || text.includes("admission")) {
-    return <Users className="w-3.5 h-3.5 text-[#7C3AED]" strokeWidth={2} />;
+    return <Users className="w-3.5 h-3.5 text-primary" strokeWidth={2} />;
   }
   if (text.includes("clash") || text.includes("alert") || text.includes("conflict") || text.includes("warning")) {
-    return <AlertCircle className="w-3.5 h-3.5 text-[#A32A2A]" strokeWidth={2} />;
+    return <AlertCircle className="w-3.5 h-3.5 text-danger-text" strokeWidth={2} />;
   }
-  return <Bell className="w-3.5 h-3.5 text-[#5F6670]" strokeWidth={2} />;
+  return <Bell className="w-3.5 h-3.5 text-text-muted" strokeWidth={2} />;
 }
 
 export function NotificationModal({
@@ -214,20 +214,20 @@ export function NotificationModal({
         ref={triggerRef}
         type="button"
         onClick={handleToggle}
-        className="min-h-[44px] min-w-[44px] relative flex items-center justify-center text-[#5F6670] hover:text-[#1C1F23] rounded-[6px] transition-colors cursor-pointer"
+        className="min-h-[44px] min-w-[44px] relative flex items-center justify-center text-text-muted hover:text-text-main rounded-[6px] transition-colors cursor-pointer"
         aria-label={`Notifications (${count} unread)`}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
       >
         <Bell
-          className={count > 0 ? "w-5 h-5 animate-pulse text-[#A32A2A]" : "w-5 h-5"}
+          className={count > 0 ? "w-5 h-5 animate-pulse text-danger-text" : "w-5 h-5"}
           strokeWidth={1.75}
         />
         {(count > 0 || hasNotifications) && (
-          <span className="absolute top-2 right-2 min-w-[16px] h-4 px-1 text-[10px] font-bold bg-[#A32A2A] text-[#FFFFFF] rounded-full flex items-center justify-center leading-none select-none">
+          <span className="absolute top-2 right-2 min-w-[16px] h-4 px-1 text-[10px] font-bold bg-danger-text text-on-primary rounded-full flex items-center justify-center leading-none select-none">
             {count > 0 && (
               <span
-                className="animate-ping absolute inset-0 rounded-full bg-[#A32A2A] opacity-75"
+                className="animate-ping absolute inset-0 rounded-full bg-danger-text opacity-75"
                 aria-hidden="true"
               />
             )}
@@ -254,20 +254,20 @@ export function NotificationModal({
             className="
               fixed inset-x-2 bottom-3 z-50 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2
               w-auto sm:w-[380px] max-w-[calc(100vw-16px)] sm:max-w-none
-              bg-white dark:bg-[#181B1F] border border-[#E4E1DA] dark:border-[#2C3036] rounded-[12px] sm:rounded-[8px]
+              bg-surface border border-border rounded-[12px] sm:rounded-[8px]
               shadow-xl flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150
             "
           >
             {/* Modal Header */}
-            <div className="px-3.5 py-2.5 border-b border-[#E4E1DA] dark:border-[#2C3036] bg-[#FAF9F6] dark:bg-[#1F2328] flex items-center justify-between gap-2 shrink-0">
+            <div className="px-3.5 py-2.5 border-b border-border bg-background flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded bg-[#E6F0EC] dark:bg-[#1F5C4D]/20 text-[#1F5C4D] dark:text-[#34D399] flex items-center justify-center">
+                <div className="w-6 h-6 rounded bg-primary-soft dark:bg-primary/20 text-primary flex items-center justify-center">
                   <Bell className="w-3.5 h-3.5" strokeWidth={2} />
                 </div>
-                <h3 className="font-semibold text-xs text-[#1C1F23] dark:text-[#F3F4F6] flex items-center gap-1.5">
+                <h3 className="font-semibold text-xs text-text-main flex items-center gap-1.5">
                   <span>Notifications</span>
                   {count > 0 && (
-                    <span className="text-[10px] font-bold bg-[#A32A2A] text-white px-1.5 py-0.2 rounded-full tabular-nums">
+                    <span className="text-[10px] font-bold bg-danger-text text-on-primary px-1.5 py-0.2 rounded-full tabular-nums">
                       {count} new
                     </span>
                   )}
@@ -282,7 +282,7 @@ export function NotificationModal({
                     disabled={markingAll}
                     title="Mark all as read"
                     aria-label="Mark all as read"
-                    className="p-1 text-xs text-[#5F6670] dark:text-[#A0A6B1] hover:text-[#1F5C4D] dark:hover:text-[#34D399] hover:bg-white dark:hover:bg-[#2A2E35] rounded transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    className="p-1 text-xs text-text-muted hover:text-primary dark:hover:text-primary hover:bg-surface rounded transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   >
                     <CheckCheck className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline text-[11px] font-medium">Mark read</span>
@@ -295,7 +295,7 @@ export function NotificationModal({
                   disabled={refreshing}
                   title="Refresh notifications"
                   aria-label="Refresh notifications"
-                  className="p-1 text-[#5F6670] dark:text-[#A0A6B1] hover:text-[#1C1F23] dark:hover:text-white hover:bg-white dark:hover:bg-[#2A2E35] rounded transition-colors cursor-pointer"
+                  className="p-1 text-text-muted hover:text-text-main hover:bg-surface rounded transition-colors cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 </button>
@@ -305,7 +305,7 @@ export function NotificationModal({
                   onClick={handleClose}
                   title="Close"
                   aria-label="Close"
-                  className="p-1 text-[#5F6670] dark:text-[#A0A6B1] hover:text-[#1C1F23] dark:hover:text-white hover:bg-white dark:hover:bg-[#2A2E35] rounded transition-colors cursor-pointer"
+                  className="p-1 text-text-muted hover:text-text-main hover:bg-surface rounded transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -313,14 +313,14 @@ export function NotificationModal({
             </div>
 
             {/* Filter Tabs */}
-            <div className="px-3 py-1.5 border-b border-[#E4E1DA] dark:border-[#2C3036] bg-white dark:bg-[#181B1F] flex items-center gap-1.5 shrink-0">
+            <div className="px-3 py-1.5 border-b border-border bg-surface flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setFilter("all")}
                 className={`px-2.5 py-0.5 text-[11px] font-medium rounded transition-colors cursor-pointer ${
                   filter === "all"
-                    ? "bg-[#1F5C4D] text-white font-semibold"
-                    : "text-[#5F6670] dark:text-[#A0A6B1] hover:bg-[#FAF9F6] dark:hover:bg-[#23272F] hover:text-[#1C1F23] dark:hover:text-white"
+                    ? "bg-primary text-on-primary font-semibold"
+                    : "text-text-muted hover:bg-background hover:text-text-main"
                 }`}
               >
                 All ({notifications.length})
@@ -330,8 +330,8 @@ export function NotificationModal({
                 onClick={() => setFilter("unread")}
                 className={`px-2.5 py-0.5 text-[11px] font-medium rounded transition-colors cursor-pointer ${
                   filter === "unread"
-                    ? "bg-[#1F5C4D] text-white font-semibold"
-                    : "text-[#5F6670] dark:text-[#A0A6B1] hover:bg-[#FAF9F6] dark:hover:bg-[#23272F] hover:text-[#1C1F23] dark:hover:text-white"
+                    ? "bg-primary text-on-primary font-semibold"
+                    : "text-text-muted hover:bg-background hover:text-text-main"
                 }`}
               >
                 Unread ({count})
@@ -339,7 +339,7 @@ export function NotificationModal({
             </div>
 
             {/* Notifications Scroll Area */}
-            <div className="max-h-[340px] sm:max-h-[380px] overflow-y-auto divide-y divide-[#E4E1DA] dark:divide-[#2C3036] bg-white dark:bg-[#181B1F] overscroll-contain">
+            <div className="max-h-[340px] sm:max-h-[380px] overflow-y-auto divide-y divide-border bg-surface overscroll-contain">
               {loading ? (
                 <div className="p-3 flex flex-col gap-2.5">
                   <Skeleton className="h-12 w-full" />
@@ -347,11 +347,11 @@ export function NotificationModal({
                   <Skeleton className="h-12 w-full" />
                 </div>
               ) : displayedNotifications.length === 0 ? (
-                <div className="p-6 text-center flex flex-col items-center justify-center gap-1.5 text-xs text-[#5F6670] dark:text-[#A0A6B1]">
-                  <div className="w-8 h-8 rounded-full bg-[#FAF9F6] dark:bg-[#23272F] flex items-center justify-center text-[#8E95A0] dark:text-[#6C727F] mb-0.5 border border-[#E4E1DA] dark:border-[#2C3036]">
+                <div className="p-6 text-center flex flex-col items-center justify-center gap-1.5 text-xs text-text-muted">
+                  <div className="w-8 h-8 rounded-full bg-background flex items-center justify-center text-text-muted mb-0.5 border border-border">
                     <Bell className="w-4 h-4" strokeWidth={1.5} />
                   </div>
-                  <span className="font-semibold text-[#1C1F23] dark:text-white">
+                  <span className="font-semibold text-text-main">
                     {filter === "unread" ? "No unread notifications" : "No notifications yet"}
                   </span>
                   <span className="text-[11px]">
@@ -369,16 +369,16 @@ export function NotificationModal({
                       onClick={() => handleItemClick(notif)}
                       className={`p-3 transition-colors flex items-start gap-2.5 cursor-pointer relative group ${
                         isUnread
-                          ? "bg-[#FAF9F6]/80 dark:bg-[#23272F]/50 hover:bg-[#FAF9F6] dark:hover:bg-[#23272F]"
-                          : "bg-white dark:bg-[#181B1F] hover:bg-[#FAF9F6]/50 dark:hover:bg-[#23272F]/20"
+                          ? "bg-background/80 hover:bg-background"
+                          : "bg-surface hover:bg-background/50"
                       }`}
                     >
                       {/* Notification Category Icon */}
                       <div
                         className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
                           isUnread
-                            ? "bg-white dark:bg-[#1F2328] border-[#1F5C4D]/30 shadow-2xs"
-                            : "bg-[#FAF9F6] dark:bg-[#23272F] border-[#E4E1DA] dark:border-[#2C3036]"
+                            ? "bg-surface border-primary/30 shadow-2xs"
+                            : "bg-background border-border"
                         }`}
                       >
                         {getNotificationIcon(notif.title, notif.body)}
@@ -389,23 +389,23 @@ export function NotificationModal({
                         <div className="flex items-center justify-between gap-1.5">
                           <h4
                             className={`text-xs line-clamp-1 ${
-                              isUnread ? "font-bold text-[#1C1F23] dark:text-white" : "font-medium text-[#5F6670] dark:text-[#A0A6B1]"
+                              isUnread ? "font-bold text-text-main" : "font-medium text-text-muted"
                             }`}
                             title={notif.title}
                           >
                             {notif.title}
                           </h4>
-                          <span className="text-[10.5px] text-[#8E95A0] dark:text-[#6C727F] whitespace-nowrap shrink-0 tabular-nums">
+                          <span className="text-[10.5px] text-text-muted whitespace-nowrap shrink-0 tabular-nums">
                             {formatRelativeTime(notif.createdAt)}
                           </span>
                         </div>
 
-                        <p className="text-[11.5px] text-[#5F6670] dark:text-[#A0A6B1] mt-0.5 leading-snug line-clamp-2">
+                        <p className="text-[11.5px] text-text-muted mt-0.5 leading-snug line-clamp-2">
                           {notif.body}
                         </p>
 
                         {notif.link && notif.link !== "/" && (
-                          <div className="pt-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#1F5C4D] dark:text-[#34D399] group-hover:underline">
+                          <div className="pt-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-primary group-hover:underline">
                             <span>Open details</span>
                             <ArrowRight className="w-2.5 h-2.5" />
                           </div>
@@ -416,7 +416,7 @@ export function NotificationModal({
                       {isUnread && (
                         <div className="shrink-0 self-center pl-1">
                           <span
-                            className="w-2 h-2 rounded-full bg-[#1F5C4D] block"
+                            className="w-2 h-2 rounded-full bg-primary block"
                             title="Unread"
                           />
                         </div>
@@ -428,11 +428,11 @@ export function NotificationModal({
             </div>
 
             {/* Modal Footer Link */}
-            <div className="border-t border-[#E4E1DA] dark:border-[#2C3036] bg-[#FAF9F6] dark:bg-[#1F2328] p-2 text-center shrink-0">
+            <div className="border-t border-border bg-background p-2 text-center shrink-0">
               <Link
                 href={fullHistoryUrl}
                 onClick={handleClose}
-                className="w-full py-1.5 px-3 text-xs font-semibold text-[#1F5C4D] dark:text-[#34D399] hover:text-[#17463A] dark:hover:text-[#6EE7B7] hover:bg-white dark:hover:bg-[#2A2E35] rounded transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-1.5 px-3 text-xs font-semibold text-primary hover:text-primary-hover hover:bg-surface rounded transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>View full notification center</span>
                 <ArrowRight className="w-3.5 h-3.5" />

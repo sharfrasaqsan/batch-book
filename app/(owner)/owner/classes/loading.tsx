@@ -28,7 +28,7 @@ export default function OwnerClassesLoading() {
                 <Skeleton className="h-6 w-16 rounded-full" />
               </div>
               <Skeleton className="h-4 w-36" />
-              <div className="pt-2 border-t border-[#E4E1DA] flex items-center justify-between">
+              <div className="pt-2 border-t border-border flex items-center justify-between">
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-8 w-20" />
               </div>

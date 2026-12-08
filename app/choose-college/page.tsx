@@ -63,22 +63,22 @@ export default function ChooseCollegePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-lg flex flex-col gap-4">
         <div className="text-center space-y-2">
           <div className="flex justify-center">
             <Logo variant="lockup" size="sm" />
           </div>
-          <h1 className="text-2xl font-serif font-bold text-[#1C1F23]">
+          <h1 className="text-2xl font-serif font-bold text-text-main">
             Choose a College
           </h1>
-          <p className="text-sm text-[#5F6670] mt-1">
+          <p className="text-sm text-text-muted mt-1">
             Select which tutorial college workspace you want to open.
           </p>
         </div>
 
         {error && (
-          <Card className="p-3 bg-red-50 border-red-200 text-red-700 text-sm">
+          <Card className="p-3 bg-danger-bg border-danger-border text-danger-text text-sm">
             {error}
           </Card>
         )}
@@ -89,7 +89,7 @@ export default function ChooseCollegePage() {
             <Skeleton className="h-20 w-full rounded-xl" />
           </div>
         ) : memberships.length === 0 ? (
-          <Card className="p-6 text-center text-sm text-[#5F6670]">
+          <Card className="p-6 text-center text-sm text-text-muted">
             No active college memberships found.
           </Card>
         ) : (
@@ -100,22 +100,22 @@ export default function ChooseCollegePage() {
               return (
                 <Card
                   key={key}
-                  className="p-4 flex items-center justify-between gap-4 hover:border-[#1F5C4D] transition-colors cursor-pointer"
+                  className="p-4 flex items-center justify-between gap-4 hover:border-primary transition-colors cursor-pointer"
                   onClick={() => !switchingId && handleSelect(m)}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
                       <Building2 className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-semibold text-[#1C1F23] truncate">
+                      <div className="font-semibold text-text-main truncate">
                         {m.collegeName || "College"}
                       </div>
-                      <div className="inline-flex items-center gap-1 text-xs text-[#5F6670] capitalize mt-0.5">
+                      <div className="inline-flex items-center gap-1 text-xs text-text-muted capitalize mt-0.5">
                         {m.role === "owner" ? (
-                          <ShieldCheck className="w-3.5 h-3.5 text-[#1F5C4D]" />
+                          <ShieldCheck className="w-3.5 h-3.5 text-primary" />
                         ) : (
-                          <GraduationCap className="w-3.5 h-3.5 text-[#1F5C4D]" />
+                          <GraduationCap className="w-3.5 h-3.5 text-primary" />
                         )}
                         <span>{m.role}</span>
                       </div>

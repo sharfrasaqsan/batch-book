@@ -117,15 +117,15 @@ export default function PlatformSettingsPage() {
         <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-4">
             <Card className="p-5 flex flex-col items-center text-center gap-3">
-              <div className="w-24 h-24 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] flex items-center justify-center overflow-hidden">
+              <div className="w-24 h-24 rounded-[6px] border border-border bg-background flex items-center justify-center overflow-hidden">
                 {logoUrl ? (
                   <img src={logoUrl} alt="Platform Logo" className="w-full h-full object-contain p-1.5" />
                 ) : (
-                  <Building2 className="w-10 h-10 text-[#5F6670]" strokeWidth={1.75} />
+                  <Building2 className="w-10 h-10 text-text-muted" strokeWidth={1.75} />
                 )}
               </div>
               <label className="cursor-pointer">
-                <span className="inline-flex items-center px-3.5 py-2 text-xs font-medium border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] rounded-[6px] hover:bg-[#FAF9F6] transition-colors min-h-[44px]">
+                <span className="inline-flex items-center px-3.5 py-2 text-xs font-medium border border-border bg-surface text-text-main rounded-[6px] hover:bg-background transition-colors min-h-[44px]">
                   <Upload className="w-3.5 h-3.5 mr-1.5" />
                   {uploadingLogo ? "Uploading..." : "Upload Platform Logo"}
                 </span>
@@ -137,7 +137,7 @@ export default function PlatformSettingsPage() {
                   disabled={uploadingLogo}
                 />
               </label>
-              <p className="text-[11px] text-[#5F6670]">
+              <p className="text-[11px] text-text-muted">
                 Shown on platform subscription receipt PDFs.
               </p>
             </Card>

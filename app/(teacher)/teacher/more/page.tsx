@@ -190,20 +190,20 @@ export default function TeacherMorePage() {
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   <UserIcon
-                    className="w-4 h-4 text-[#1F5C4D]"
+                    className="w-4 h-4 text-primary"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
                   <CardTitle>My Teacher Profile</CardTitle>
                 </div>
                 {isOwnerAccount && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#1F5C4D] text-[11px] font-medium">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-soft text-primary text-[11px] font-medium">
                     <ShieldCheck className="w-3 h-3" />
                     Owner + Teacher
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#5F6670] mt-1">
+              <p className="text-xs text-text-muted mt-1">
                 {profileEmail ? (
                   <span className="inline-flex items-center gap-1">
                     <Mail className="w-3 h-3" />
@@ -257,17 +257,17 @@ export default function TeacherMorePage() {
                       onChange={(e) => setProfileBio(e.target.value)}
                       disabled={profileSaving}
                       placeholder="e.g. B.Sc. in Mathematics, 8 years teaching experience..."
-                      className="w-full rounded-[6px] border border-[#E4E1DA] bg-white px-3 py-2 text-xs text-[#1C1F23] placeholder:text-[#8E95A0] focus:border-[#1F5C4D] focus:outline-none disabled:opacity-60"
+                      className="w-full rounded-[6px] border border-border bg-white px-3 py-2 text-xs text-text-main placeholder:text-text-muted focus:border-primary focus:outline-none disabled:opacity-60"
                     />
                   </Field>
 
                   {profileSubjects.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-[#5F6670] mr-1">Subjects:</span>
+                      <span className="text-[11px] text-text-muted mr-1">Subjects:</span>
                       {profileSubjects.map((subj) => (
                         <span
                           key={subj}
-                          className="px-2 py-0.5 rounded-full bg-[#FAF9F6] border border-[#E4E1DA] text-[11px] font-medium text-[#1C1F23]"
+                          className="px-2 py-0.5 rounded-full bg-background border border-border text-[11px] font-medium text-text-main"
                         >
                           {subj}
                         </span>
@@ -295,13 +295,13 @@ export default function TeacherMorePage() {
             <CardHeader>
               <div className="flex items-center gap-2">
                 <KeyRound
-                  className="w-4 h-4 text-[#1F5C4D]"
+                  className="w-4 h-4 text-primary"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
                 <CardTitle>Change Password</CardTitle>
               </div>
-              <p className="text-xs text-[#5F6670] mt-1">
+              <p className="text-xs text-text-muted mt-1">
                 Update your login password regularly to keep your account secure.
               </p>
             </CardHeader>
@@ -365,97 +365,97 @@ export default function TeacherMorePage() {
         {/* Right Column (5 cols): Quick Faculty Links & Account Session */}
         <div className="lg:col-span-5 space-y-4">
           {/* Quick Faculty Navigation Cards */}
-          <Card className="p-4 border border-[#E4E1DA]">
-            <CardHeader className="p-0 pb-3 border-b border-[#E4E1DA]">
+          <Card className="p-4 border border-border">
+            <CardHeader className="p-0 pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                <UserCheck className="w-4 h-4 text-primary" strokeWidth={1.75} />
                 <CardTitle>Faculty Portals</CardTitle>
               </div>
-              <p className="text-xs text-[#5F6670] mt-0.5">
+              <p className="text-xs text-text-muted mt-0.5">
                 Direct shortcuts to your teaching workspaces
               </p>
             </CardHeader>
 
-            <div className="mt-3 divide-y divide-[#E4E1DA] text-xs">
+            <div className="mt-3 divide-y divide-border text-xs">
               <Link
                 href="/teacher/classes"
-                className="py-2.5 flex items-center justify-between hover:bg-[#FAF9F6] px-1 rounded transition-colors group"
+                className="py-2.5 flex items-center justify-between hover:bg-background px-1 rounded transition-colors group"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center">
+                  <div className="w-7 h-7 rounded bg-primary-soft text-primary flex items-center justify-center">
                     <GraduationCap className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <div className="font-medium text-[#1C1F23] group-hover:text-[#1F5C4D] transition-colors">
+                    <div className="font-medium text-text-main group-hover:text-primary transition-colors">
                       My Assigned Classes
                     </div>
-                    <div className="text-[11px] text-[#5F6670]">Student rosters &amp; active subjects</div>
+                    <div className="text-[11px] text-text-muted">Student rosters &amp; active subjects</div>
                   </div>
                 </div>
-                <ChevronRight className="w-3.5 h-3.5 text-[#5F6670] group-hover:translate-x-0.5 transition-transform" />
+                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:translate-x-0.5 transition-transform" />
               </Link>
 
               <Link
                 href="/teacher/timetable"
-                className="py-2.5 flex items-center justify-between hover:bg-[#FAF9F6] px-1 rounded transition-colors group"
+                className="py-2.5 flex items-center justify-between hover:bg-background px-1 rounded transition-colors group"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center">
+                  <div className="w-7 h-7 rounded bg-primary-soft text-primary flex items-center justify-center">
                     <Calendar className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <div className="font-medium text-[#1C1F23] group-hover:text-[#1F5C4D] transition-colors">
+                    <div className="font-medium text-text-main group-hover:text-primary transition-colors">
                       Weekly Timetable
                     </div>
-                    <div className="text-[11px] text-[#5F6670]">Class schedules &amp; session times</div>
+                    <div className="text-[11px] text-text-muted">Class schedules &amp; session times</div>
                   </div>
                 </div>
-                <ChevronRight className="w-3.5 h-3.5 text-[#5F6670] group-hover:translate-x-0.5 transition-transform" />
+                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:translate-x-0.5 transition-transform" />
               </Link>
 
               <Link
                 href="/teacher/salary"
-                className="py-2.5 flex items-center justify-between hover:bg-[#FAF9F6] px-1 rounded transition-colors group"
+                className="py-2.5 flex items-center justify-between hover:bg-background px-1 rounded transition-colors group"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center">
+                  <div className="w-7 h-7 rounded bg-primary-soft text-primary flex items-center justify-center">
                     <Banknote className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <div className="font-medium text-[#1C1F23] group-hover:text-[#1F5C4D] transition-colors">
+                    <div className="font-medium text-text-main group-hover:text-primary transition-colors">
                       Salary &amp; Invoices
                     </div>
-                    <div className="text-[11px] text-[#5F6670]">Payment slips &amp; monthly earnings</div>
+                    <div className="text-[11px] text-text-muted">Payment slips &amp; monthly earnings</div>
                   </div>
                 </div>
-                <ChevronRight className="w-3.5 h-3.5 text-[#5F6670] group-hover:translate-x-0.5 transition-transform" />
+                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:translate-x-0.5 transition-transform" />
               </Link>
 
               <Link
                 href="/teacher/notifications"
-                className="py-2.5 flex items-center justify-between hover:bg-[#FAF9F6] px-1 rounded transition-colors group"
+                className="py-2.5 flex items-center justify-between hover:bg-background px-1 rounded transition-colors group"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center">
+                  <div className="w-7 h-7 rounded bg-primary-soft text-primary flex items-center justify-center">
                     <Bell className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <div className="font-medium text-[#1C1F23] group-hover:text-[#1F5C4D] transition-colors">
+                    <div className="font-medium text-text-main group-hover:text-primary transition-colors">
                       Notifications
                     </div>
-                    <div className="text-[11px] text-[#5F6670]">Timetable changes &amp; salary notices</div>
+                    <div className="text-[11px] text-text-muted">Timetable changes &amp; salary notices</div>
                   </div>
                 </div>
-                <ChevronRight className="w-3.5 h-3.5 text-[#5F6670] group-hover:translate-x-0.5 transition-transform" />
+                <ChevronRight className="w-3.5 h-3.5 text-text-muted group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
           </Card>
 
           {/* Account Session Actions */}
-          <Card className="p-4 border border-[#E4E1DA]">
+          <Card className="p-4 border border-border">
             <CardHeader className="p-0 pb-2">
               <CardTitle>Faculty Session</CardTitle>
-              <p className="text-xs text-[#5F6670] mt-0.5">
+              <p className="text-xs text-text-muted mt-0.5">
                 Signed in as verified teacher
               </p>
             </CardHeader>
@@ -477,7 +477,7 @@ export default function TeacherMorePage() {
                 onClick={handleSignOut}
                 className="text-xs h-9"
               >
-                {!signingOut && <LogOut className="w-4 h-4 mr-2 text-[#5F6670]" strokeWidth={1.75} aria-hidden="true" />}
+                {!signingOut && <LogOut className="w-4 h-4 mr-2 text-text-muted" strokeWidth={1.75} aria-hidden="true" />}
                 {signingOut ? "Signing out..." : "Sign Out"}
               </Button>
             </div>

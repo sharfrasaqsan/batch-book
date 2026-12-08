@@ -64,17 +64,17 @@ function statusBadgeStyle(state: SubscriptionRow["accessState"]): {
 } {
   switch (state) {
     case "active":
-      return { label: "Active", cls: "bg-[#E6F0EC] text-[#1F5C4D]" };
+      return { label: "Active", cls: "bg-primary-soft text-primary" };
     case "complimentary":
-      return { label: "Complimentary", cls: "bg-[#E0F2FE] text-[#0369A1]" };
+      return { label: "Complimentary", cls: "bg-primary-soft text-primary" };
     case "trial":
-      return { label: "Trial", cls: "bg-[#F0EFEB] text-[#5F6670]" };
+      return { label: "Trial", cls: "bg-background text-text-muted" };
     case "grace":
-      return { label: "Grace", cls: "bg-[#FBF1DE] text-[#9A5B00]" };
+      return { label: "Grace", cls: "bg-warning-bg text-warning-text" };
     case "locked":
-      return { label: "Locked", cls: "bg-[#FBE9E7] text-[#A32A2A]" };
+      return { label: "Locked", cls: "bg-danger-bg text-danger-text" };
     case "suspended":
-      return { label: "Suspended", cls: "bg-[#FBE9E7] text-[#A32A2A]" };
+      return { label: "Suspended", cls: "bg-danger-bg text-danger-text" };
   }
 }
 
@@ -170,38 +170,38 @@ export default function PlatformSubscriptionsPage() {
       {metrics && (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-4">
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Monthly Recurring (MRR)</div>
-            <div className="text-xl font-bold text-[#1C1F23] tabular-nums mt-1">
+            <div className="text-xs text-text-muted">Monthly Recurring (MRR)</div>
+            <div className="text-xl font-bold text-text-main tabular-nums mt-1">
               {formatLKR(metrics.mrr)}
             </div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Collected This Month</div>
-            <div className="text-xl font-bold text-[#1F5C4D] tabular-nums mt-1">
+            <div className="text-xs text-text-muted">Collected This Month</div>
+            <div className="text-xl font-bold text-primary tabular-nums mt-1">
               {formatLKR(metrics.collectedThisMonth)}
             </div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">One-time Sales (Month)</div>
-            <div className="text-xl font-bold text-[#1F5C4D] tabular-nums mt-1">
+            <div className="text-xs text-text-muted">One-time Sales (Month)</div>
+            <div className="text-xl font-bold text-primary tabular-nums mt-1">
               {formatLKR(metrics.oneTimeSalesThisMonth ?? 0)}
             </div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Lifetime Colleges</div>
-            <div className="text-xl font-bold text-[#1F5C4D] tabular-nums mt-1">
+            <div className="text-xs text-text-muted">Lifetime Colleges</div>
+            <div className="text-xl font-bold text-primary tabular-nums mt-1">
               {metrics.lifetimeCollegesCount ?? 0}
             </div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Expiring in 7 Days</div>
-            <div className="text-xl font-bold text-[#9A5B00] tabular-nums mt-1">
+            <div className="text-xs text-text-muted">Expiring in 7 Days</div>
+            <div className="text-xl font-bold text-warning-text tabular-nums mt-1">
               {metrics.expiringIn7Days}
             </div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-[#5F6670]">Grace or Locked</div>
-            <div className="text-xl font-bold text-[#A32A2A] tabular-nums mt-1">
+            <div className="text-xs text-text-muted">Grace or Locked</div>
+            <div className="text-xl font-bold text-danger-text tabular-nums mt-1">
               {metrics.graceOrLockedCount}
             </div>
           </Card>
@@ -209,15 +209,15 @@ export default function PlatformSubscriptionsPage() {
       )}
 
       {pendingRequests.length > 0 && (
-        <Card className="p-5 mb-5 border-[#F3DCB1] bg-[#FBF1DE]/40">
+        <Card className="p-5 mb-5 border-warning-border bg-warning-bg/40">
           <div className="flex items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2">
-              <Landmark className="w-4 h-4 text-[#9A5B00]" />
-              <h2 className="font-serif font-semibold text-base text-[#1C1F23]">
+              <Landmark className="w-4 h-4 text-warning-text" />
+              <h2 className="font-serif font-semibold text-base text-text-main">
                 Pending Bank Transfer Requests ({pendingRequests.length})
               </h2>
             </div>
-            <span className="text-xs text-[#9A5B00] font-medium">
+            <span className="text-xs text-warning-text font-medium">
               Verify bank slip &amp; click Approve to activate automatically
             </span>
           </div>
@@ -225,43 +225,43 @@ export default function PlatformSubscriptionsPage() {
             {pendingRequests.map((req) => (
               <div
                 key={req.id}
-                className="p-4 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className="p-4 rounded-[6px] border border-border bg-surface flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div className="space-y-1 text-xs min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`px-2 py-0.5 rounded-[4px] text-[10px] font-semibold uppercase ${
                         req.kind === "new_college"
-                          ? "bg-[#E6F0EC] text-[#1F5C4D]"
-                          : "bg-[#E0F2FE] text-[#0369A1]"
+                          ? "bg-primary-soft text-primary"
+                          : "bg-primary-soft text-primary"
                       }`}
                     >
                       {req.kind === "new_college" ? "New College (/pricing)" : "Existing Owner"}
                     </span>
-                    <span className="font-semibold text-sm text-[#1C1F23]">
+                    <span className="font-semibold text-sm text-text-main">
                       {req.collegeName}
                     </span>
                     {req.planName && (
-                      <span className="text-[#5F6670] capitalize">
+                      <span className="text-text-muted capitalize">
                         &bull; {req.planName} ({req.billingCycle})
                       </span>
                     )}
                     {req.amount !== null && (
-                      <span className="font-semibold text-[#1F5C4D] tabular-nums">
+                      <span className="font-semibold text-primary tabular-nums">
                         &bull; {formatLKR(req.amount)}
                       </span>
                     )}
                   </div>
-                  <div className="text-[#5F6670] flex flex-wrap gap-x-3 gap-y-0.5">
+                  <div className="text-text-muted flex flex-wrap gap-x-3 gap-y-0.5">
                     {req.ownerName && <span>Owner: {req.ownerName}</span>}
                     {req.ownerEmail && <span>Email: {req.ownerEmail}</span>}
                     {req.phone && <span>Phone: {req.phone}</span>}
                     {req.reference && (
-                      <span className="font-mono text-[#1C1F23]">Ref: {req.reference}</span>
+                      <span className="font-mono text-text-main">Ref: {req.reference}</span>
                     )}
                     <span className="tabular-nums">Paid: {req.paidOn}</span>
                   </div>
-                  {req.note && <div className="text-[#5F6670] italic">Note: {req.note}</div>}
+                  {req.note && <div className="text-text-muted italic">Note: {req.note}</div>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {req.proofUrl && (
@@ -269,9 +269,9 @@ export default function PlatformSubscriptionsPage() {
                       href={req.proofUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6] text-xs font-medium text-[#1C1F23] hover:border-[#1F5C4D]"
+                      className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 rounded-[6px] border border-border bg-background text-xs font-medium text-text-main hover:border-primary"
                     >
-                      <ExternalLink className="w-3.5 h-3.5 text-[#1F5C4D]" />
+                      <ExternalLink className="w-3.5 h-3.5 text-primary" />
                       View Proof{req.proofName ? ` (${req.proofName.slice(0, 18)})` : ""}
                     </a>
                   )}
@@ -333,7 +333,7 @@ export default function PlatformSubscriptionsPage() {
           <Skeleton className="h-20 w-full rounded-[6px]" />
         </div>
       ) : filtered.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-[#5F6670]">
+        <Card className="p-8 text-center text-sm text-text-muted">
           No colleges match this filter.
         </Card>
       ) : (
@@ -341,7 +341,7 @@ export default function PlatformSubscriptionsPage() {
           {/* Desktop Table */}
           <Card className="hidden md:block p-0 overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-xs text-[#5F6670] text-left">
+              <thead className="bg-background border-b border-border text-xs text-text-muted text-left">
                 <tr>
                   <th className="py-3 px-4 font-medium">College</th>
                   <th className="py-3 px-4 font-medium">Plan</th>
@@ -353,17 +353,17 @@ export default function PlatformSubscriptionsPage() {
                   <th className="py-3 px-4" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E1DA]">
+              <tbody className="divide-y divide-border">
                 {filtered
                   .slice((currentPage - 1) * pageSize, currentPage * pageSize)
                   .map((r) => {
                   const badge = statusBadgeStyle(r.accessState);
                   const dateVal = r.paidThrough || r.trialEndsOn || "-";
                   return (
-                    <tr key={r.collegeId} className="hover:bg-[#FAF9F6] transition-colors">
-                      <td className="py-3 px-4 font-medium text-[#1C1F23]">
+                    <tr key={r.collegeId} className="hover:bg-background transition-colors">
+                      <td className="py-3 px-4 font-medium text-text-main">
                         <div>{r.collegeName}</div>
-                        <div className="text-xs font-mono text-[#5F6670]">/{r.slug}</div>
+                        <div className="text-xs font-mono text-text-muted">/{r.slug}</div>
                       </td>
                       <td className="py-3 px-4">{r.planName}</td>
                       <td className="py-3 px-4 capitalize">
@@ -377,7 +377,7 @@ export default function PlatformSubscriptionsPage() {
                             {badge.label}
                           </span>
                           {r.isLifetime && (
-                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-[#E6F0EC] text-[#1F5C4D]">
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-primary-soft text-primary">
                               Lifetime
                             </span>
                           )}
@@ -395,7 +395,7 @@ export default function PlatformSubscriptionsPage() {
                       <td className="py-3 px-4 text-right">
                         <Link
                           href={`/platform/colleges/${r.collegeId}`}
-                          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline"
+                          className="inline-flex items-center text-xs font-medium text-primary hover:underline"
                         >
                           Manage
                           <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
@@ -417,20 +417,20 @@ export default function PlatformSubscriptionsPage() {
               const dateVal = r.paidThrough || r.trialEndsOn || "-";
               return (
                 <Link key={r.collegeId} href={`/platform/colleges/${r.collegeId}`}>
-                  <Card className="p-4 flex flex-col gap-2 hover:border-[#1F5C4D] transition-colors">
+                  <Card className="p-4 flex flex-col gap-2 hover:border-primary transition-colors">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-semibold text-sm text-[#1C1F23] truncate">
+                        <div className="font-semibold text-sm text-text-main truncate">
                           {r.collegeName}
                         </div>
-                        <div className="text-xs text-[#5F6670]">
+                        <div className="text-xs text-text-muted">
                           {r.planName} &bull;{" "}
                           {r.billingCycle === "one_time" ? "One-time" : r.billingCycle}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         {r.isLifetime && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-[#E6F0EC] text-[#1F5C4D]">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-primary-soft text-primary">
                             Lifetime
                           </span>
                         )}
@@ -441,13 +441,13 @@ export default function PlatformSubscriptionsPage() {
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-[#5F6670] pt-1 border-t border-[#E4E1DA]">
+                    <div className="flex items-center justify-between text-xs text-text-muted pt-1 border-t border-border">
                       <span className="tabular-nums">
                         {r.isLifetime
                           ? "Lifetime access"
                           : `Through: ${dateVal}${r.daysLeft !== null ? ` (${r.daysLeft}d)` : ""}`}
                       </span>
-                      <span className="font-semibold text-[#1C1F23] tabular-nums">
+                      <span className="font-semibold text-text-main tabular-nums">
                         {r.accessState === "complimentary" ? "Free" : formatLKR(r.price)}
                       </span>
                     </div>

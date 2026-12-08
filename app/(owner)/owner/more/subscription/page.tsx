@@ -65,17 +65,17 @@ interface AvailablePlan {
 function statusChip(state: OwnerSubscription["accessState"]) {
   switch (state) {
     case "active":
-      return { label: "Active", cls: "bg-[#E6F0EC] text-[#1F5C4D]" };
+      return { label: "Active", cls: "bg-primary-soft text-primary" };
     case "complimentary":
-      return { label: "Complimentary", cls: "bg-[#E0F2FE] text-[#0369A1]" };
+      return { label: "Complimentary", cls: "bg-primary-soft text-primary" };
     case "trial":
-      return { label: "Trial", cls: "bg-[#F0EFEB] text-[#5F6670]" };
+      return { label: "Trial", cls: "bg-background text-text-muted" };
     case "grace":
-      return { label: "Grace", cls: "bg-[#FBF1DE] text-[#9A5B00]" };
+      return { label: "Grace", cls: "bg-warning-bg text-warning-text" };
     case "locked":
-      return { label: "Locked", cls: "bg-[#FBE9E7] text-[#A32A2A]" };
+      return { label: "Locked", cls: "bg-danger-bg text-danger-text" };
     case "suspended":
-      return { label: "Suspended", cls: "bg-[#FBE9E7] text-[#A32A2A]" };
+      return { label: "Suspended", cls: "bg-danger-bg text-danger-text" };
   }
 }
 
@@ -208,7 +208,7 @@ export default function OwnerSubscriptionPage() {
       <div className="mb-2">
         <Link
           href="/owner/more"
-          className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
+          className="inline-flex items-center text-xs font-medium text-primary hover:underline min-h-[36px]"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
           Back to More
@@ -238,7 +238,7 @@ export default function OwnerSubscriptionPage() {
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="font-serif font-semibold text-lg text-[#1C1F23]">
+                  <h2 className="font-serif font-semibold text-lg text-text-main">
                     {sub ? `${sub.planName} Plan` : "No Subscription Assigned"}
                   </h2>
                   {chip && (
@@ -253,26 +253,26 @@ export default function OwnerSubscriptionPage() {
                   <>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 text-xs">
                       <div>
-                        <div className="text-[#5F6670]">Billing Cycle</div>
-                        <div className="font-semibold text-[#1C1F23] capitalize mt-0.5">
+                        <div className="text-text-muted">Billing Cycle</div>
+                        <div className="font-semibold text-text-main capitalize mt-0.5">
                           {sub.billingCycle === "one_time" ? "One-time" : sub.billingCycle}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[#5F6670]">Price</div>
-                        <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
+                        <div className="text-text-muted">Price</div>
+                        <div className="font-semibold text-text-main tabular-nums mt-0.5">
                           {sub.isComplimentary ? "Complimentary" : formatLKR(sub.price)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[#5F6670]">
+                        <div className="text-text-muted">
                           {sub.isLifetime
                             ? "Access"
                             : sub.paidThrough
                             ? "Valid Until"
                             : "Trial Ends"}
                         </div>
-                        <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
+                        <div className="font-semibold text-text-main tabular-nums mt-0.5">
                           {sub.isComplimentary
                             ? "Never expires"
                             : sub.isLifetime
@@ -281,10 +281,10 @@ export default function OwnerSubscriptionPage() {
                         </div>
                       </div>
                       <div>
-                        <div className="text-[#5F6670]">
+                        <div className="text-text-muted">
                           {sub.isLifetime ? "Paid On" : "Days Left"}
                         </div>
-                        <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
+                        <div className="font-semibold text-text-main tabular-nums mt-0.5">
                           {sub.isComplimentary
                             ? "Unlimited"
                             : sub.isLifetime
@@ -296,18 +296,18 @@ export default function OwnerSubscriptionPage() {
                       </div>
                     </div>
                     {!sub.isComplimentary && !sub.isLifetime && (
-                      <div className="mt-4 pt-3 border-t border-[#E4E1DA] text-xs text-[#5F6670] space-y-1">
+                      <div className="mt-4 pt-3 border-t border-border text-xs text-text-muted space-y-1">
                         <div>
-                          <span className="font-semibold text-[#1C1F23]">How renewal works:</span>{" "}
+                          <span className="font-semibold text-text-main">How renewal works:</span>{" "}
                           You receive automatic reminders 7, 3, and 1 day before{" "}
-                          <span className="font-medium text-[#1C1F23] tabular-nums">
+                          <span className="font-medium text-text-main tabular-nums">
                             {sub.paidThrough || sub.trialEndsOn || "your expiry date"}
                           </span>
                           . Transfer your plan amount and click{" "}
-                          <span className="font-medium text-[#1C1F23]">I Have Paid</span> with your bank slip.
+                          <span className="font-medium text-text-main">I Have Paid</span> with your bank slip.
                         </div>
                         <div>
-                          <span className="font-semibold text-[#1C1F23]">
+                          <span className="font-semibold text-text-main">
                             Grace period ({sub.graceDays} days):
                           </span>{" "}
                           If your plan expires, you still get {sub.graceDays} extra days of full access
@@ -320,9 +320,9 @@ export default function OwnerSubscriptionPage() {
                 )}
               </div>
               {capacity && (
-                <div className="px-3 py-2 rounded-[6px] bg-[#FAF9F6] border border-[#E4E1DA] text-xs shrink-0">
-                  <div className="text-[#5F6670]">Student Capacity</div>
-                  <div className="font-semibold text-[#1C1F23] tabular-nums mt-0.5">
+                <div className="px-3 py-2 rounded-[6px] bg-background border border-border text-xs shrink-0">
+                  <div className="text-text-muted">Student Capacity</div>
+                  <div className="font-semibold text-text-main tabular-nums mt-0.5">
                     {capacity.currentCount} /{" "}
                     {capacity.maxStudents !== null ? capacity.maxStudents : "Unlimited"}
                   </div>
@@ -335,8 +335,8 @@ export default function OwnerSubscriptionPage() {
           <Card className="p-5">
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#1F5C4D]" />
-                <h3 className="font-serif font-semibold text-base text-[#1C1F23]">
+                <Building2 className="w-4 h-4 text-primary" />
+                <h3 className="font-serif font-semibold text-base text-text-main">
                   Renewal &amp; Bank Transfer Instructions
                 </h3>
               </div>
@@ -348,11 +348,11 @@ export default function OwnerSubscriptionPage() {
                     setCopiedBank(true);
                     setTimeout(() => setCopiedBank(false), 2000);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-[#E4E1DA] bg-[#FAF9F6] text-[11px] font-medium text-[#1C1F23] hover:border-[#1F5C4D] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-border bg-background text-[11px] font-medium text-text-main hover:border-primary cursor-pointer"
                 >
                   {copiedBank ? (
                     <>
-                      <Check className="w-3 h-3 text-[#1F5C4D]" />
+                      <Check className="w-3 h-3 text-primary" />
                       Copied
                     </>
                   ) : (
@@ -364,21 +364,21 @@ export default function OwnerSubscriptionPage() {
                 </button>
               )}
             </div>
-            <p className="text-xs text-[#5F6670] mb-3">
+            <p className="text-xs text-text-muted mb-3">
               Pay by bank transfer or cash to {platform?.businessName || "Platform Admin"}, then click{" "}
-              <span className="font-semibold text-[#1C1F23]">I Have Paid</span> with your reference number.
+              <span className="font-semibold text-text-main">I Have Paid</span> with your reference number.
             </p>
             {platform?.bankDetails ? (
-              <pre className="whitespace-pre-wrap text-xs bg-[#FAF9F6] border border-[#E4E1DA] rounded-[6px] p-3 text-[#1C1F23] font-mono">
+              <pre className="whitespace-pre-wrap text-xs bg-background border border-border rounded-[6px] p-3 text-text-main font-mono">
                 {platform.bankDetails}
               </pre>
             ) : (
-              <div className="text-xs text-[#5F6670] italic">
+              <div className="text-xs text-text-muted italic">
                 Contact platform support to obtain bank transfer details.
               </div>
             )}
             {(platform?.phone || platform?.email) && (
-              <div className="text-xs text-[#5F6670] mt-2">
+              <div className="text-xs text-text-muted mt-2">
                 Support: {[platform.phone, platform.email].filter(Boolean).join(" • ")}
               </div>
             )}
@@ -387,7 +387,7 @@ export default function OwnerSubscriptionPage() {
           {/* Plan Features & Entitlements */}
           {sub?.features && (
             <Card className="p-5">
-              <h3 className="font-serif font-semibold text-base text-[#1C1F23] mb-3">
+              <h3 className="font-serif font-semibold text-base text-text-main mb-3">
                 What&apos;s Included in {sub.planName}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
@@ -425,20 +425,20 @@ export default function OwnerSubscriptionPage() {
                     key={item.label}
                     className={`flex items-center justify-between gap-2 p-2.5 rounded-[6px] border ${
                       item.enabled
-                        ? "border-[#C2DDD4] bg-[#E6F0EC]/40 text-[#1C1F23]"
-                        : "border-[#E4E1DA] bg-[#FAF9F6] text-[#5F6670]"
+                        ? "border-primary/30 bg-primary-soft/40 text-text-main"
+                        : "border-border bg-background text-text-muted"
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       {item.enabled ? (
-                        <Check className="w-3.5 h-3.5 text-[#1F5C4D] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-primary shrink-0" />
                       ) : (
-                        <Lock className="w-3.5 h-3.5 text-[#9A5B00] shrink-0" />
+                        <Lock className="w-3.5 h-3.5 text-warning-text shrink-0" />
                       )}
                       <span>{item.label}</span>
                     </span>
                     {!item.enabled && (
-                      <span className="px-1.5 py-0.5 rounded bg-[#FBF1DE] text-[#9A5B00] text-[10px] font-semibold shrink-0">
+                      <span className="px-1.5 py-0.5 rounded bg-warning-bg text-warning-text text-[10px] font-semibold shrink-0">
                         {item.tier}
                       </span>
                     )}
@@ -453,21 +453,21 @@ export default function OwnerSubscriptionPage() {
             <Card className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
-                  <h3 className="font-serif font-semibold text-base text-[#1C1F23]">
+                  <h3 className="font-serif font-semibold text-base text-text-main">
                     Available Plans (Bank Transfer)
                   </h3>
-                  <p className="text-xs text-[#5F6670] mt-0.5">
+                  <p className="text-xs text-text-muted mt-0.5">
                     Select a plan to renew or upgrade via bank transfer (save 10% on yearly).
                   </p>
                 </div>
-                <div className="inline-flex p-1 rounded-[6px] border border-[#E4E1DA] bg-[#FAF9F6]">
+                <div className="inline-flex p-1 rounded-[6px] border border-border bg-background">
                   <button
                     type="button"
                     onClick={() => setPlanCycle("monthly")}
                     className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer ${
                       planCycle === "monthly"
-                        ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                        : "text-[#5F6670] hover:text-[#1C1F23]"
+                        ? "bg-primary text-on-primary"
+                        : "text-text-muted hover:text-text-main"
                     }`}
                   >
                     Monthly
@@ -477,8 +477,8 @@ export default function OwnerSubscriptionPage() {
                     onClick={() => setPlanCycle("yearly")}
                     className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer ${
                       planCycle === "yearly"
-                        ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                        : "text-[#5F6670] hover:text-[#1C1F23]"
+                        ? "bg-primary text-on-primary"
+                        : "text-text-muted hover:text-text-main"
                     }`}
                   >
                     Yearly
@@ -489,8 +489,8 @@ export default function OwnerSubscriptionPage() {
                       onClick={() => setPlanCycle("one_time")}
                       className={`px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer ${
                         planCycle === "one_time"
-                          ? "bg-[#1F5C4D] text-[#FFFFFF]"
-                          : "text-[#5F6670] hover:text-[#1C1F23]"
+                          ? "bg-primary text-on-primary"
+                          : "text-text-muted hover:text-text-main"
                       }`}
                     >
                       One-time
@@ -514,29 +514,29 @@ export default function OwnerSubscriptionPage() {
                       key={pl.id}
                       className={`p-4 rounded-[6px] border flex flex-col justify-between gap-3 ${
                         isCurrent
-                          ? "border-[#1F5C4D] bg-[#E6F0EC]/40"
-                          : "border-[#E4E1DA] bg-[#FAF9F6]"
+                          ? "border-primary bg-primary-soft/40"
+                          : "border-border bg-background"
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <div className="font-serif font-semibold text-base text-[#1C1F23]">
+                          <div className="font-serif font-semibold text-base text-text-main">
                             {pl.name}
                           </div>
                           {isCurrent && (
-                            <span className="px-2 py-0.5 rounded-[4px] bg-[#E6F0EC] text-[#1F5C4D] text-[10px] font-semibold uppercase">
+                            <span className="px-2 py-0.5 rounded-[4px] bg-primary-soft text-primary text-[10px] font-semibold uppercase">
                               Current
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[#5F6670] mt-0.5 tabular-nums">
+                        <div className="text-xs text-text-muted mt-0.5 tabular-nums">
                           {pl.maxStudents !== null
                             ? `Up to ${pl.maxStudents} students`
                             : "Unlimited students"}
                         </div>
-                        <div className="text-lg font-semibold text-[#1C1F23] tabular-nums mt-2">
+                        <div className="text-lg font-semibold text-text-main tabular-nums mt-2">
                           {formatLKR(price)}{" "}
-                          <span className="text-xs font-normal text-[#5F6670]">
+                          <span className="text-xs font-normal text-text-muted">
                             {planCycle === "one_time"
                               ? "one-time"
                               : `/ ${planCycle === "yearly" ? "year" : "month"}`}
@@ -562,34 +562,34 @@ export default function OwnerSubscriptionPage() {
           {/* Payment History */}
           <Card className="p-5">
             <div className="flex items-center gap-2 mb-3">
-              <CreditCard className="w-4 h-4 text-[#1F5C4D]" />
-              <h3 className="font-serif font-semibold text-base text-[#1C1F23]">
+              <CreditCard className="w-4 h-4 text-primary" />
+              <h3 className="font-serif font-semibold text-base text-text-main">
                 Payment History ({payments.length})
               </h3>
             </div>
             {payments.length === 0 ? (
-              <div className="text-xs text-[#5F6670] py-3">
+              <div className="text-xs text-text-muted py-3">
                 No subscription payments recorded yet.
               </div>
             ) : (
-              <div className="divide-y divide-[#E4E1DA]">
+              <div className="divide-y divide-border">
                 {payments.map((pm) => (
                   <div
                     key={pm.id}
                     className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <div className="font-medium text-[#1C1F23] flex items-center gap-2 flex-wrap">
+                      <div className="font-medium text-text-main flex items-center gap-2 flex-wrap">
                         <span className="font-mono">{pm.receiptNo}</span>
                         <span className="font-semibold tabular-nums">{formatLKR(pm.amount)}</span>
-                        <span className="uppercase text-[#5F6670]">{pm.method}</span>
+                        <span className="uppercase text-text-muted">{pm.method}</span>
                         {pm.isReversal && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#FBE9E7] text-[#A32A2A] text-[10px] font-semibold">
+                          <span className="px-1.5 py-0.5 rounded bg-danger-bg text-danger-text text-[10px] font-semibold">
                             Reversal
                           </span>
                         )}
                       </div>
-                      <div className="text-[#5F6670] mt-0.5 tabular-nums">
+                      <div className="text-text-muted mt-0.5 tabular-nums">
                         Paid {pm.paidOn}
                         {pm.periodFrom && pm.periodTo
                           ? ` • Covers ${pm.periodFrom} → ${pm.periodTo}`
@@ -599,7 +599,7 @@ export default function OwnerSubscriptionPage() {
                     </div>
                     <a
                       href={`/api/owner/subscription/receipt/${encodeURIComponent(pm.receiptNo)}/pdf`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] hover:bg-[#FAF9F6] font-medium shrink-0 self-start sm:self-auto"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-border bg-surface text-text-main hover:bg-background font-medium shrink-0 self-start sm:self-auto"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Download Receipt
@@ -618,7 +618,7 @@ export default function OwnerSubscriptionPage() {
         title="Notify Platform of Payment"
       >
         <form onSubmit={handleIHavePaid} className="flex flex-col gap-3.5">
-          <p className="text-xs text-[#5F6670]">
+          <p className="text-xs text-text-muted">
             This notifies the super admin to verify your bank transfer and extend or update your subscription.
           </p>
           {plans.length > 0 && (
@@ -639,7 +639,7 @@ export default function OwnerSubscriptionPage() {
                       );
                     }
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-sm text-[#1C1F23]"
+                  className="w-full min-h-[42px] px-3 rounded-[6px] border border-border bg-surface text-sm text-text-main"
                 >
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -668,7 +668,7 @@ export default function OwnerSubscriptionPage() {
                       );
                     }
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-sm text-[#1C1F23]"
+                  className="w-full min-h-[42px] px-3 rounded-[6px] border border-border bg-surface text-sm text-text-main"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="yearly">Yearly</option>
@@ -707,19 +707,19 @@ export default function OwnerSubscriptionPage() {
             />
           </Field>
           <Field id="paid-proof" label="Bank Transfer Proof (PDF or Image, optional, max 5 MB)">
-            <div className="flex items-center justify-between gap-2 min-h-[42px] px-3 py-2 rounded-[6px] border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#1F5C4D] text-xs">
+            <div className="flex items-center justify-between gap-2 min-h-[42px] px-3 py-2 rounded-[6px] border border-dashed border-border bg-background hover:border-primary text-xs">
               <button
                 type="button"
                 onClick={() => proofInputRef.current?.click()}
                 className="flex-1 flex items-center justify-between gap-2 text-left min-w-0 cursor-pointer"
               >
-                <span className="flex items-center gap-2 min-w-0 text-[#1C1F23]">
-                  <FileUp className="w-4 h-4 text-[#1F5C4D] shrink-0" />
+                <span className="flex items-center gap-2 min-w-0 text-text-main">
+                  <FileUp className="w-4 h-4 text-primary shrink-0" />
                   <span className="truncate">
                     {proofFile ? proofFile.name : "Attach slip or receipt (PDF, JPG, PNG)"}
                   </span>
                 </span>
-                <span className="px-2 py-0.5 rounded-[4px] border border-[#E4E1DA] bg-[#FFFFFF] text-[11px] font-medium text-[#1C1F23] shrink-0">
+                <span className="px-2 py-0.5 rounded-[4px] border border-border bg-surface text-[11px] font-medium text-text-main shrink-0">
                   Browse
                 </span>
               </button>

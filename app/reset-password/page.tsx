@@ -124,36 +124,36 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-6">
-        <div className="mb-5 pb-4 border-b border-[#E4E1DA]">
+        <div className="mb-5 pb-4 border-b border-border">
           <Logo variant="lockup" size="sm" />
         </div>
         <div className="flex items-center gap-2.5 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
             <Lock className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-serif font-bold text-[#1C1F23]">
+            <h1 className="text-xl font-serif font-bold text-text-main">
               Set New Password
             </h1>
-            <p className="text-xs text-[#5F6670]">
+            <p className="text-xs text-text-muted">
               Choose a strong password for your account.
             </p>
           </div>
         </div>
 
         {done ? (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
+          <div className="p-4 rounded-xl bg-success-bg border border-success-border text-success-text text-sm flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 shrink-0" />
             <span>Password updated. Redirecting to sign in...</span>
           </div>
         ) : checking ? (
-          <div className="py-6 text-center text-xs text-[#5F6670]">
+          <div className="py-6 text-center text-xs text-text-muted">
             Verifying password reset link...
           </div>
         ) : !sessionReady ? (
-          <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm space-y-3">
+          <div className="p-4 rounded-lg bg-danger-bg border border-danger-border text-danger-text text-sm space-y-3">
             <p>
               {error ||
                 "This page requires a valid password reset or invite link from your email."}
@@ -161,7 +161,7 @@ export default function ResetPasswordPage() {
             <div>
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center px-4 py-2 rounded-[6px] bg-[#1F5C4D] text-[#FFFFFF] text-xs font-medium hover:bg-[#17473B]"
+                className="inline-flex items-center justify-center px-4 py-2 rounded-[6px] bg-primary text-on-primary text-xs font-medium hover:bg-primary-hover"
               >
                 Back to Sign In
               </Link>
@@ -170,7 +170,7 @@ export default function ResetPasswordPage() {
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {error && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+              <div className="p-3 rounded-lg bg-danger-bg border border-danger-border text-danger-text text-sm">
                 {error}
                 <div className="mt-2">
                   <Link href="/login" className="underline font-medium">

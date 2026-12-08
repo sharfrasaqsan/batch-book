@@ -117,19 +117,19 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
   return (
     <div className="space-y-6 pb-12">
       {/* Month Navigator Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-3 rounded-md border border-[#E4E1DA]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-3 rounded-md border border-border">
         <div className="flex items-center space-x-2">
           <Button
             variant="quiet"
             size="sm"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-border"
           >
-            <ChevronLeft className="w-5 h-5 text-[#5F6670]" />
+            <ChevronLeft className="w-5 h-5 text-text-muted" />
           </Button>
 
-          <div className="px-3 py-1 font-semibold text-[#1C1F23] text-sm min-w-[170px] text-center bg-[#FAF9F6] border border-[#E4E1DA] rounded">
+          <div className="px-3 py-1 font-semibold text-text-main text-sm min-w-[170px] text-center bg-background border border-border rounded">
             {formatMonthDisplay(selectedMonth)}
           </div>
 
@@ -138,9 +138,9 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
             size="sm"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="h-9 w-9 p-0 flex items-center justify-center border border-[#E4E1DA]"
+            className="h-9 w-9 p-0 flex items-center justify-center border border-border"
           >
-            <ChevronRight className="w-5 h-5 text-[#5F6670]" />
+            <ChevronRight className="w-5 h-5 text-text-muted" />
           </Button>
         </div>
 
@@ -158,47 +158,47 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
 
       {/* Summary KPI Cards: Row of 3 summary tiles (Ready, On hold, Paid) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card className="p-3.5 border-[#C2DDD4] bg-[#E6F0EC]/30">
+        <Card className="p-3.5 border-primary/30 bg-primary-soft/30">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#1F5C4D] font-semibold">Ready for Payout</span>
-            <span className="text-[11px] font-medium text-[#1F5C4D] bg-white/80 px-2 py-0.5 rounded-full border border-[#C2DDD4]">
+            <span className="text-xs text-primary font-semibold">Ready for Payout</span>
+            <span className="text-[11px] font-medium text-primary bg-white/80 px-2 py-0.5 rounded-full border border-primary/30">
               Eligible
             </span>
           </div>
-          <div className="text-xl font-bold text-[#1F5C4D] mt-1 tabular-nums">
+          <div className="text-xl font-bold text-primary mt-1 tabular-nums">
             {formatLKR(totals.totalReady)}
           </div>
-          <div className="text-[11px] text-[#5F6670] mt-0.5">
+          <div className="text-[11px] text-text-muted mt-0.5">
             Target sessions completed
           </div>
         </Card>
 
-        <Card className="p-3.5 border-[#EED9B7] bg-[#FBF1DE]/30">
+        <Card className="p-3.5 border-warning-border bg-warning-bg/30">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#9A5B00] font-semibold">On Hold</span>
-            <span className="text-[11px] font-medium text-[#9A5B00] bg-white/80 px-2 py-0.5 rounded-full border border-[#EED9B7]">
+            <span className="text-xs text-warning-text font-semibold">On Hold</span>
+            <span className="text-[11px] font-medium text-warning-text bg-white/80 px-2 py-0.5 rounded-full border border-warning-border">
               Pending
             </span>
           </div>
-          <div className="text-xl font-bold text-[#9A5B00] mt-1 tabular-nums">
+          <div className="text-xl font-bold text-warning-text mt-1 tabular-nums">
             {formatLKR(totals.totalOnHold)}
           </div>
-          <div className="text-[11px] text-[#5F6670] mt-0.5">
+          <div className="text-[11px] text-text-muted mt-0.5">
             Pending target completion
           </div>
         </Card>
 
-        <Card className="p-3.5 border-[#E4E1DA] bg-white">
+        <Card className="p-3.5 border-border bg-white">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5F6670] font-semibold">Paid Payouts</span>
-            <span className="text-[11px] font-medium text-[#5F6670] bg-[#FAF9F6] px-2 py-0.5 rounded-full border border-[#E4E1DA]">
+            <span className="text-xs text-text-muted font-semibold">Paid Payouts</span>
+            <span className="text-[11px] font-medium text-text-muted bg-background px-2 py-0.5 rounded-full border border-border">
               {invoices.length} invoices
             </span>
           </div>
-          <div className="text-xl font-bold text-[#1C1F23] mt-1 tabular-nums">
+          <div className="text-xl font-bold text-text-main mt-1 tabular-nums">
             {formatLKR(totals.totalPaid)}
           </div>
-          <div className="text-[11px] text-[#5F6670] mt-0.5">
+          <div className="text-[11px] text-text-muted mt-0.5">
             Deposited into account
           </div>
         </Card>
@@ -240,7 +240,7 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
           {/* Left Column: Classes Table */}
           <div className="lg:col-span-7 xl:col-span-8 space-y-3">
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-[#5F6670]">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-text-muted">
                 Class Records ({classes.length})
               </h3>
             </div>
@@ -252,10 +252,10 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                 icon={<Banknote className="w-8 h-8" strokeWidth={1.75} />}
               />
             ) : (
-              <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] overflow-hidden">
+              <div className="bg-surface border border-border rounded-[6px] overflow-hidden">
                 <table className="w-full text-left text-sm border-collapse">
                   <thead>
-                    <tr className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-xs font-semibold text-[#5F6670] uppercase tracking-wider">
+                    <tr className="bg-background border-b border-border text-xs font-semibold text-text-muted uppercase tracking-wider">
                       <th className="py-3 px-4">Class</th>
                       <th className="py-3 px-4">Sessions Held</th>
                       <th className="py-3 px-4 text-center">Students</th>
@@ -264,7 +264,7 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                       <th className="py-3 px-4 text-right">Invoice</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4E1DA]">
+                  <tbody className="divide-y divide-border">
                     {classes.map((cls) => {
                       const progressPercent = Math.min(
                         100,
@@ -272,29 +272,29 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                       );
 
                       return (
-                        <tr key={cls.id} className="hover:bg-[#FAF9F6]/50 transition-colors">
-                          <td className="py-3.5 px-4 font-semibold text-[#1C1F23]">
+                        <tr key={cls.id} className="hover:bg-background/50 transition-colors">
+                          <td className="py-3.5 px-4 font-semibold text-text-main">
                             {cls.className}
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="text-xs font-medium text-[#1C1F23]">
+                            <div className="text-xs font-medium text-text-main">
                               {cls.heldSessions} of {cls.requiredSessions} sessions
                             </div>
-                            <div className="w-28 h-1.5 bg-[#E4E1DA] rounded-full overflow-hidden mt-1">
+                            <div className="w-28 h-1.5 bg-border rounded-full overflow-hidden mt-1">
                               <div
                                 className={`h-full transition-all rounded-full ${
                                   cls.status === "paid" || cls.status === "ready"
-                                    ? "bg-[#1F5C4D]"
-                                    : "bg-[#9A5B00]"
+                                    ? "bg-primary"
+                                    : "bg-warning-text"
                                 }`}
                                 style={{ width: `${progressPercent}%` }}
                               />
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 text-center text-xs text-[#5F6670]">
+                          <td className="py-3.5 px-4 text-center text-xs text-text-muted">
                             {cls.studentCount}
                           </td>
-                          <td className="py-3.5 px-4 text-right font-bold text-[#1C1F23]">
+                          <td className="py-3.5 px-4 text-right font-bold text-text-main">
                             {formatLKR(cls.amount)}
                           </td>
                           <td className="py-3.5 px-4 text-center">
@@ -306,13 +306,13 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                                 href={`/api/salaries/invoice/${cls.invoiceNo}/pdf`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F5C4D] bg-[#E6F0EC] px-2 py-1 rounded-[4px] hover:bg-[#C2DDD4] transition-colors"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary-soft px-2 py-1 rounded-[4px] hover:bg-primary/30 transition-colors"
                               >
                                 <Download className="w-3 h-3" />
                                 <span>{cls.invoiceNo}</span>
                               </a>
                             ) : (
-                              <span className="text-xs text-[#5F6670]">—</span>
+                              <span className="text-xs text-text-muted">—</span>
                             )}
                           </td>
                         </tr>
@@ -327,37 +327,37 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
           {/* Right Column: Invoices List */}
           <div className="lg:col-span-5 xl:col-span-4 space-y-3">
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-[#5F6670]">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-text-muted">
                 Invoices ({invoices.length})
               </h3>
             </div>
 
             {invoices.length === 0 ? (
-              <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-6 text-center text-xs text-[#5F6670]">
+              <div className="bg-surface border border-border rounded-[6px] p-6 text-center text-xs text-text-muted">
                 No paid invoices recorded for {formatMonthDisplay(selectedMonth)}.
               </div>
             ) : (
-              <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] divide-y divide-[#E4E1DA] overflow-hidden">
+              <div className="bg-surface border border-border rounded-[6px] divide-y divide-border overflow-hidden">
                 {invoices.map((inv) => (
-                  <div key={inv.invoiceNo} className="p-4 space-y-2.5 hover:bg-[#FAF9F6]/50 transition-colors">
+                  <div key={inv.invoiceNo} className="p-4 space-y-2.5 hover:bg-background/50 transition-colors">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-sm text-[#1F5C4D]">
+                      <span className="font-mono font-bold text-sm text-primary">
                         {inv.invoiceNo}
                       </span>
                       <StatusChip status="paid" label="Deposited" />
                     </div>
 
                     <div className="flex items-baseline justify-between">
-                      <div className="text-xs text-[#5F6670]">
+                      <div className="text-xs text-text-muted">
                         Deposit Date: {inv.depositDate || "N/A"}
                       </div>
-                      <div className="font-bold text-base text-[#1C1F23]">
+                      <div className="font-bold text-base text-text-main">
                         {formatLKR(inv.totalAmount)}
                       </div>
                     </div>
 
                     <div className="pt-1 flex items-center justify-between">
-                      <span className="text-xs text-[#5F6670] capitalize">
+                      <span className="text-xs text-text-muted capitalize">
                         Method: {inv.paymentMethod || "bank"}
                       </span>
 
@@ -365,7 +365,7 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                         href={`/api/salaries/invoice/${inv.invoiceNo}/pdf`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F5C4D] bg-[#E6F0EC] px-3 py-1.5 rounded-[4px] hover:bg-[#C2DDD4] transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary-soft px-3 py-1.5 rounded-[4px] hover:bg-primary/30 transition-colors"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Download PDF</span>
@@ -383,14 +383,14 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
       {!loading && !errorMsg && (
       <div className="block lg:hidden space-y-4">
         {/* Navigation Tabs */}
-        <div className="flex border-b border-[#E4E1DA] gap-6">
+        <div className="flex border-b border-border gap-6">
           <button
             type="button"
             onClick={() => setActiveTab("classes")}
             className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px flex items-center gap-2 ${
               activeTab === "classes"
-                ? "border-[#1F5C4D] text-[#1F5C4D]"
-                : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+                ? "border-primary text-primary"
+                : "border-transparent text-text-muted hover:text-text-main"
             }`}
           >
             <Banknote className="w-4 h-4" />
@@ -402,8 +402,8 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
             onClick={() => setActiveTab("invoices")}
             className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px flex items-center gap-2 ${
               activeTab === "invoices"
-                ? "border-[#1F5C4D] text-[#1F5C4D]"
-                : "border-transparent text-[#5F6670] hover:text-[#1C1F23]"
+                ? "border-primary text-primary"
+                : "border-transparent text-text-muted hover:text-text-main"
             }`}
           >
             <FileText className="w-4 h-4" />
@@ -424,10 +424,10 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
 
             {/* Tablet Table View */}
             {!loading && classes.length > 0 && (
-              <div className="hidden md:block bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] overflow-hidden">
+              <div className="hidden md:block bg-surface border border-border rounded-[6px] overflow-hidden">
                 <table className="w-full text-left text-sm border-collapse">
                   <thead>
-                    <tr className="bg-[#FAF9F6] border-b border-[#E4E1DA] text-xs font-semibold text-[#5F6670] uppercase tracking-wider">
+                    <tr className="bg-background border-b border-border text-xs font-semibold text-text-muted uppercase tracking-wider">
                       <th className="py-3 px-4">Class</th>
                       <th className="py-3 px-4">Sessions</th>
                       <th className="py-3 px-4 text-center">Students</th>
@@ -435,13 +435,13 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                       <th className="py-3 px-4 text-center">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4E1DA]">
+                  <tbody className="divide-y divide-border">
                     {classes.map((cls) => (
-                      <tr key={cls.id} className="hover:bg-[#FAF9F6]/50">
-                        <td className="py-3 px-4 font-semibold text-[#1C1F23]">{cls.className}</td>
-                        <td className="py-3 px-4 text-xs text-[#5F6670]">{cls.heldSessions} / {cls.requiredSessions} sessions</td>
-                        <td className="py-3 px-4 text-center text-xs text-[#5F6670]">{cls.studentCount}</td>
-                        <td className="py-3 px-4 text-right font-bold text-[#1C1F23]">{formatLKR(cls.amount)}</td>
+                      <tr key={cls.id} className="hover:bg-background/50">
+                        <td className="py-3 px-4 font-semibold text-text-main">{cls.className}</td>
+                        <td className="py-3 px-4 text-xs text-text-muted">{cls.heldSessions} / {cls.requiredSessions} sessions</td>
+                        <td className="py-3 px-4 text-center text-xs text-text-muted">{cls.studentCount}</td>
+                        <td className="py-3 px-4 text-right font-bold text-text-main">{formatLKR(cls.amount)}</td>
                         <td className="py-3 px-4 text-center"><StatusChip status={cls.status} /></td>
                       </tr>
                     ))}
@@ -462,18 +462,18 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                   return (
                     <div
                       key={cls.id}
-                      className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] p-4 flex flex-col justify-between gap-4"
+                      className="bg-surface border border-border rounded-[6px] p-4 flex flex-col justify-between gap-4"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-base text-[#1C1F23]">
+                          <span className="font-bold text-base text-text-main">
                             {cls.className}
                           </span>
                           <StatusChip status={cls.status} />
                         </div>
 
-                        <div className="flex items-center gap-3 text-xs text-[#5F6670]">
-                          <span className="font-medium text-[#1C1F23]">
+                        <div className="flex items-center gap-3 text-xs text-text-muted">
+                          <span className="font-medium text-text-main">
                             {cls.heldSessions} of {cls.requiredSessions} sessions held
                           </span>
                           <span>•</span>
@@ -481,12 +481,12 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                         </div>
 
                         {/* Progress Bar */}
-                        <div className="w-full h-2 bg-[#E4E1DA] rounded-full overflow-hidden mt-2">
+                        <div className="w-full h-2 bg-border rounded-full overflow-hidden mt-2">
                           <div
                             className={`h-full transition-all rounded-full ${
                               cls.status === "paid" || cls.status === "ready"
-                                ? "bg-[#1F5C4D]"
-                                : "bg-[#9A5B00]"
+                                ? "bg-primary"
+                                : "bg-warning-text"
                             }`}
                             style={{ width: `${progressPercent}%` }}
                           />
@@ -495,10 +495,10 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
 
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <div className="font-bold text-lg text-[#1F5C4D]">
+                          <div className="font-bold text-lg text-primary">
                             {formatLKR(cls.amount)}
                           </div>
-                          <div className="text-xs text-[#5F6670]">
+                          <div className="text-xs text-text-muted">
                             Your share for {cls.month}
                           </div>
                         </div>
@@ -508,7 +508,7 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                             href={`/api/salaries/invoice/${cls.invoiceNo}/pdf`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F5C4D] bg-[#E6F0EC] px-3 py-1.5 rounded-[4px] hover:bg-[#C2DDD4] transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary-soft px-3 py-1.5 rounded-[4px] hover:bg-primary/30 transition-colors"
                           >
                             <Download className="w-3.5 h-3.5" />
                             <span>Receipt ({cls.invoiceNo})</span>
@@ -533,21 +533,21 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
                 icon={<FileText className="w-8 h-8" strokeWidth={1.75} />}
               />
             ) : (
-              <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] divide-y divide-[#E4E1DA] overflow-hidden">
+              <div className="bg-surface border border-border rounded-[6px] divide-y divide-border overflow-hidden">
                 {invoices.map((inv) => (
                   <div
                     key={inv.invoiceNo}
-                    className="p-4 flex flex-col justify-between gap-4 hover:bg-[#FAF9F6]/50 transition-colors"
+                    className="p-4 flex flex-col justify-between gap-4 hover:bg-background/50 transition-colors"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-sm text-[#1F5C4D]">
+                        <span className="font-mono font-bold text-sm text-primary">
                           {inv.invoiceNo}
                         </span>
                         <StatusChip status="paid" label="Deposited" />
                       </div>
 
-                      <div className="text-xs text-[#5F6670] flex flex-wrap gap-2">
+                      <div className="text-xs text-text-muted flex flex-wrap gap-2">
                         <span>Month: {inv.month}</span>
                         <span>•</span>
                         <span>Deposit Date: {inv.depositDate || "N/A"}</span>
@@ -558,17 +558,17 @@ export function TeacherSalaryClientView({ initialYearId }: TeacherSalaryClientVi
 
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <div className="font-bold text-base text-[#1C1F23]">
+                        <div className="font-bold text-base text-text-main">
                           {formatLKR(inv.totalAmount)}
                         </div>
-                        <div className="text-xs text-[#5F6670]">Total deposited</div>
+                        <div className="text-xs text-text-muted">Total deposited</div>
                       </div>
 
                       <a
                         href={`/api/salaries/invoice/${inv.invoiceNo}/pdf`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFFFFF] bg-[#1F5C4D] px-3 py-1.5 rounded-[4px] hover:bg-[#164237] transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-surface bg-primary px-3 py-1.5 rounded-[4px] hover:bg-primary-hover transition-colors"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Download PDF</span>

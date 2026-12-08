@@ -628,8 +628,8 @@ export default function OwnerTimetablePage() {
 
       {/* Summary Bar & View Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[#5F6670]">
-          <span className="font-medium text-[#1C1F23]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+          <span className="font-medium text-text-main">
             Total: <strong className="font-semibold">{filteredSlots.length}</strong> active slot{filteredSlots.length === 1 ? "" : "s"}
             {activeYear && ` in Year ${activeYear}`}
           </span>
@@ -644,7 +644,7 @@ export default function OwnerTimetablePage() {
                   setSelectedGradeFilter("all");
                   setSearchQuery("");
                 }}
-                className="text-xs h-7 px-2 text-[#5F6670] hover:text-[#1C1F23]"
+                className="text-xs h-7 px-2 text-text-muted hover:text-text-main"
               >
                 Reset Filters
               </Button>
@@ -655,13 +655,13 @@ export default function OwnerTimetablePage() {
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
 
 
-          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center border border-[#E4E1DA] rounded-[6px] p-0.5 bg-[#FAF9F6]">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center border border-border rounded-[6px] p-0.5 bg-background">
             <button
               type="button"
               onClick={() => setViewMode("grid")}
               className={`py-1.5 sm:py-1 px-2.5 text-xs font-medium rounded transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${viewMode === "grid"
-                ? "bg-white text-[#1C1F23] shadow-2xs font-semibold"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "bg-white text-text-main shadow-2xs font-semibold"
+                : "text-text-muted hover:text-text-main"
                 }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -671,8 +671,8 @@ export default function OwnerTimetablePage() {
               type="button"
               onClick={() => setViewMode("day")}
               className={`py-1.5 sm:py-1 px-2.5 text-xs font-medium rounded transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${viewMode === "day"
-                ? "bg-white text-[#1C1F23] shadow-2xs font-semibold"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "bg-white text-text-main shadow-2xs font-semibold"
+                : "text-text-muted hover:text-text-main"
                 }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -687,7 +687,7 @@ export default function OwnerTimetablePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => (
             <Card key={i} className="p-4 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E4E1DA]">
+              <div className="flex items-center justify-between pb-2 border-b border-border">
                 <Skeleton className="h-5 w-24" />
                 <Skeleton className="h-5 w-14 rounded-full" />
               </div>
@@ -704,7 +704,7 @@ export default function OwnerTimetablePage() {
         />
       ) : slots.length === 0 ? (
         <EmptyState
-          icon={<Calendar className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
+          icon={<Calendar className="w-8 h-8 text-text-muted" strokeWidth={1.5} />}
           title="No timetable slots created yet"
           description="Build your college schedule by adding recurring weekly class slots. Clash detection prevents teacher overlaps and enforces room capacity."
           action={
@@ -718,7 +718,7 @@ export default function OwnerTimetablePage() {
         />
       ) : filteredSlots.length === 0 ? (
         <EmptyState
-          icon={<Calendar className="w-8 h-8 text-[#5F6670]" strokeWidth={1.5} />}
+          icon={<Calendar className="w-8 h-8 text-text-muted" strokeWidth={1.5} />}
           title="No matching timetable slots found"
           description="Try adjusting your search query, grade, or teacher filter."
           action={
@@ -736,8 +736,8 @@ export default function OwnerTimetablePage() {
         />
       ) : viewMode === "grid" ? (
         /* PROFESSIONAL MASTER TIMETABLE GRID WITH TIME COLUMN AT THE STARTING */
-        <div className="w-full border border-[#E4E1DA] rounded-[8px] bg-white overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto [scrollbar-width:thin] scrollbar-thin scrollbar-thumb-[#D0CCC3] hover:scrollbar-thumb-[#1F5C4D]/60 scrollbar-track-[#FAF9F6] scroll-smooth">
+        <div className="w-full border border-border rounded-[8px] bg-white overflow-hidden shadow-2xs">
+          <div className="overflow-x-auto [scrollbar-width:thin] scrollbar-thin scrollbar-thumb-border hover:scrollbar-thumb-primary/60 scrollbar-track-background scroll-smooth">
             <table
               className={`w-full text-left border-collapse table-fixed min-w-[850px] sm:min-w-0`}
             >
@@ -753,14 +753,14 @@ export default function OwnerTimetablePage() {
                 ))}
               </colgroup>
               <thead>
-                <tr className="border-b border-[#E4E1DA] bg-[#FAF9F6]">
+                <tr className="border-b border-border bg-background">
                   {/* TIME COLUMN HEADER AT STARTING */}
                   <th
-                    className={`sticky left-0 z-20 bg-[#FAF9F6] p-1.5 sm:p-2 border-r border-[#E4E1DA] text-xs font-semibold uppercase tracking-wider text-[#5F6670] shrink-0 shadow-[3px_0_6px_rgba(0,0,0,0.06)] w-[76px] sm:w-[84px]`}
+                    className={`sticky left-0 z-20 bg-background p-1.5 sm:p-2 border-r border-border text-xs font-semibold uppercase tracking-wider text-text-muted shrink-0 shadow-[3px_0_6px_rgba(0,0,0,0.06)] w-[76px] sm:w-[84px]`}
                   >
                     <div className="flex items-center justify-center sm:justify-start gap-1">
-                      <Clock className="w-3.5 h-3.5 text-[#1F5C4D] shrink-0" strokeWidth={2} />
-                      <span className="text-[11px] sm:text-xs font-bold text-[#5F6670]">TIME</span>
+                      <Clock className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={2} />
+                      <span className="text-[11px] sm:text-xs font-bold text-text-muted">TIME</span>
                     </div>
                   </th>
 
@@ -771,8 +771,8 @@ export default function OwnerTimetablePage() {
                     return (
                       <th
                         key={item.index}
-                        className={`p-1.5 sm:p-2 border-r last:border-r-0 border-[#E4E1DA] text-xs font-semibold transition-colors overflow-hidden ${
-                          isToday ? "bg-[#E6F0EC]/60 text-[#1F5C4D]" : "text-[#1C1F23]"
+                        className={`p-1.5 sm:p-2 border-r last:border-r-0 border-border text-xs font-semibold transition-colors overflow-hidden ${
+                          isToday ? "bg-primary-soft/60 text-primary" : "text-text-main"
                         } w-[114px] sm:w-[calc((100%-84px)/7)]`}
                       >
                         <div className="flex items-center justify-between gap-1 min-w-0">
@@ -782,16 +782,16 @@ export default function OwnerTimetablePage() {
                               <span className="font-bold text-xs hidden xl:inline truncate">{item.name}</span>
                               <span className="font-bold text-xs xl:hidden">{item.shortName}</span>
                               {isToday && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#1F5C4D] shrink-0" title="Today" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" title="Today" />
                               )}
                             </div>
                           </div>
                           <span
                             className={`text-[10px] font-semibold px-1 sm:px-1.5 py-0.5 rounded-full shrink-0 ${isToday
-                              ? "bg-[#1F5C4D] text-white"
+                              ? "bg-primary text-on-primary"
                               : count > 0
-                                ? "bg-white text-[#1C1F23] border border-[#E4E1DA]"
-                                : "text-[#8E95A0]"
+                                ? "bg-white text-text-main border border-border"
+                                : "text-text-muted"
                               }`}
                           >
                             {count}
@@ -802,22 +802,22 @@ export default function OwnerTimetablePage() {
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E1DA]">
+              <tbody className="divide-y divide-border">
                 {timeBands.map((band) => (
-                  <tr key={band.id} className="hover:bg-[#FAF9F6]/30 transition-colors">
+                  <tr key={band.id} className="hover:bg-background/30 transition-colors">
                     {/* TIME COLUMN CELL (STICKY LEFT - End time below start time) */}
                     <td
-                      className={`sticky left-0 z-10 bg-[#FAF9F6] p-2 border-r border-[#E4E1DA] align-top shrink-0 shadow-[3px_0_6px_rgba(0,0,0,0.06)] w-[76px] sm:w-[84px]`}
+                      className={`sticky left-0 z-10 bg-background p-2 border-r border-border align-top shrink-0 shadow-[3px_0_6px_rgba(0,0,0,0.06)] w-[76px] sm:w-[84px]`}
                     >
                       <div className="flex flex-col gap-0.5 min-w-0">
-                        <span className="font-semibold text-[11px] sm:text-xs text-[#1C1F23] tabular-nums leading-tight">
+                        <span className="font-semibold text-[11px] sm:text-xs text-text-main tabular-nums leading-tight">
                           {formatTimeDisplay(band.startTime)}
                         </span>
-                        <span className="text-[10px] sm:text-[11px] text-[#5F6670] tabular-nums leading-tight">
+                        <span className="text-[10px] sm:text-[11px] text-text-muted tabular-nums leading-tight">
                           {formatTimeDisplay(band.endTime)}
                         </span>
                         {band.duration && (
-                          <span className="text-[8.5px] sm:text-[9.5px] font-medium text-[#1F5C4D] bg-[#E6F0EC] px-1 py-0.2 rounded w-fit uppercase tracking-wider mt-0.5">
+                          <span className="text-[8.5px] sm:text-[9.5px] font-medium text-primary bg-primary-soft px-1 py-0.2 rounded w-fit uppercase tracking-wider mt-0.5">
                             {band.duration}
                           </span>
                         )}
@@ -837,8 +837,8 @@ export default function OwnerTimetablePage() {
                       return (
                         <td
                           key={item.index}
-                          className={`p-1 sm:p-1.5 md:p-2 border-r last:border-r-0 border-[#E4E1DA] align-top overflow-hidden ${
-                            isToday ? "bg-[#E6F0EC]/10" : ""
+                          className={`p-1 sm:p-1.5 md:p-2 border-r last:border-r-0 border-border align-top overflow-hidden ${
+                            isToday ? "bg-primary-soft/10" : ""
                           } w-[114px] sm:w-[calc((100%-84px)/7)]`}
                         >
                           {cellSlots.length > 0 ? (
@@ -859,10 +859,10 @@ export default function OwnerTimetablePage() {
                                   onClick={() =>
                                     handleOpenCreateForCell(item.index, band.startTime, band.endTime)
                                   }
-                                  className="w-full py-1 px-1 rounded-[5px] border border-dashed border-[#E4E1DA] hover:border-[#1F5C4D] bg-[#FAF9F6] hover:bg-[#E6F0EC]/50 text-[#5F6670] hover:text-[#1F5C4D] flex items-center justify-center gap-1 text-[10px] font-medium transition-all cursor-pointer mt-0.5 truncate"
+                                  className="w-full py-1 px-1 rounded-[5px] border border-dashed border-border hover:border-primary bg-background hover:bg-primary-soft/50 text-text-muted hover:text-primary flex items-center justify-center gap-1 text-[10px] font-medium transition-all cursor-pointer mt-0.5 truncate"
                                   title={`Add class on ${item.name} (${band.label})`}
                                 >
-                                  <Plus className="w-2.5 h-2.5 text-[#1F5C4D] shrink-0" strokeWidth={2} />
+                                  <Plus className="w-2.5 h-2.5 text-primary shrink-0" strokeWidth={2} />
                                   <span className="truncate">Add</span>
                                 </button>
                               )}
@@ -873,12 +873,12 @@ export default function OwnerTimetablePage() {
                               onClick={() =>
                                 handleOpenCreateForCell(item.index, band.startTime, band.endTime)
                               }
-                              className="w-full h-full min-h-[58px] rounded border border-dashed border-transparent hover:border-[#1F5C4D]/30 hover:bg-[#FAF9F6] flex items-center justify-center text-[#B0B6C0] hover:text-[#1F5C4D] transition-all group cursor-pointer"
+                              className="w-full h-full min-h-[58px] rounded border border-dashed border-transparent hover:border-primary/30 hover:bg-background flex items-center justify-center text-text-muted hover:text-primary transition-all group cursor-pointer"
                               title={`Schedule class on ${item.name} at ${band.label}`}
                             >
-                              <span className="text-xs group-hover:hidden select-none text-[#8E95A0]">—</span>
-                              <span className="hidden group-hover:inline-flex items-center gap-1 text-[11px] font-medium text-[#1F5C4D]">
-                                <Plus className="w-3 h-3 text-[#1F5C4D]" /> Add
+                              <span className="text-xs group-hover:hidden select-none text-text-muted">—</span>
+                              <span className="hidden group-hover:inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+                                <Plus className="w-3 h-3 text-primary" /> Add
                               </span>
                             </button>
                           )}
@@ -892,15 +892,15 @@ export default function OwnerTimetablePage() {
           </div>
 
           {/* Mobile swipe helper */}
-          <div className="flex sm:hidden items-center justify-between text-[11px] text-[#5F6670] px-3 py-1.5 bg-[#FAF9F6] border-t border-[#E4E1DA]">
+          <div className="flex sm:hidden items-center justify-between text-[11px] text-text-muted px-3 py-1.5 bg-background border-t border-border">
             <span className="flex items-center gap-1.5 truncate">
-              <MoveHorizontal className="w-3.5 h-3.5 text-[#1F5C4D] shrink-0" />
+              <MoveHorizontal className="w-3.5 h-3.5 text-primary shrink-0" />
               <span className="truncate">Swipe to view Mon–Sun</span>
             </span>
             <button
               type="button"
               onClick={() => setViewMode("day")}
-              className="text-[#1F5C4D] font-medium shrink-0 hover:underline cursor-pointer ml-2"
+              className="text-primary font-medium shrink-0 hover:underline cursor-pointer ml-2"
             >
               Day View →
             </button>
@@ -911,7 +911,7 @@ export default function OwnerTimetablePage() {
       ) : (
         /* DAY VIEW (CARD LIST BY DAY) */
         <div className="flex flex-col gap-3">
-          <div className="flex overflow-x-auto gap-1 pb-2 border-b border-[#E4E1DA] no-scrollbar">
+          <div className="flex overflow-x-auto gap-1 pb-2 border-b border-border no-scrollbar">
             {WEEKDAY_ORDER.map((item) => {
               const count = slotsByDay[item.index]?.length || 0;
               const isSelected = activeDayTab === item.index;
@@ -921,13 +921,13 @@ export default function OwnerTimetablePage() {
                   type="button"
                   onClick={() => setActiveDayTab(item.index)}
                   className={`min-h-[44px] flex-1 min-w-[42px] sm:min-w-[50px] py-1.5 px-0.5 sm:px-1 flex flex-col items-center justify-center rounded-[6px] border transition-colors select-none ${isSelected
-                    ? "bg-[#1F5C4D] text-white border-[#1F5C4D] font-semibold"
-                    : "bg-white text-[#1C1F23] border-[#E4E1DA] hover:bg-[#FAF9F6]"
+                    ? "bg-primary text-on-primary border-primary font-semibold"
+                    : "bg-white text-text-main border-border hover:bg-background"
                     }`}
                 >
                   <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider">{item.shortName}</span>
                   <span
-                    className={`text-[9.5px] sm:text-[10px] mt-0.5 px-1.5 rounded-full ${isSelected ? "bg-[#17463A] text-white" : "bg-[#FAF9F6] text-[#5F6670]"
+                    className={`text-[9.5px] sm:text-[10px] mt-0.5 px-1.5 rounded-full ${isSelected ? "bg-primary-hover text-white" : "bg-background text-text-muted"
                       }`}
                   >
                     {count}
@@ -939,18 +939,18 @@ export default function OwnerTimetablePage() {
 
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#5F6670] flex items-center gap-1.5 truncate">
+              <span className="text-xs font-semibold uppercase tracking-wider text-text-muted flex items-center gap-1.5 truncate">
                 <span className="truncate">{WEEKDAY_NAMES[activeDayTab]} Schedule</span>
               </span>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[11px] text-[#5F6670]">
+                <span className="text-[11px] text-text-muted">
                   {slotsByDay[activeDayTab]?.length || 0} classes
                 </span>
                 {classes.length > 0 && (
                   <button
                     type="button"
                     onClick={() => handleOpenCreateForCell(activeDayTab)}
-                    className="px-2 py-1 bg-[#1F5C4D] text-white rounded text-[11px] font-medium flex items-center gap-1 hover:bg-[#17463A] transition-colors cursor-pointer"
+                    className="px-2 py-1 bg-primary text-on-primary rounded text-[11px] font-medium flex items-center gap-1 hover:bg-primary-hover transition-colors cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Add</span>
@@ -960,7 +960,7 @@ export default function OwnerTimetablePage() {
             </div>
 
             {slotsByDay[activeDayTab]?.length === 0 ? (
-              <div className="bg-white border border-[#E4E1DA] rounded-[6px] p-6 text-center text-xs text-[#5F6670]">
+              <div className="bg-white border border-border rounded-[6px] p-6 text-center text-xs text-text-muted">
                 No classes scheduled on {WEEKDAY_NAMES[activeDayTab]}.
               </div>
             ) : (
@@ -995,17 +995,17 @@ export default function OwnerTimetablePage() {
           {formError && <Toast message={formError} variant="danger" />}
 
           {/* Schedule Frequency / Type Segmented Control */}
-          <div className="flex p-1 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[8px] gap-1">
+          <div className="flex p-1 bg-background border border-border rounded-[8px] gap-1">
             <button
               type="button"
               onClick={() => setFormSlotType("regular")}
               disabled={formSubmitting}
               className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-[6px] transition-all flex items-center justify-center gap-1.5 cursor-pointer ${formSlotType === "regular"
-                ? "bg-white text-[#1C1F23] shadow-2xs border border-[#E4E1DA]"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "bg-white text-text-main shadow-2xs border border-border"
+                : "text-text-muted hover:text-text-main"
                 }`}
             >
-              <RotateCw className="w-3.5 h-3.5 text-[#1F5C4D]" />
+              <RotateCw className="w-3.5 h-3.5 text-primary" />
               <span>Weekly Repeating</span>
             </button>
             <button
@@ -1013,11 +1013,11 @@ export default function OwnerTimetablePage() {
               onClick={() => setFormSlotType("extra")}
               disabled={formSubmitting}
               className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-[6px] transition-all flex items-center justify-center gap-1.5 cursor-pointer ${formSlotType === "extra"
-                ? "bg-[#FEF9C3] text-[#854D0E] shadow-2xs border border-[#CA8A04]/40"
-                : "text-[#5F6670] hover:text-[#1C1F23]"
+                ? "bg-warning-bg text-warning-text shadow-2xs border border-warning-border/40"
+                : "text-text-muted hover:text-text-main"
                 }`}
             >
-              <Zap className="w-3.5 h-3.5 text-[#B45309]" />
+              <Zap className="w-3.5 h-3.5 text-warning-text" />
               <span>Temporary / Extra Class</span>
             </button>
           </div>
@@ -1100,13 +1100,13 @@ export default function OwnerTimetablePage() {
               </Field>
 
               {/* Reassuring Countable Pill */}
-              <div className="p-3 bg-[#E6F0EC]/70 border border-[#1F5C4D]/25 rounded-[8px] flex items-start gap-2.5 text-xs text-[#17463A]">
-                <CheckCircle2 className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5" />
+              <div className="p-3 bg-primary-soft/70 border border-primary/25 rounded-[8px] flex items-start gap-2.5 text-xs text-primary-hover">
+                <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold block text-[#1F5C4D]">
+                  <span className="font-semibold block text-primary">
                     Countable Non-Repeating Class
                   </span>
-                  <span className="text-[#3F544D] leading-relaxed block mt-0.5">
+                  <span className="text-primary leading-relaxed block mt-0.5">
                     This class will only occur on{" "}
                     <strong>
                       {formSpecificDate
@@ -1205,12 +1205,12 @@ export default function OwnerTimetablePage() {
           {/* Live Clash Indicator Banner */}
           <div className="pt-1">
             {clashStatus.checking ? (
-              <div className="flex items-center gap-2 p-2.5 rounded-[6px] bg-[#FAF9F6] border border-[#E4E1DA] text-xs text-[#5F6670]">
+              <div className="flex items-center gap-2 p-2.5 rounded-[6px] bg-background border border-border text-xs text-text-muted">
                 <Clock className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
                 <span>Checking room capacity and teacher availability...</span>
               </div>
             ) : clashStatus.hasClash ? (
-              <div className="flex items-start gap-2 p-3 rounded-[6px] bg-[#FBE9E7] border border-[#A32A2A]/30 text-xs text-[#A32A2A]">
+              <div className="flex items-start gap-2 p-3 rounded-[6px] bg-danger-bg border border-danger-text/30 text-xs text-danger-text">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />
                 <div>
                   <strong className="block font-semibold">Scheduling Conflict Detected</strong>
@@ -1218,15 +1218,15 @@ export default function OwnerTimetablePage() {
                 </div>
               </div>
             ) : clashStatus.hasGradeWarning ? (
-              <div className="flex items-start gap-2 p-2.5 rounded-[6px] bg-[#FFF8E1] border border-[#B78103]/30 text-xs text-[#8C6B00]">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#B78103]" strokeWidth={2} />
+              <div className="flex items-start gap-2 p-2.5 rounded-[6px] bg-warning-bg border border-warning-text/30 text-xs text-warning-text">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning-text" strokeWidth={2} />
                 <div>
-                  <strong className="block font-semibold text-[#664D00]">Concurrent Notice</strong>
+                  <strong className="block font-semibold text-warning-text">Concurrent Notice</strong>
                   <span className="mt-0.5 block leading-relaxed">{clashStatus.warningMessage}</span>
                 </div>
               </div>
             ) : formClassId && formStartTime && formEndTime ? (
-              <div className="flex items-center gap-2 p-2.5 rounded-[6px] bg-[#E6F0EC] border border-[#1F5C4D]/30 text-xs text-[#1F5C4D]">
+              <div className="flex items-center gap-2 p-2.5 rounded-[6px] bg-primary-soft border border-primary/30 text-xs text-primary">
                 <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={2} />
                 <span>No clashes: Rooms available and teacher is free.</span>
               </div>
@@ -1234,7 +1234,7 @@ export default function OwnerTimetablePage() {
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end gap-2 pt-3 border-t border-[#E4E1DA] mt-2">
+          <div className="flex justify-end gap-2 pt-3 border-t border-border mt-2">
             <Button
               type="button"
               variant="secondary"
@@ -1322,7 +1322,7 @@ function SlotCard({
   return (
     <Card
       className={`transition-colors flex flex-col justify-between shadow-2xs ${compact ? "p-2.5 gap-2" : "p-3.5 gap-2.5"
-        } ${isLive ? "ring-2 ring-[#16A34A]/60 shadow-sm" : ""}`}
+        } ${isLive ? "ring-2 ring-success-text/60 shadow-sm" : ""}`}
       style={{
         borderLeft: `4px solid ${theme.accent}`,
         backgroundColor: theme.bg,
@@ -1332,47 +1332,47 @@ function SlotCard({
       <div className="flex flex-col gap-1.5 min-w-0">
         {/* Time Banner + Class Badge */}
         <div className="flex items-center justify-between gap-1.5 flex-wrap">
-          <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-[#1F5C4D] bg-[#E6F0EC] px-2 py-0.5 rounded tabular-nums whitespace-nowrap overflow-hidden">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-primary bg-primary-soft px-2 py-0.5 rounded tabular-nums whitespace-nowrap overflow-hidden">
             <Clock className="w-3 h-3 shrink-0" strokeWidth={2} />
             <span className="truncate">{formatTimeRange(slot.startTime, slot.endTime)}</span>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {isLive && (
               <span
-                className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded border border-[#16A34A]/40 whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-success-text bg-success-bg px-2 py-0.5 rounded border border-success-text/40 whitespace-nowrap"
                 title="Class is currently in progress"
               >
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16A34A] opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#16A34A]" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success-text opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-success-text" />
                 </span>
                 <span>Live</span>
               </span>
             )}
             {activity.badgeType === "extra" && (
               <span
-                className="text-[10px] font-semibold text-[#854D0E] bg-[#FEF9C3] px-2 py-0.5 rounded border border-[#CA8A04]/40 whitespace-nowrap flex items-center gap-1"
+                className="text-[10px] font-semibold text-warning-text bg-warning-bg px-2 py-0.5 rounded border border-warning-border/40 whitespace-nowrap flex items-center gap-1"
                 title={activity.badgeTitle}
               >
-                <Zap className="w-2.5 h-2.5 text-[#B45309]" />
+                <Zap className="w-2.5 h-2.5 text-warning-text" />
                 <span>{activity.badgeLabel === "Today" ? "Extra • Today" : `Extra • ${activity.badgeLabel}`}</span>
               </span>
             )}
             {activity.badgeType === "future" && (
               <span
-                className="text-[10px] font-semibold text-[#0369A1] bg-[#E0F2FE] px-2 py-0.5 rounded border border-[#0284C7]/30 whitespace-nowrap flex items-center gap-1"
+                className="text-[10px] font-semibold text-primary bg-primary-soft px-2 py-0.5 rounded border border-primary/30 whitespace-nowrap flex items-center gap-1"
                 title={activity.badgeTitle}
               >
-                <Calendar className="w-2.5 h-2.5 text-[#0284C7]" />
+                <Calendar className="w-2.5 h-2.5 text-primary" />
                 <span>{activity.badgeLabel}</span>
               </span>
             )}
             {activity.badgeType === "ending" && (
               <span
-                className="text-[10px] font-semibold text-[#C2410C] bg-[#FFF7ED] px-2 py-0.5 rounded border border-[#EA580C]/30 whitespace-nowrap flex items-center gap-1"
+                className="text-[10px] font-semibold text-warning-text bg-warning-bg px-2 py-0.5 rounded border border-warning-text/30 whitespace-nowrap flex items-center gap-1"
                 title={activity.badgeTitle}
               >
-                <Clock className="w-2.5 h-2.5 text-[#EA580C]" />
+                <Clock className="w-2.5 h-2.5 text-warning-text" />
                 <span>{activity.badgeLabel}</span>
               </span>
             )}
@@ -1396,14 +1396,14 @@ function SlotCard({
 
         {/* Teacher Name & Note */}
         <div className="flex flex-col gap-0.5 min-w-0">
-          <div className="flex items-center gap-1 text-[11px] text-[#5F6670] min-w-0">
-            <User className="w-3 h-3 shrink-0 text-[#5F6670]" strokeWidth={1.75} />
+          <div className="flex items-center gap-1 text-[11px] text-text-muted min-w-0">
+            <User className="w-3 h-3 shrink-0 text-text-muted" strokeWidth={1.75} />
             <span className="truncate" title={slot.teacherName || "Unassigned"}>
               {slot.teacherName || "Unassigned"}
             </span>
           </div>
           {slot.note && (
-            <span className="text-[10px] text-[#5F6670] italic truncate" title={slot.note}>
+            <span className="text-[10px] text-text-muted italic truncate" title={slot.note}>
               Note: {slot.note}
             </span>
           )}
@@ -1411,13 +1411,13 @@ function SlotCard({
       </div>
 
       {/* Action Footer - Clean & minimal */}
-      <div className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-[#E4E1DA]/70">
+      <div className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-border/70">
         <button
           type="button"
           onClick={onEdit}
           title={`Edit ${slot.className} Slot`}
           aria-label={`Edit ${slot.className} Slot`}
-          className="w-7 h-7 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#1F5C4D] hover:bg-white border border-[#E4E1DA] hover:border-[#1F5C4D]/30 transition-colors cursor-pointer"
+          className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-primary hover:bg-white border border-border hover:border-primary/30 transition-colors cursor-pointer"
         >
           <Edit2 className="w-3.5 h-3.5" strokeWidth={1.75} />
         </button>
@@ -1426,7 +1426,7 @@ function SlotCard({
           onClick={onDelete}
           title={`Delete ${slot.className} Slot`}
           aria-label={`Delete ${slot.className} Slot`}
-          className="w-7 h-7 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] border border-[#E4E1DA] hover:border-[#A32A2A]/30 transition-colors cursor-pointer"
+          className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-danger-text hover:bg-danger-bg border border-border hover:border-danger-text/30 transition-colors cursor-pointer"
         >
           <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
         </button>
@@ -1454,7 +1454,7 @@ function GridSlotCard({
   return (
     <div
       className={`rounded-[6px] p-1.5 sm:p-2 transition-all flex flex-col justify-between gap-1.5 group border shadow-2xs max-w-full overflow-hidden ${
-        isLive ? "ring-2 ring-[#16A34A]/60 shadow-sm" : ""
+        isLive ? "ring-2 ring-success-text/60 shadow-sm" : ""
       }`}
       style={{
         borderLeft: `3px solid ${theme.accent}`,
@@ -1475,40 +1475,40 @@ function GridSlotCard({
           </div>
           {isLive && (
             <span
-              className="inline-flex items-center gap-1 text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider text-[#15803D] bg-[#DCFCE7] px-1.5 py-0.2 rounded border border-[#16A34A]/40 shrink-0"
+              className="inline-flex items-center gap-1 text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider text-success-text bg-success-bg px-1.5 py-0.2 rounded border border-success-text/40 shrink-0"
               title="Class is currently in progress"
             >
               <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16A34A] opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#16A34A]" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success-text opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-success-text" />
               </span>
               <span>Live</span>
             </span>
           )}
           {activity.badgeType === "extra" && (
             <span
-              className="text-[9px] sm:text-[9.5px] font-semibold text-[#854D0E] bg-[#FEF9C3] px-1.5 py-0.2 rounded border border-[#CA8A04]/40 shrink-0 flex items-center gap-0.5 max-w-full truncate"
+              className="text-[9px] sm:text-[9.5px] font-semibold text-warning-text bg-warning-bg px-1.5 py-0.2 rounded border border-warning-border/40 shrink-0 flex items-center gap-0.5 max-w-full truncate"
               title={activity.badgeTitle}
             >
-              <Zap className="w-2.5 h-2.5 text-[#B45309] shrink-0" />
+              <Zap className="w-2.5 h-2.5 text-warning-text shrink-0" />
               <span className="truncate">{activity.badgeLabel}</span>
             </span>
           )}
           {activity.badgeType === "future" && (
             <span
-              className="text-[9px] sm:text-[9.5px] font-semibold text-[#0369A1] bg-[#E0F2FE] px-1.5 py-0.2 rounded border border-[#0284C7]/30 shrink-0 flex items-center gap-0.5 max-w-full truncate"
+              className="text-[9px] sm:text-[9.5px] font-semibold text-primary bg-primary-soft px-1.5 py-0.2 rounded border border-primary/30 shrink-0 flex items-center gap-0.5 max-w-full truncate"
               title={activity.badgeTitle}
             >
-              <Calendar className="w-2.5 h-2.5 text-[#0284C7] shrink-0" />
+              <Calendar className="w-2.5 h-2.5 text-primary shrink-0" />
               <span className="truncate">{activity.badgeLabel}</span>
             </span>
           )}
           {activity.badgeType === "ending" && (
             <span
-              className="text-[9px] sm:text-[9.5px] font-semibold text-[#C2410C] bg-[#FFF7ED] px-1.5 py-0.2 rounded border border-[#EA580C]/30 shrink-0 flex items-center gap-0.5 max-w-full truncate"
+              className="text-[9px] sm:text-[9.5px] font-semibold text-warning-text bg-warning-bg px-1.5 py-0.2 rounded border border-warning-text/30 shrink-0 flex items-center gap-0.5 max-w-full truncate"
               title={activity.badgeTitle}
             >
-              <Clock className="w-2.5 h-2.5 text-[#EA580C] shrink-0" />
+              <Clock className="w-2.5 h-2.5 text-warning-text shrink-0" />
               <span className="truncate">{activity.badgeLabel}</span>
             </span>
           )}
@@ -1524,21 +1524,21 @@ function GridSlotCard({
 
         {slot.teacherName && (
           <div
-            className="flex items-center gap-1 text-[10px] sm:text-[11px] text-[#5F6670] truncate min-w-0"
+            className="flex items-center gap-1 text-[10px] sm:text-[11px] text-text-muted truncate min-w-0"
             title={slot.teacherName}
           >
-            <User className="w-3 h-3 shrink-0 text-[#5F6670]" strokeWidth={1.75} />
+            <User className="w-3 h-3 shrink-0 text-text-muted" strokeWidth={1.75} />
             <span className="truncate">{slot.teacherName}</span>
           </div>
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-1 pt-1 border-t border-[#E4E1DA]/60">
+      <div className="flex items-center justify-end gap-1 pt-1 border-t border-border/60">
         <button
           type="button"
           onClick={onEdit}
           title="Edit Slot"
-          className="p-1 text-[#5F6670] hover:text-[#1F5C4D] hover:bg-white rounded transition-colors"
+          className="p-1 text-text-muted hover:text-primary hover:bg-white rounded transition-colors"
         >
           <Edit2 className="w-3 h-3" strokeWidth={1.75} />
         </button>
@@ -1546,7 +1546,7 @@ function GridSlotCard({
           type="button"
           onClick={onDelete}
           title="Delete Slot"
-          className="p-1 text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] rounded transition-colors"
+          className="p-1 text-text-muted hover:text-danger-text hover:bg-danger-bg rounded transition-colors"
         >
           <Trash2 className="w-3 h-3" strokeWidth={1.75} />
         </button>

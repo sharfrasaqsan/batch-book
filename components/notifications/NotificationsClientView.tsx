@@ -134,26 +134,26 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
       <PushPermissionPrompt />
 
       {/* Header Action Bar with Filter Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-surface border border-border rounded-[6px]">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm text-[#1C1F23]">Notifications</span>
+            <span className="font-semibold text-sm text-text-main">Notifications</span>
             {unreadCount > 0 && (
-              <span className="px-2 py-0.5 text-xs font-bold bg-[#A32A2A] text-[#FFFFFF] rounded-full">
+              <span className="px-2 py-0.5 text-xs font-bold bg-danger-text text-on-primary rounded-full">
                 {unreadCount} unread
               </span>
             )}
           </div>
 
           {/* Filter Row: All / Unread */}
-          <div className="inline-flex items-center p-0.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[6px] text-xs">
+          <div className="inline-flex items-center p-0.5 bg-background border border-border rounded-[6px] text-xs">
             <button
               type="button"
               onClick={() => setFilter("all")}
               className={`px-2.5 py-1 rounded-[4px] font-medium transition-colors ${
                 filter === "all"
-                  ? "bg-[#1F5C4D] text-white shadow-xs"
-                  : "text-[#5F6670] hover:text-[#1C1F23]"
+                  ? "bg-primary text-on-primary shadow-xs"
+                  : "text-text-muted hover:text-text-main"
               }`}
             >
               All ({notifications.length})
@@ -163,8 +163,8 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
               onClick={() => setFilter("unread")}
               className={`px-2.5 py-1 rounded-[4px] font-medium transition-colors ${
                 filter === "unread"
-                  ? "bg-[#1F5C4D] text-white shadow-xs"
-                  : "text-[#5F6670] hover:text-[#1C1F23]"
+                  ? "bg-primary text-on-primary shadow-xs"
+                  : "text-text-muted hover:text-text-main"
               }`}
             >
               Unread ({unreadCount})
@@ -233,7 +233,7 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
       {/* Notifications List */}
       {!loading && !loadError && displayedNotifications.length > 0 && (
         <div className="flex flex-col gap-3">
-          <div className="bg-[#FFFFFF] border border-[#E4E1DA] rounded-[6px] divide-y divide-[#E4E1DA] overflow-hidden">
+          <div className="bg-surface border border-border rounded-[6px] divide-y divide-border overflow-hidden">
             {displayedNotifications
               .slice((page - 1) * pageSize, page * pageSize)
               .map((notif) => {
@@ -245,15 +245,15 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
                   onClick={() => handleItemClick(notif)}
                   className={`p-4 flex items-start gap-3.5 cursor-pointer transition-colors ${
                     isUnread
-                      ? "bg-[#FAF9F6] hover:bg-[#F2EFE9]"
-                      : "hover:bg-[#FAF9F6]/50"
+                      ? "bg-background hover:bg-background"
+                      : "hover:bg-background/50"
                   }`}
                 >
                   {/* Unread indicator */}
                   <div className="pt-1.5 shrink-0">
                     <span
                       className={`w-2 h-2 rounded-full block ${
-                        isUnread ? "bg-[#1F5C4D]" : "bg-transparent"
+                        isUnread ? "bg-primary" : "bg-transparent"
                       }`}
                     />
                   </div>
@@ -263,22 +263,22 @@ export function NotificationsClientView({ role }: NotificationsClientViewProps) 
                     <div className="flex items-start justify-between gap-4">
                       <h4
                         className={`text-sm ${
-                          isUnread ? "font-bold text-[#1C1F23]" : "font-medium text-[#1C1F23]"
+                          isUnread ? "font-bold text-text-main" : "font-medium text-text-main"
                         }`}
                       >
                         {notif.title}
                       </h4>
-                      <span className="text-[11px] text-[#5F6670] whitespace-nowrap shrink-0 text-right pt-0.5">
+                      <span className="text-[11px] text-text-muted whitespace-nowrap shrink-0 text-right pt-0.5">
                         {formatRelativeTime(notif.createdAt)}
                       </span>
                     </div>
 
-                    <p className="text-xs text-[#5F6670] mt-1 leading-relaxed">
+                    <p className="text-xs text-text-muted mt-1 leading-relaxed">
                       {notif.body}
                     </p>
 
                     {notif.link && notif.link !== "/" && (
-                      <div className="pt-2 flex items-center gap-1 text-[11px] font-semibold text-[#1F5C4D]">
+                      <div className="pt-2 flex items-center gap-1 text-[11px] font-semibold text-primary">
                         <span>View details</span>
                         <ArrowRight className="w-3 h-3" />
                       </div>

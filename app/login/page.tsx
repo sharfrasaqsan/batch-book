@@ -180,38 +180,38 @@ function LoginForm() {
       {/* Mobile Branding Header (visible only on small screens) */}
       <div className="lg:hidden flex flex-col items-center text-center pb-2">
         <Logo variant="lockup" size="md" className="mb-2" />
-        <h1 className="text-2xl font-serif font-bold text-[#1C1F23] tracking-tight mt-1">
+        <h1 className="text-2xl font-serif font-bold text-text-main tracking-tight mt-1">
           Sign In
         </h1>
-        <p className="text-xs text-[#5F6670] mt-1">
+        <p className="text-xs text-text-muted mt-1">
           Owner and faculty administrative portal
         </p>
       </div>
 
       {/* Desktop Header */}
       <div className="hidden lg:block">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#E6F0EC] text-[#1F5C4D] mb-2 border border-[#1F5C4D]/15">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary-soft text-primary mb-2 border border-primary/15">
           <Sparkles className="w-3 h-3" />
           <span>Institutional Portal</span>
         </span>
-        <h1 className="text-3xl font-serif font-bold text-[#1C1F23] tracking-tight">
+        <h1 className="text-3xl font-serif font-bold text-text-main tracking-tight">
           Welcome Back
         </h1>
-        <p className="text-xs text-[#5F6670] mt-1.5 leading-relaxed">
+        <p className="text-xs text-text-muted mt-1.5 leading-relaxed">
           Please enter your credentials to access your administrative dashboard.
         </p>
       </div>
 
       {/* Role Detection Pill Indicator */}
-      <div className="p-2.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[8px] flex items-center justify-between text-xs">
+      <div className="p-2.5 bg-background border border-border rounded-[8px] flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-[#1C1F23] flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-[#1F5C4D] inline-block animate-pulse"></span>
+          <span className="font-semibold text-text-main flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-primary inline-block animate-pulse"></span>
             Unified Access:
           </span>
-          <span className="text-[#5F6670] text-[11px]">Owner &amp; Teacher</span>
+          <span className="text-text-muted text-[11px]">Owner &amp; Teacher</span>
         </div>
-        <span className="text-[10.5px] font-medium text-[#1F5C4D] bg-white px-2 py-0.5 rounded border border-[#E4E1DA]">
+        <span className="text-[10.5px] font-medium text-primary bg-white px-2 py-0.5 rounded border border-border">
           Auto-Detected Role
         </span>
       </div>
@@ -220,7 +220,7 @@ function LoginForm() {
       {errorMessage && <Toast message={errorMessage} variant="danger" />}
 
       {/* Main Login Card */}
-      <Card className="p-6 sm:p-7 shadow-xs border border-[#E4E1DA] bg-white rounded-[10px]">
+      <Card className="p-6 sm:p-7 shadow-xs border border-border bg-white rounded-[10px]">
         <form onSubmit={handleLogin} className="flex flex-col gap-4">
           <Field id="login-email" label="Institutional Email" required>
             <div className="relative">
@@ -234,7 +234,7 @@ function LoginForm() {
                 disabled={loading}
                 className="pl-9"
               />
-              <Mail className="w-4 h-4 text-[#5F6670] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Mail className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </Field>
 
@@ -250,11 +250,11 @@ function LoginForm() {
                 disabled={loading}
                 className="pl-9 pr-10"
               />
-              <Lock className="w-4 h-4 text-[#5F6670] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Lock className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5F6670] hover:text-[#1C1F23] p-1 rounded transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-1 rounded transition-colors"
                 title={showPassword ? "Hide password" : "Show password"}
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
@@ -268,7 +268,7 @@ function LoginForm() {
           </Field>
 
           <div className="flex items-center justify-between pt-0.5">
-            <span className="text-[11px] text-[#5F6670]">
+            <span className="text-[11px] text-text-muted">
               Role assigned via college registry
             </span>
             <button
@@ -279,7 +279,7 @@ function LoginForm() {
                 setResetMessage("");
                 setForgotOpen(true);
               }}
-              className="text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px] flex items-center cursor-pointer"
+              className="text-xs font-medium text-primary hover:underline min-h-[36px] flex items-center cursor-pointer"
             >
               Forgot password?
             </button>
@@ -303,21 +303,21 @@ function LoginForm() {
       </Card>
 
       {/* Public Visitor Notice */}
-      <div className="p-3.5 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[8px] flex items-start gap-2.5 text-xs text-[#5F6670]">
-        <Info className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5" />
+      <div className="p-3.5 bg-background border border-border rounded-[8px] flex items-start gap-2.5 text-xs text-text-muted">
+        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
         <div className="flex-1 leading-relaxed">
-          <span className="font-semibold text-[#1C1F23] block">
+          <span className="font-semibold text-text-main block">
             Student or Parent visitor?
           </span>
           <span>
             Logins are not required for students or parents. You can browse published class schedules and fee structures on the public website.
           </span>
-          <div className="mt-2 flex flex-wrap items-center gap-3 font-semibold text-[#1F5C4D]">
+          <div className="mt-2 flex flex-wrap items-center gap-3 font-semibold text-primary">
             <Link href="/timetable" className="hover:underline flex items-center gap-1">
               <span>View Timetable</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
-            <span className="text-[#E4E1DA]">•</span>
+            <span className="text-border">•</span>
             <Link href="/classes" className="hover:underline flex items-center gap-1">
               <span>Classes &amp; Fees</span>
               <ArrowRight className="w-3 h-3" />
@@ -378,12 +378,12 @@ export default function LoginPage() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-[#FAF9F6] text-[#1C1F23] selection:bg-[#1F5C4D] selection:text-white">
+    <div className="min-h-screen grid lg:grid-cols-12 bg-background text-text-main selection:bg-primary selection:text-white">
       {/* LEFT PANEL: Rich Institutional Brand Showcase (Desktop only) */}
-      <div className="hidden lg:flex lg:col-span-5 xl:col-span-5 bg-gradient-to-br from-[#1A453A] via-[#143B31] to-[#0D2922] text-white p-10 xl:p-14 flex-col justify-between relative overflow-hidden border-r border-[#1F5C4D]/30 shadow-xl">
+      <div className="hidden lg:flex lg:col-span-5 xl:col-span-5 bg-primary text-on-primary p-10 xl:p-14 flex-col justify-between relative overflow-hidden border-r border-border shadow-xl">
         {/* Decorative background orbs & mesh */}
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#266E5C]/25 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-[#0B1E19]/40 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-on-primary/10 rounded-full blur-3xl pointer-events-none" />
 
         {/* Top Branding & Return Link */}
         <div className="relative z-10 flex items-center justify-between">
@@ -392,12 +392,12 @@ export default function LoginPage() {
             className="flex items-center gap-2.5 group"
             title="Return to public college website"
           >
-            <Logo variant="lockup" size="md" color="white" />
+            <Logo variant="lockup" size="md" color="mono" />
           </Link>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-emerald-100/80 hover:text-white bg-white/10 hover:bg-white/15 border border-white/10 px-3 py-1.5 rounded-full transition-all text-[11.5px] font-medium"
+            className="inline-flex items-center gap-1.5 text-xs text-on-primary/85 hover:text-on-primary bg-on-primary/10 hover:bg-on-primary/15 border border-on-primary/15 px-3 py-1.5 rounded-full transition-all text-[11.5px] font-medium"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Public Site</span>
@@ -407,56 +407,56 @@ export default function LoginPage() {
         {/* Center Institutional Features Showcase */}
         <div className="relative z-10 my-auto py-10 flex flex-col gap-6 max-w-lg">
           <div>
-            <span className="text-emerald-300 text-xs font-semibold uppercase tracking-wider block mb-2">
+            <span className="text-accent text-xs font-semibold uppercase tracking-wider block mb-2">
               Integrated Campus Administration
             </span>
-            <h2 className="text-3xl xl:text-4xl font-serif font-bold leading-tight text-white tracking-tight">
+            <h2 className="text-3xl xl:text-4xl font-serif font-bold leading-tight text-on-primary tracking-tight">
               Empowering Academic Excellence &amp; Operations.
             </h2>
-            <p className="text-xs xl:text-sm text-emerald-100/80 mt-3 leading-relaxed">
+            <p className="text-xs xl:text-sm text-on-primary/80 mt-3 leading-relaxed">
               A comprehensive institutional platform engineered for college leadership, administrative staff, and faculty educators.
             </p>
           </div>
 
           {/* Three Feature Highlights */}
           <div className="flex flex-col gap-3.5 mt-2">
-            <div className="p-3.5 rounded-[10px] bg-white/5 border border-white/10 backdrop-blur-xs flex items-start gap-3.5 hover:bg-white/[0.08] transition-colors">
-              <div className="w-8 h-8 rounded-lg bg-[#2D806D]/40 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="p-3.5 rounded-[10px] bg-on-primary/5 border border-on-primary/15 backdrop-blur-xs flex items-start gap-3.5 hover:bg-on-primary/10 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-on-primary/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                 <Calendar className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-semibold text-white">
+                <h4 className="text-xs font-semibold text-on-primary">
                   Conflict-Free Master Timetable
                 </h4>
-                <p className="text-[11px] text-emerald-100/70 mt-0.5 leading-normal">
+                <p className="text-[11px] text-on-primary/75 mt-0.5 leading-normal">
                   Multi-room clash enforcement, faculty allocation, and non-repeating extra session scheduling.
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-[10px] bg-white/5 border border-white/10 backdrop-blur-xs flex items-start gap-3.5 hover:bg-white/[0.08] transition-colors">
-              <div className="w-8 h-8 rounded-lg bg-[#2D806D]/40 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="p-3.5 rounded-[10px] bg-on-primary/5 border border-on-primary/15 backdrop-blur-xs flex items-start gap-3.5 hover:bg-on-primary/10 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-on-primary/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                 <CreditCard className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-semibold text-white">
+                <h4 className="text-xs font-semibold text-on-primary">
                   Fee Tracking &amp; Faculty Payroll
                 </h4>
-                <p className="text-[11px] text-emerald-100/70 mt-0.5 leading-normal">
+                <p className="text-[11px] text-on-primary/75 mt-0.5 leading-normal">
                   Real-time student collection receipts, admission fee tracking, and automated teacher revenue shares.
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-[10px] bg-white/5 border border-white/10 backdrop-blur-xs flex items-start gap-3.5 hover:bg-white/[0.08] transition-colors">
-              <div className="w-8 h-8 rounded-lg bg-[#2D806D]/40 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="p-3.5 rounded-[10px] bg-on-primary/5 border border-on-primary/15 backdrop-blur-xs flex items-start gap-3.5 hover:bg-on-primary/10 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-on-primary/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                 <Users className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-semibold text-white">
+                <h4 className="text-xs font-semibold text-on-primary">
                   Scoped Faculty Portals
                 </h4>
-                <p className="text-[11px] text-emerald-100/70 mt-0.5 leading-normal">
+                <p className="text-[11px] text-on-primary/75 mt-0.5 leading-normal">
                   Role-isolated teacher dashboards for student attendance marking and monthly held session progress.
                 </p>
               </div>
@@ -465,14 +465,14 @@ export default function LoginPage() {
         </div>
 
         {/* Bottom Trust & Security Indicator */}
-        <div className="relative z-10 pt-6 border-t border-white/10 flex items-center justify-between text-[11px] text-emerald-100/70">
+        <div className="relative z-10 pt-6 border-t border-on-primary/15 flex items-center justify-between text-[11px] text-on-primary/75">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-300" />
+            <ShieldCheck className="w-4 h-4 text-accent" />
             <span>256-Bit SSL Encrypted Session</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-ping"></span>
-            <span className="font-medium text-emerald-200">Active Academic Year</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block animate-ping"></span>
+            <span className="font-medium text-on-primary">Active Academic Year</span>
           </div>
         </div>
       </div>
@@ -483,7 +483,7 @@ export default function LoginPage() {
         <div className="w-full flex items-center justify-between mb-4">
           <Link
             href="/"
-            className="lg:hidden inline-flex items-center gap-1.5 text-xs text-[#5F6670] hover:text-[#1C1F23] transition-colors"
+            className="lg:hidden inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-text-main transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Return to Home</span>
@@ -510,7 +510,7 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <div className="pt-6 border-t border-[#E4E1DA] text-center text-[11px] text-[#5F6670] flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="pt-6 border-t border-border text-center text-[11px] text-text-muted flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
             Tutorial College Manager &copy; {currentYear}. All rights reserved.
           </span>

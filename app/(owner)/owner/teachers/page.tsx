@@ -496,7 +496,7 @@ export default function OwnerTeachersPage() {
               aria-label="Filter by Status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "deactivated")}
-              className="w-full h-9 px-2.5 text-xs rounded border border-[#E4E1DA] bg-white text-[#1C1F23] focus:outline-none focus:ring-1 focus:ring-[#1F5C4D] focus:border-[#1F5C4D]"
+              className="w-full h-9 px-2.5 text-xs rounded border border-border bg-white text-text-main focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary"
             >
               <option value="all">All Status</option>
               <option value="active">Active Only</option>
@@ -510,7 +510,7 @@ export default function OwnerTeachersPage() {
               aria-label="Filter by Subject"
               value={subjectFilter}
               onChange={(e) => setSubjectFilter(e.target.value)}
-              className="w-full h-9 px-2.5 text-xs rounded border border-[#E4E1DA] bg-white text-[#1C1F23] focus:outline-none focus:ring-1 focus:ring-[#1F5C4D] focus:border-[#1F5C4D]"
+              className="w-full h-9 px-2.5 text-xs rounded border border-border bg-white text-text-main focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary"
             >
               <option value="all">All Subjects</option>
               {availableSubjects.map((s) => (
@@ -527,7 +527,7 @@ export default function OwnerTeachersPage() {
               aria-label="Filter by Class Assignment"
               value={assignedFilter}
               onChange={(e) => setAssignedFilter(e.target.value as "all" | "assigned" | "unassigned")}
-              className="w-full h-9 px-2.5 text-xs rounded border border-[#E4E1DA] bg-white text-[#1C1F23] focus:outline-none focus:ring-1 focus:ring-[#1F5C4D] focus:border-[#1F5C4D]"
+              className="w-full h-9 px-2.5 text-xs rounded border border-border bg-white text-text-main focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary"
             >
               <option value="all">All Faculty</option>
               <option value="assigned">Assigned to Classes</option>
@@ -550,14 +550,14 @@ export default function OwnerTeachersPage() {
         </div>
 
         {hasActiveFilters && (
-          <div className="flex items-center justify-between text-xs text-[#5F6670] px-1">
+          <div className="flex items-center justify-between text-xs text-text-muted px-1">
             <span>
               Showing <strong>{filteredTeachers.length}</strong> of <strong>{teachers.length}</strong> faculty members
             </span>
             <button
               type="button"
               onClick={clearAllFilters}
-              className="text-[#1F5C4D] hover:underline cursor-pointer"
+              className="text-primary hover:underline cursor-pointer"
             >
               Clear all filters
             </button>
@@ -589,17 +589,17 @@ export default function OwnerTeachersPage() {
                     <img
                       src={teacher.photoUrl}
                       alt={teacher.name}
-                      className="w-10 h-10 rounded-full object-cover border border-[#E4E1DA] shrink-0"
+                      className="w-10 h-10 rounded-full object-cover border border-border shrink-0"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center font-semibold text-sm border border-[#E4E1DA] shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center font-semibold text-sm border border-border shrink-0">
                       {teacher.name.charAt(0).toUpperCase()}
                     </div>
                   )}
                   <div>
-                    <div className="font-semibold text-sm text-[#1C1F23]">{teacher.name}</div>
+                    <div className="font-semibold text-sm text-text-main">{teacher.name}</div>
                     {teacher.bio && (
-                      <div className="text-[11px] text-[#5F6670] line-clamp-1 italic max-w-xs">
+                      <div className="text-[11px] text-text-muted line-clamp-1 italic max-w-xs">
                         {teacher.bio}
                       </div>
                     )}
@@ -616,13 +616,13 @@ export default function OwnerTeachersPage() {
                     teacher.subjects.map((subj) => (
                       <span
                         key={subj}
-                        className="px-2 py-0.5 text-[11px] rounded bg-[#FAF9F6] border border-[#E4E1DA] text-[#1C1F23]"
+                        className="px-2 py-0.5 text-[11px] rounded bg-background border border-border text-text-main"
                       >
                         {subj}
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-[#5F6670] italic">No subjects assigned</span>
+                    <span className="text-xs text-text-muted italic">No subjects assigned</span>
                   )}
                 </div>
               ),
@@ -633,7 +633,7 @@ export default function OwnerTeachersPage() {
               render: (teacher) => {
                 const classes = teacher.assignedClasses || [];
                 if (classes.length === 0) {
-                  return <span className="text-xs text-[#5F6670] italic">None (Available)</span>;
+                  return <span className="text-xs text-text-muted italic">None (Available)</span>;
                 }
                 return (
                   <div className="flex flex-wrap items-center gap-1 max-w-xs">
@@ -642,18 +642,18 @@ export default function OwnerTeachersPage() {
                         key={cls.id}
                         href={`/owner/classes/${cls.id}`}
                         title={`View ${cls.name}`}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-[#FAF9F6] border border-[#E4E1DA] text-[#1F5C4D] hover:border-[#1F5C4D] hover:bg-[#E6F0EC] transition-colors"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-background border border-border text-primary hover:border-primary hover:bg-primary-soft transition-colors"
                       >
                         <span>{cls.name}</span>
                         {cls.isMultiTeacher && (
-                          <span className="text-[9px] bg-[#E6F0EC] text-[#1F5C4D] px-1 py-0.2 rounded font-semibold">
+                          <span className="text-[9px] bg-primary-soft text-primary px-1 py-0.2 rounded font-semibold">
                             Co-taught
                           </span>
                         )}
                       </a>
                     ))}
                     {classes.length > 3 && (
-                      <span className="text-[10px] text-[#5F6670] font-medium self-center">
+                      <span className="text-[10px] text-text-muted font-medium self-center">
                         +{classes.length - 3} more
                       </span>
                     )}
@@ -666,9 +666,9 @@ export default function OwnerTeachersPage() {
               header: "Contact",
               render: (teacher) => (
                 <div className="text-xs">
-                  <div className="text-[#1C1F23]">{teacher.email}</div>
+                  <div className="text-text-main">{teacher.email}</div>
                   {teacher.phone && (
-                    <div className="text-[#5F6670] tabular-nums mt-0.5">{teacher.phone}</div>
+                    <div className="text-text-muted tabular-nums mt-0.5">{teacher.phone}</div>
                   )}
                 </div>
               ),
@@ -678,12 +678,12 @@ export default function OwnerTeachersPage() {
               header: "Public Site",
               render: (teacher) => (
                 teacher.showOnPublicSite ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1F5C4D] bg-[#E6F0EC] px-2 py-0.5 rounded">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary bg-primary-soft px-2 py-0.5 rounded">
                     <Globe className="w-3 h-3" />
                     Visible
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5F6670] bg-[#FAF9F6] border border-[#E4E1DA] px-2 py-0.5 rounded">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-text-muted bg-background border border-border px-2 py-0.5 rounded">
                     <EyeOff className="w-3 h-3" />
                     Hidden
                   </span>
@@ -711,7 +711,7 @@ export default function OwnerTeachersPage() {
                     onClick={() => openEditSheet(teacher)}
                     title={`Edit ${teacher.name}`}
                     aria-label={`Edit ${teacher.name}`}
-                    className="w-8 h-8 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#1F5C4D] hover:bg-[#E6F0EC] border border-[#E4E1DA] hover:border-[#1F5C4D]/30 transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-md flex items-center justify-center text-text-muted hover:text-primary hover:bg-primary-soft border border-border hover:border-primary/30 transition-colors cursor-pointer"
                   >
                     <Edit className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
@@ -721,10 +721,10 @@ export default function OwnerTeachersPage() {
                     onClick={() => setStatusDialogTeacher(teacher)}
                     title={teacher.active ? `Deactivate ${teacher.name}` : `Activate ${teacher.name}`}
                     aria-label={teacher.active ? `Deactivate ${teacher.name}` : `Activate ${teacher.name}`}
-                    className={`w-8 h-8 rounded-md flex items-center justify-center border border-[#E4E1DA] transition-colors cursor-pointer ${
+                    className={`w-8 h-8 rounded-md flex items-center justify-center border border-border transition-colors cursor-pointer ${
                       teacher.active
-                        ? "text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] hover:border-[#A32A2A]/30"
-                        : "text-[#1F5C4D] hover:bg-[#E6F0EC] hover:border-[#1F5C4D]/30"
+                        ? "text-text-muted hover:text-danger-text hover:bg-danger-bg hover:border-danger-text/30"
+                        : "text-primary hover:bg-primary-soft hover:border-primary/30"
                     }`}
                   >
                     {teacher.active ? (
@@ -739,7 +739,7 @@ export default function OwnerTeachersPage() {
                     onClick={() => setDeleteStep1Teacher(teacher)}
                     title={`Delete ${teacher.name}`}
                     aria-label={`Delete ${teacher.name}`}
-                    className="w-8 h-8 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] border border-[#E4E1DA] hover:border-[#A32A2A]/30 transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-md flex items-center justify-center text-text-muted hover:text-danger-text hover:bg-danger-bg border border-border hover:border-danger-text/30 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
@@ -785,19 +785,19 @@ export default function OwnerTeachersPage() {
                     <img
                       src={teacher.photoUrl}
                       alt={teacher.name}
-                      className="w-11 h-11 rounded-full object-cover border border-[#E4E1DA] shrink-0"
+                      className="w-11 h-11 rounded-full object-cover border border-border shrink-0"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-full bg-[#E6F0EC] text-[#1F5C4D] flex items-center justify-center font-semibold text-sm border border-[#E4E1DA] shrink-0">
+                    <div className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center font-semibold text-sm border border-border shrink-0">
                       {teacher.name.charAt(0).toUpperCase()}
                     </div>
                   )}
 
                   <div>
-                    <h3 className="font-semibold text-sm text-[#1C1F23] flex items-center gap-2">
+                    <h3 className="font-semibold text-sm text-text-main flex items-center gap-2">
                       <span>{teacher.name}</span>
                     </h3>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5F6670] mt-0.5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted mt-0.5">
                       <span className="flex items-center gap-1">
                         <Mail className="w-3.5 h-3.5" strokeWidth={1.75} />
                         {teacher.email}
@@ -819,12 +819,12 @@ export default function OwnerTeachersPage() {
                     label={teacher.active ? "Active" : "Deactivated"}
                   />
                   {teacher.showOnPublicSite ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-[#1F5C4D]">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-primary">
                       <Globe className="w-3 h-3" strokeWidth={1.75} />
                       Public
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-[#5F6670]">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-text-muted">
                       <EyeOff className="w-3 h-3" strokeWidth={1.75} />
                       Hidden
                     </span>
@@ -834,22 +834,22 @@ export default function OwnerTeachersPage() {
 
               {/* Bio summary */}
               {teacher.bio && (
-                <p className="text-xs text-[#5F6670] line-clamp-2 italic bg-[#FAF9F6] p-2 rounded border border-[#E4E1DA]">
+                <p className="text-xs text-text-muted line-clamp-2 italic bg-background p-2 rounded border border-border">
                   &ldquo;{teacher.bio}&rdquo;
                 </p>
               )}
 
               {/* Subjects */}
               {teacher.subjects && teacher.subjects.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E4E1DA]">
-                  <span className="text-[11px] font-medium text-[#5F6670] flex items-center gap-1 mr-1">
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-border">
+                  <span className="text-[11px] font-medium text-text-muted flex items-center gap-1 mr-1">
                     <BookOpen className="w-3 h-3" strokeWidth={1.75} />
                     Subjects:
                   </span>
                   {teacher.subjects.map((subj) => (
                     <span
                       key={subj}
-                      className="px-2 py-0.5 text-[11px] rounded bg-[#FAF9F6] border border-[#E4E1DA] text-[#1C1F23]"
+                      className="px-2 py-0.5 text-[11px] rounded bg-background border border-border text-text-main"
                     >
                       {subj}
                     </span>
@@ -858,9 +858,9 @@ export default function OwnerTeachersPage() {
               )}
 
               {/* Assigned Classes */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E4E1DA]">
-                <span className="text-[11px] font-medium text-[#5F6670] flex items-center gap-1 mr-1">
-                  <GraduationCap className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.75} />
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-border">
+                <span className="text-[11px] font-medium text-text-muted flex items-center gap-1 mr-1">
+                  <GraduationCap className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
                   Assigned Classes:
                 </span>
                 {teacher.assignedClasses && teacher.assignedClasses.length > 0 ? (
@@ -869,29 +869,29 @@ export default function OwnerTeachersPage() {
                       key={cls.id}
                       href={`/owner/classes/${cls.id}`}
                       title={`View ${cls.name}`}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-[#FAF9F6] border border-[#E4E1DA] text-[#1F5C4D] hover:border-[#1F5C4D] hover:bg-[#E6F0EC] transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-background border border-border text-primary hover:border-primary hover:bg-primary-soft transition-colors"
                     >
                       <span>{cls.name}</span>
                       {cls.isMultiTeacher && (
-                        <span className="text-[9px] bg-[#E6F0EC] text-[#1F5C4D] px-1 py-0.2 rounded font-semibold">
+                        <span className="text-[9px] bg-primary-soft text-primary px-1 py-0.2 rounded font-semibold">
                           Co-taught
                         </span>
                       )}
                     </a>
                   ))
                 ) : (
-                  <span className="text-xs text-[#5F6670] italic">None (Available for scheduling)</span>
+                  <span className="text-xs text-text-muted italic">None (Available for scheduling)</span>
                 )}
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-[#E4E1DA]">
+              <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-border">
                 <button
                   type="button"
                   onClick={() => openEditSheet(teacher)}
                   title={`Edit ${teacher.name}`}
                   aria-label={`Edit ${teacher.name}`}
-                  className="w-8 h-8 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#1F5C4D] hover:bg-[#E6F0EC] border border-[#E4E1DA] hover:border-[#1F5C4D]/30 transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-md flex items-center justify-center text-text-muted hover:text-primary hover:bg-primary-soft border border-border hover:border-primary/30 transition-colors cursor-pointer"
                 >
                   <Edit className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </button>
@@ -901,10 +901,10 @@ export default function OwnerTeachersPage() {
                   onClick={() => setStatusDialogTeacher(teacher)}
                   title={teacher.active ? `Deactivate ${teacher.name}` : `Activate ${teacher.name}`}
                   aria-label={teacher.active ? `Deactivate ${teacher.name}` : `Activate ${teacher.name}`}
-                  className={`w-8 h-8 rounded-md flex items-center justify-center border border-[#E4E1DA] transition-colors cursor-pointer ${
+                  className={`w-8 h-8 rounded-md flex items-center justify-center border border-border transition-colors cursor-pointer ${
                     teacher.active
-                      ? "text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] hover:border-[#A32A2A]/30"
-                      : "text-[#1F5C4D] hover:bg-[#E6F0EC] hover:border-[#1F5C4D]/30"
+                      ? "text-text-muted hover:text-danger-text hover:bg-danger-bg hover:border-danger-text/30"
+                      : "text-primary hover:bg-primary-soft hover:border-primary/30"
                   }`}
                 >
                   {teacher.active ? (
@@ -919,7 +919,7 @@ export default function OwnerTeachersPage() {
                   onClick={() => setDeleteStep1Teacher(teacher)}
                   title={`Delete ${teacher.name}`}
                   aria-label={`Delete ${teacher.name}`}
-                  className="w-8 h-8 rounded-md flex items-center justify-center text-[#5F6670] hover:text-[#A32A2A] hover:bg-[#FBE9E7] border border-[#E4E1DA] hover:border-[#A32A2A]/30 transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-md flex items-center justify-center text-text-muted hover:text-danger-text hover:bg-danger-bg border border-border hover:border-danger-text/30 transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </button>
@@ -937,7 +937,7 @@ export default function OwnerTeachersPage() {
       >
         <form onSubmit={handleSaveTeacher} className="flex flex-col gap-4">
           {formError && (
-            <div className="p-3 text-xs text-[#A32A2A] bg-[#FBE9E7] border border-[#A32A2A]/20 rounded">
+            <div className="p-3 text-xs text-danger-text bg-danger-bg border border-danger-text/20 rounded">
               {formError}
             </div>
           )}
@@ -999,7 +999,7 @@ export default function OwnerTeachersPage() {
                 <button
                   type="button"
                   onClick={() => setShowPasswordInput(!showPasswordInput)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5F6670] hover:text-[#1C1F23] p-1"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-1"
                   aria-label={showPasswordInput ? "Hide password" : "Show password"}
                 >
                   {showPasswordInput ? (
@@ -1019,10 +1019,10 @@ export default function OwnerTeachersPage() {
                 <img
                   src={formPhotoUrl}
                   alt="Preview"
-                  className="w-12 h-12 rounded-full object-cover border border-[#E4E1DA]"
+                  className="w-12 h-12 rounded-full object-cover border border-border"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-full bg-[#FAF9F6] border border-[#E4E1DA] flex items-center justify-center text-[#5F6670]">
+                <div className="w-12 h-12 rounded-full bg-background border border-border flex items-center justify-center text-text-muted">
                   <Upload className="w-5 h-5" strokeWidth={1.75} />
                 </div>
               )}
@@ -1037,16 +1037,16 @@ export default function OwnerTeachersPage() {
                 />
                 <label
                   htmlFor="teacher-photo"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#E4E1DA] rounded bg-white text-[#1C1F23] cursor-pointer hover:bg-[#FAF9F6] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-border rounded bg-white text-text-main cursor-pointer hover:bg-background transition-colors"
                 >
-                  <Upload className="w-3.5 h-3.5 text-[#1F5C4D]" strokeWidth={1.75} />
+                  <Upload className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
                   <span>{uploadingPhoto ? "Uploading..." : formPhotoUrl ? "Change Photo" : "Upload Photo"}</span>
                 </label>
                 {formPhotoUrl && (
                   <button
                     type="button"
                     onClick={() => setFormPhotoUrl("")}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-[#A32A2A]/20 rounded bg-white text-[#A32A2A] hover:bg-[#FBE9E7] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-danger-text/20 rounded bg-white text-danger-text hover:bg-danger-bg transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Remove Photo</span>
@@ -1063,7 +1063,7 @@ export default function OwnerTeachersPage() {
             hint="Select all subjects this teacher is qualified to teach."
           >
             {availableSubjects.length === 0 ? (
-              <p className="text-xs text-[#5F6670] italic">
+              <p className="text-xs text-text-muted italic">
                 No subjects defined yet. Add subjects in More &gt; Grades &amp; Subjects.
               </p>
             ) : (
@@ -1077,8 +1077,8 @@ export default function OwnerTeachersPage() {
                       onClick={() => toggleSubjectSelection(subject)}
                       className={`px-3 py-1.5 text-xs rounded border transition-colors ${
                         isSelected
-                          ? "bg-[#1F5C4D] text-white border-[#1F5C4D]"
-                          : "bg-white text-[#1C1F23] border-[#E4E1DA] hover:bg-[#FAF9F6]"
+                          ? "bg-primary text-on-primary border-primary"
+                          : "bg-white text-text-main border-border hover:bg-background"
                       }`}
                     >
                       {subject}
@@ -1101,12 +1101,12 @@ export default function OwnerTeachersPage() {
           </Field>
 
           {/* Public Profile Visibility Switch */}
-          <div className="flex items-center justify-between p-3 rounded border border-[#E4E1DA] bg-[#FAF9F6]">
+          <div className="flex items-center justify-between p-3 rounded border border-border bg-background">
             <div>
-              <span className="text-xs font-semibold text-[#1C1F23] block">
+              <span className="text-xs font-semibold text-text-main block">
                 Show on Public Website
               </span>
-              <span className="text-[11px] text-[#5F6670] block">
+              <span className="text-[11px] text-text-muted block">
                 Display teacher bio and subjects on public faculty page (phone &amp; email remain private).
               </span>
             </div>
@@ -1114,7 +1114,7 @@ export default function OwnerTeachersPage() {
               type="checkbox"
               checked={formShowOnPublic}
               onChange={(e) => setFormShowOnPublic(e.target.checked)}
-              className="w-5 h-5 accent-[#1F5C4D] rounded cursor-pointer"
+              className="w-5 h-5 accent-primary rounded cursor-pointer"
             />
           </div>
 
@@ -1146,52 +1146,52 @@ export default function OwnerTeachersPage() {
         title="Teacher Account & Login Created"
       >
         <div className="flex flex-col gap-4">
-          <div className="p-3.5 bg-[#E6F0EC] border border-[#1F5C4D]/25 rounded-[6px] text-xs text-[#1F5C4D]">
+          <div className="p-3.5 bg-primary-soft border border-primary/25 rounded-[6px] text-xs text-primary">
             <div className="flex items-center gap-2 font-semibold mb-1 text-sm">
-              <CheckCircle2 className="w-4 h-4 text-[#1F5C4D] shrink-0" strokeWidth={2} />
+              <CheckCircle2 className="w-4 h-4 text-primary shrink-0" strokeWidth={2} />
               <span>Login Account Provisioned</span>
             </div>
-            <p className="text-[#3A4048]">
+            <p className="text-text-main">
               An official faculty account for <strong>{newTeacherName}</strong> was created in the <strong>{newTeacherCollege} App</strong>.
             </p>
           </div>
 
           {/* Email dispatch feedback */}
           {emailDelivered ? (
-            <div className="p-3 bg-[#E6F0EC]/60 border border-[#1F5C4D]/20 rounded-[6px] text-xs text-[#1F5C4D] flex items-center gap-2">
-              <Mail className="w-4 h-4 shrink-0 text-[#1F5C4D]" />
+            <div className="p-3 bg-primary-soft/60 border border-primary/20 rounded-[6px] text-xs text-primary flex items-center gap-2">
+              <Mail className="w-4 h-4 shrink-0 text-primary" />
               <span>Automated welcome email sent to <strong>{newTeacherEmail}</strong>.</span>
             </div>
           ) : (
-            <div className="p-3 bg-[#FAF9F6] border border-[#E4E1DA] rounded-[6px] text-xs text-[#5F6670] flex items-start gap-2">
-              <Mail className="w-4 h-4 text-[#1F5C4D] shrink-0 mt-0.5" />
+            <div className="p-3 bg-background border border-border rounded-[6px] text-xs text-text-muted flex items-start gap-2">
+              <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <div>
-                <span className="font-medium text-[#1C1F23] block mb-0.5">Automated Email Dispatched</span>
+                <span className="font-medium text-text-main block mb-0.5">Automated Email Dispatched</span>
                 <span>Welcome email queued in system for <strong>{newTeacherEmail}</strong>. You can also share the login credentials below directly.</span>
               </div>
             </div>
           )}
 
           {/* Login Details Card */}
-          <div className="space-y-3 p-3.5 rounded-[6px] border border-[#E4E1DA] bg-white">
-            <div className="text-[11px] font-bold text-[#5F6670] uppercase tracking-wider">
+          <div className="space-y-3 p-3.5 rounded-[6px] border border-border bg-white">
+            <div className="text-[11px] font-bold text-text-muted uppercase tracking-wider">
               Faculty Login Credentials
             </div>
 
             {/* Email Field */}
             <div>
-              <div className="flex items-center justify-between text-xs text-[#5F6670] mb-1">
+              <div className="flex items-center justify-between text-xs text-text-muted mb-1">
                 <span>Email Address:</span>
                 <button
                   type="button"
                   onClick={copyEmail}
-                  className="inline-flex items-center gap-1 text-[11px] text-[#1F5C4D] font-medium hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] text-primary font-medium hover:underline cursor-pointer"
                 >
                   {copiedEmail ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                   <span>{copiedEmail ? "Copied" : "Copy"}</span>
                 </button>
               </div>
-              <div className="p-2 rounded bg-[#FAF9F6] border border-[#E4E1DA] text-xs font-mono font-medium text-[#1C1F23]">
+              <div className="p-2 rounded bg-background border border-border text-xs font-mono font-medium text-text-main">
                 {newTeacherEmail}
               </div>
             </div>
@@ -1199,13 +1199,13 @@ export default function OwnerTeachersPage() {
             {/* Password Field */}
             {newTeacherPassword && (
               <div>
-                <div className="flex items-center justify-between text-xs text-[#5F6670] mb-1">
+                <div className="flex items-center justify-between text-xs text-text-muted mb-1">
                   <span>Initial Password:</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setShowCreatedPassword(!showCreatedPassword)}
-                      className="inline-flex items-center gap-1 text-[11px] text-[#5F6670] hover:text-[#1C1F23] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] text-text-muted hover:text-text-main cursor-pointer"
                     >
                       {showCreatedPassword ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       <span>{showCreatedPassword ? "Hide" : "Show"}</span>
@@ -1213,14 +1213,14 @@ export default function OwnerTeachersPage() {
                     <button
                       type="button"
                       onClick={copyPassword}
-                      className="inline-flex items-center gap-1 text-[11px] text-[#1F5C4D] font-medium hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] text-primary font-medium hover:underline cursor-pointer"
                     >
                       {copiedPassword ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                       <span>{copiedPassword ? "Copied" : "Copy"}</span>
                     </button>
                   </div>
                 </div>
-                <div className="p-2 rounded bg-[#FAF9F6] border border-[#E4E1DA] text-xs font-mono font-bold text-[#1F5C4D]">
+                <div className="p-2 rounded bg-background border border-border text-xs font-mono font-bold text-primary">
                   {showCreatedPassword ? newTeacherPassword : "••••••••••••"}
                 </div>
               </div>
@@ -1229,18 +1229,18 @@ export default function OwnerTeachersPage() {
             {/* Setup Link Field */}
             {setupLink && (
               <div>
-                <div className="flex items-center justify-between text-xs text-[#5F6670] mb-1">
+                <div className="flex items-center justify-between text-xs text-text-muted mb-1">
                   <span>Password Reset / Direct Link:</span>
                   <button
                     type="button"
                     onClick={copySetupLink}
-                    className="inline-flex items-center gap-1 text-[11px] text-[#1F5C4D] font-medium hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] text-primary font-medium hover:underline cursor-pointer"
                   >
                     {copiedLink ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                     <span>{copiedLink ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
-                <div className="p-2 rounded bg-[#FAF9F6] border border-[#E4E1DA] text-[11px] font-mono text-[#5F6670] truncate">
+                <div className="p-2 rounded bg-background border border-border text-[11px] font-mono text-text-muted truncate">
                   {setupLink}
                 </div>
               </div>
@@ -1249,18 +1249,18 @@ export default function OwnerTeachersPage() {
             {/* Portal Link */}
             {newTeacherLoginUrl && (
               <div>
-                <div className="flex items-center justify-between text-xs text-[#5F6670] mb-1">
+                <div className="flex items-center justify-between text-xs text-text-muted mb-1">
                   <span>Portal Login URL:</span>
                   <button
                     type="button"
                     onClick={copyLoginUrl}
-                    className="inline-flex items-center gap-1 text-[11px] text-[#1F5C4D] font-medium hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] text-primary font-medium hover:underline cursor-pointer"
                   >
                     {copiedLoginUrl ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                     <span>{copiedLoginUrl ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
-                <div className="p-2 rounded bg-[#FAF9F6] border border-[#E4E1DA] text-xs font-mono text-[#1C1F23] truncate">
+                <div className="p-2 rounded bg-background border border-border text-xs font-mono text-text-main truncate">
                   {newTeacherLoginUrl}
                 </div>
               </div>
@@ -1276,7 +1276,7 @@ export default function OwnerTeachersPage() {
           >
             {copiedDetails ? (
               <>
-                <Check className="w-4 h-4 text-[#1F5C4D]" strokeWidth={2} />
+                <Check className="w-4 h-4 text-primary" strokeWidth={2} />
                 <span>Copied All Login Details to Clipboard!</span>
               </>
             ) : (
@@ -1333,13 +1333,13 @@ export default function OwnerTeachersPage() {
         title={`Delete Teacher from ${activeYear || "Academic Year"}: ${deleteStep1Teacher?.name || ""}?`}
         description={
           deleteStep1Teacher ? (
-            <div className="space-y-2.5 text-xs text-[#5F6670]">
+            <div className="space-y-2.5 text-xs text-text-muted">
               <p>
                 This will remove <strong>{deleteStep1Teacher.name}</strong> from{" "}
                 <strong>{activeYear ? `Academic Year ${activeYear}` : "the current academic year"}</strong> and future activities.
               </p>
               {deleteStep1Teacher.assignedClasses && deleteStep1Teacher.assignedClasses.length > 0 && (
-                <div className="p-2.5 rounded bg-[#FBE9E7] border border-[#A32A2A]/20 text-[#A32A2A]">
+                <div className="p-2.5 rounded bg-danger-bg border border-danger-text/20 text-danger-text">
                   <strong className="block mb-1 font-semibold">
                     Warning: Currently assigned to {deleteStep1Teacher.assignedClasses.length} class(es):
                   </strong>
@@ -1379,7 +1379,7 @@ export default function OwnerTeachersPage() {
         description={`Type "${deleteStep2Teacher?.name || ""}" or "DELETE" below to confirm deletion for ${activeYear ? `Academic Year ${activeYear}` : "current academic year"}.`}
       >
         <form onSubmit={handleConfirmDeleteTeacher} className="flex flex-col gap-4 py-1">
-          <div className="p-3.5 rounded-[6px] bg-[#FBE9E7]/80 border border-[#A32A2A]/30 flex items-start gap-2.5 text-xs text-[#A32A2A]">
+          <div className="p-3.5 rounded-[6px] bg-danger-bg/80 border border-danger-text/30 flex items-start gap-2.5 text-xs text-danger-text">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} />
             <div>
               <strong className="block mb-0.5 text-sm">

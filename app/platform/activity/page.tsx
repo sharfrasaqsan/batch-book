@@ -77,7 +77,7 @@ export default function PlatformActivityPage() {
             aria-label="Filter by college"
             value={collegeFilter}
             onChange={(e) => setCollegeFilter(e.target.value)}
-            className="h-9 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] px-3 text-sm"
+            className="h-9 rounded-[6px] border border-border bg-surface text-text-main px-3 text-sm"
           >
             <option value="all">All Colleges</option>
             {collegeOptions.map((c) => (
@@ -90,7 +90,7 @@ export default function PlatformActivityPage() {
             aria-label="Filter by action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="h-9 rounded-[6px] border border-[#E4E1DA] bg-[#FFFFFF] text-[#1C1F23] px-3 text-sm"
+            className="h-9 rounded-[6px] border border-border bg-surface text-text-main px-3 text-sm"
           >
             <option value="all">All Actions</option>
             {actionOptions.map((a) => (
@@ -108,12 +108,12 @@ export default function PlatformActivityPage() {
           <Skeleton className="h-16 w-full rounded-[6px]" />
         </div>
       ) : filteredItems.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-[#5F6670]">
+        <Card className="p-8 text-center text-sm text-text-muted">
           No platform activity recorded yet.
         </Card>
       ) : (
         <>
-          <Card className="divide-y divide-[#E4E1DA]">
+          <Card className="divide-y divide-border">
             {filteredItems
               .slice((currentPage - 1) * pageSize, currentPage * pageSize)
               .map((item) => {
@@ -123,17 +123,17 @@ export default function PlatformActivityPage() {
             return (
               <div key={item.id} className="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-[6px] bg-[#E6F0EC] border border-[#C2DDD4] text-[#1F5C4D] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-[6px] bg-primary-soft border border-primary/30 text-primary flex items-center justify-center shrink-0 mt-0.5">
                     <Activity className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                   <div>
-                    <div className="text-sm font-medium text-[#1C1F23]">
+                    <div className="text-sm font-medium text-text-main">
                       {formatActionLabel(item.action)}{" "}
-                      <span className="text-[#5F6670] font-normal">
+                      <span className="text-text-muted font-normal">
                         — {item.collegeName}
                       </span>
                     </div>
-                    <div className="text-xs text-[#5F6670] mt-0.5">
+                    <div className="text-xs text-text-muted mt-0.5">
                       By {item.whoLabel || item.who}
                     </div>
                     {entries.length > 0 && (
@@ -141,9 +141,9 @@ export default function PlatformActivityPage() {
                         {entries.map(([k, v]) => (
                           <span
                             key={k}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#F5F4F0] text-[11px] text-[#1C1F23]"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-background text-[11px] text-text-main"
                           >
-                            <span className="text-[#5F6670]">{k}:</span>
+                            <span className="text-text-muted">{k}:</span>
                             <span className="font-mono">{formatValue(v)}</span>
                           </span>
                         ))}
@@ -151,7 +151,7 @@ export default function PlatformActivityPage() {
                     )}
                   </div>
                 </div>
-                <div className="text-xs text-[#5F6670] shrink-0">
+                <div className="text-xs text-text-muted shrink-0">
                   {new Date(item.at).toLocaleString()}
                 </div>
               </div>

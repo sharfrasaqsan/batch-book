@@ -103,7 +103,7 @@ export default function StartNextYearPage() {
         <div>
           <Link
             href="/owner/more"
-            className="inline-flex items-center text-xs font-medium text-[#1F5C4D] hover:underline min-h-[36px]"
+            className="inline-flex items-center text-xs font-medium text-primary hover:underline min-h-[36px]"
           >
             <ArrowLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} />
             Back to More
@@ -149,11 +149,11 @@ export default function StartNextYearPage() {
           </div>
         ) : alreadyPromoted ? (
           <Card className="flex flex-col gap-3">
-            <div className="flex items-center gap-2 text-[#1F5C4D]">
+            <div className="flex items-center gap-2 text-primary">
               <CheckCircle2 className="w-5 h-5 shrink-0" strokeWidth={1.75} />
               <CardTitle>Academic Year Already Promoted</CardTitle>
             </div>
-            <p className="text-xs text-[#5F6670] leading-relaxed">
+            <p className="text-xs text-text-muted leading-relaxed">
               The next academic year ({alreadyPromotedTo}) has already been started from {currentYear}. By rule, promotion cannot be run twice for the same academic year.
             </p>
             <div className="mt-2">
@@ -168,27 +168,27 @@ export default function StartNextYearPage() {
           </Card>
         ) : result ? (
           <Card className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 text-[#1F5C4D]">
+            <div className="flex items-center gap-2 text-primary">
               <CheckCircle2 className="w-5 h-5 shrink-0" strokeWidth={2} />
               <CardTitle>Academic Year {nextYear} Successfully Started!</CardTitle>
             </div>
 
-            <div className="flex flex-col gap-2.5 text-xs divide-y divide-[#E4E1DA]">
+            <div className="flex flex-col gap-2.5 text-xs divide-y divide-border">
               <div className="flex justify-between py-1.5">
-                <span className="text-[#5F6670]">Promoted Students</span>
-                <span className="font-semibold text-[#1C1F23] tabular-nums">
+                <span className="text-text-muted">Promoted Students</span>
+                <span className="font-semibold text-text-main tabular-nums">
                   {result.promotedCount} students (advanced +1 grade)
                 </span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-[#5F6670]">Graduated Students</span>
-                <span className="font-semibold text-[#1C1F23] tabular-nums">
+                <span className="text-text-muted">Graduated Students</span>
+                <span className="font-semibold text-text-main tabular-nums">
                   {result.finishedCount} Grade 13 students (Finished list)
                 </span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-[#5F6670]">Active Year Set To</span>
-                <span className="font-semibold text-[#1F5C4D] tabular-nums">
+                <span className="text-text-muted">Active Year Set To</span>
+                <span className="font-semibold text-primary tabular-nums">
                   Year {nextYear}
                 </span>
               </div>
@@ -208,29 +208,29 @@ export default function StartNextYearPage() {
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-2">
-                  <CalendarPlus className="w-4 h-4 text-[#1F5C4D]" strokeWidth={1.75} />
+                  <CalendarPlus className="w-4 h-4 text-primary" strokeWidth={1.75} />
                   <CardTitle>Promotion Transition Rules</CardTitle>
                 </div>
-                <p className="text-xs text-[#5F6670] mt-1">
+                <p className="text-xs text-text-muted mt-1">
                   Creating Year {nextYear} from Year {currentYear} executes the following:
                 </p>
               </CardHeader>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#1C1F23]">
-                <div className="p-3 bg-[#FAF9F6] rounded-[6px] border border-[#E4E1DA]">
-                  <strong className="block text-[#1F5C4D] mb-1">Student Grades</strong>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-text-main">
+                <div className="p-3 bg-background rounded-[6px] border border-border">
+                  <strong className="block text-primary mb-1">Student Grades</strong>
                   <span>Each active student grade advances by exactly 1 level (e.g. Grade 10 becomes Grade 11).</span>
                 </div>
-                <div className="p-3 bg-[#FAF9F6] rounded-[6px] border border-[#E4E1DA]">
-                  <strong className="block text-[#1F5C4D] mb-1">Grade 13 Students</strong>
+                <div className="p-3 bg-background rounded-[6px] border border-border">
+                  <strong className="block text-primary mb-1">Grade 13 Students</strong>
                   <span>Moved to the <em>Finished list</em> in Year {nextYear} for owner review.</span>
                 </div>
-                <div className="p-3 bg-[#FAF9F6] rounded-[6px] border border-[#E4E1DA]">
-                  <strong className="block text-[#1F5C4D] mb-1">Faculty Records</strong>
+                <div className="p-3 bg-background rounded-[6px] border border-border">
+                  <strong className="block text-primary mb-1">Faculty Records</strong>
                   <span>Teachers are permanent records and carry over automatically.</span>
                 </div>
-                <div className="p-3 bg-[#FAF9F6] rounded-[6px] border border-[#E4E1DA]">
-                  <strong className="block text-[#1F5C4D] mb-1">Fresh Year State</strong>
+                <div className="p-3 bg-background rounded-[6px] border border-border">
+                  <strong className="block text-primary mb-1">Fresh Year State</strong>
                   <span>Classes, timetable slots, and fee enrolments start fresh for {nextYear}.</span>
                 </div>
               </div>
