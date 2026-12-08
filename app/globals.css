@@ -18,9 +18,11 @@
   --color-success-bg: var(--success-bg);
   --color-success-border: var(--success-border);
   --color-warning: var(--warning);
+  --color-warning-text: var(--warning);
   --color-warning-bg: var(--warning-bg);
   --color-warning-border: var(--warning-border);
   --color-danger: var(--danger);
+  --color-danger-text: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-danger-border: var(--danger-border);
   --color-focus-ring: var(--focus-ring);

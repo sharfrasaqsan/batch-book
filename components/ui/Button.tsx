@@ -23,7 +23,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium transition-colors select-none rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed";
+      "inline-flex items-center justify-center font-medium transition-colors select-none rounded-[6px] focus-visible:outline-2 focus-visible:outline-primary/40 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
 
     const sizeStyles = {
       sm: "min-h-[36px] px-3 py-1.5 text-xs",
@@ -33,13 +33,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary:
-        "bg-primary text-on-primary border border-primary hover:bg-primary-hover",
+        "bg-primary text-on-primary border border-primary hover:bg-primary-hover active:bg-primary-hover",
       secondary:
-        "bg-surface text-text-main border border-border hover:bg-background",
+        "bg-surface text-text-main border border-border hover:bg-background active:bg-primary-soft/40",
       quiet:
         "bg-transparent text-primary border border-transparent hover:bg-primary-soft active:bg-primary-soft-hover",
       danger:
-        "bg-danger-text text-on-primary border border-danger-text hover:opacity-90",
+        "bg-danger text-on-primary border border-danger hover:opacity-90 active:opacity-80",
     }[variant];
 
     const widthStyle = fullWidth ? "w-full" : "";

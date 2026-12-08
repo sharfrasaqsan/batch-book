@@ -24,7 +24,7 @@ describe("Button Component", () => {
 
     rerender(<Button variant="danger">Delete</Button>);
     btn = screen.getByRole("button", { name: /delete/i });
-    expect(btn.className).toContain("bg-danger-text");
+    expect(btn.className).toContain("bg-danger");
   });
 
   it("handles loading state by disabling button and showing loading indicator", () => {

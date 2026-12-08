@@ -78,7 +78,7 @@ export default function ChooseCollegePage() {
         </div>
 
         {error && (
-          <Card className="p-3 bg-danger-bg border-danger-border text-danger-text text-sm">
+          <Card className="p-3 bg-danger-bg border-danger-border text-danger text-sm">
             {error}
           </Card>
         )}

@@ -154,7 +154,7 @@ export function DataTable<T>({
                 return (
                   <tr
                     key={keyExtractor(item, idx)}
-                    className="hover:bg-background transition-colors group"
+                    className="hover:bg-primary-soft/40 transition-colors group"
                   >
                     {columns.map((col) => {
                       const alignClass =

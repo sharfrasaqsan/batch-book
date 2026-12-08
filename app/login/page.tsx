@@ -383,7 +383,7 @@ export default function LoginPage() {
       <div className="hidden lg:flex lg:col-span-5 xl:col-span-5 bg-primary text-on-primary p-10 xl:p-14 flex-col justify-between relative overflow-hidden border-r border-border shadow-xl">
         {/* Decorative background orbs & mesh */}
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-on-primary/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-black/25 rounded-full blur-3xl pointer-events-none" />
 
         {/* Top Branding & Return Link */}
         <div className="relative z-10 flex items-center justify-between">
@@ -392,12 +392,12 @@ export default function LoginPage() {
             className="flex items-center gap-2.5 group"
             title="Return to public college website"
           >
-            <Logo variant="lockup" size="md" color="mono" />
+            <Logo variant="lockup" size="md" color="white" />
           </Link>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-on-primary/85 hover:text-on-primary bg-on-primary/10 hover:bg-on-primary/15 border border-on-primary/15 px-3 py-1.5 rounded-full transition-all text-[11.5px] font-medium"
+            className="inline-flex items-center gap-1.5 text-xs text-white/85 hover:text-white bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 rounded-full transition-all text-[11.5px] font-medium"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Public Site</span>
@@ -407,56 +407,56 @@ export default function LoginPage() {
         {/* Center Institutional Features Showcase */}
         <div className="relative z-10 my-auto py-10 flex flex-col gap-6 max-w-lg">
           <div>
-            <span className="text-accent text-xs font-semibold uppercase tracking-wider block mb-2">
+            <span className="text-white/90 text-xs font-semibold uppercase tracking-wider block mb-2">
               Integrated Campus Administration
             </span>
-            <h2 className="text-3xl xl:text-4xl font-serif font-bold leading-tight text-on-primary tracking-tight">
+            <h2 className="text-3xl xl:text-4xl font-serif font-bold leading-tight text-white tracking-tight">
               Empowering Academic Excellence &amp; Operations.
             </h2>
-            <p className="text-xs xl:text-sm text-on-primary/80 mt-3 leading-relaxed">
+            <p className="text-xs xl:text-sm text-white/80 mt-3 leading-relaxed">
               A comprehensive institutional platform engineered for college leadership, administrative staff, and faculty educators.
             </p>
           </div>
 
           {/* Three Feature Highlights */}
           <div className="flex flex-col gap-3.5 mt-2">
-            <div className="p-3.5 rounded-[10px] bg-on-primary/5 border border-on-primary/15 backdrop-blur-xs flex items-start gap-3.5 hover:bg-on-primary/10 transition-colors">
-              <div className="w-8 h-8 rounded-lg bg-on-primary/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
+            <div className="p-3.5 rounded-[10px] bg-white/10 border border-white/15 backdrop-blur-xs flex items-start gap-3.5 hover:bg-white/15 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-white/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                 <Calendar className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-semibold text-on-primary">
+                <h4 className="text-xs font-semibold text-white">
                   Conflict-Free Master Timetable
                 </h4>
-                <p className="text-[11px] text-on-primary/75 mt-0.5 leading-normal">
+                <p className="text-[11px] text-white/75 mt-0.5 leading-normal">
                   Multi-room clash enforcement, faculty allocation, and non-repeating extra session scheduling.
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-[10px] bg-on-primary/5 border border-on-primary/15 backdrop-blur-xs flex items-start gap-3.5 hover:bg-on-primary/10 transition-colors">
-              <div className="w-8 h-8 rounded-lg bg-on-primary/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
+            <div className="p-3.5 rounded-[10px] bg-white/10 border border-white/15 backdrop-blur-xs flex items-start gap-3.5 hover:bg-white/15 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-white/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                 <CreditCard className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-semibold text-on-primary">
+                <h4 className="text-xs font-semibold text-white">
                   Fee Tracking &amp; Faculty Payroll
                 </h4>
-                <p className="text-[11px] text-on-primary/75 mt-0.5 leading-normal">
+                <p className="text-[11px] text-white/75 mt-0.5 leading-normal">
                   Real-time student collection receipts, admission fee tracking, and automated teacher revenue shares.
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-[10px] bg-on-primary/5 border border-on-primary/15 backdrop-blur-xs flex items-start gap-3.5 hover:bg-on-primary/10 transition-colors">
-              <div className="w-8 h-8 rounded-lg bg-on-primary/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
+            <div className="p-3.5 rounded-[10px] bg-white/10 border border-white/15 backdrop-blur-xs flex items-start gap-3.5 hover:bg-white/15 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-white/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                 <Users className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-semibold text-on-primary">
+                <h4 className="text-xs font-semibold text-white">
                   Scoped Faculty Portals
                 </h4>
-                <p className="text-[11px] text-on-primary/75 mt-0.5 leading-normal">
+                <p className="text-[11px] text-white/75 mt-0.5 leading-normal">
                   Role-isolated teacher dashboards for student attendance marking and monthly held session progress.
                 </p>
               </div>
@@ -465,14 +465,14 @@ export default function LoginPage() {
         </div>
 
         {/* Bottom Trust & Security Indicator */}
-        <div className="relative z-10 pt-6 border-t border-on-primary/15 flex items-center justify-between text-[11px] text-on-primary/75">
+        <div className="relative z-10 pt-6 border-t border-white/15 flex items-center justify-between text-[11px] text-white/80">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-accent" />
             <span>256-Bit SSL Encrypted Session</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block animate-ping"></span>
-            <span className="font-medium text-on-primary">Active Academic Year</span>
+            <span className="font-medium text-white">Active Academic Year</span>
           </div>
         </div>
       </div>

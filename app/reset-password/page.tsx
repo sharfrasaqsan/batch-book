@@ -144,7 +144,7 @@ export default function ResetPasswordPage() {
         </div>
 
         {done ? (
-          <div className="p-4 rounded-xl bg-success-bg border border-success-border text-success-text text-sm flex items-center gap-2">
+          <div className="p-4 rounded-xl bg-success-bg border border-success-border text-success text-sm flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 shrink-0" />
             <span>Password updated. Redirecting to sign in...</span>
           </div>
@@ -153,7 +153,7 @@ export default function ResetPasswordPage() {
             Verifying password reset link...
           </div>
         ) : !sessionReady ? (
-          <div className="p-4 rounded-lg bg-danger-bg border border-danger-border text-danger-text text-sm space-y-3">
+          <div className="p-4 rounded-lg bg-danger-bg border border-danger-border text-danger text-sm space-y-3">
             <p>
               {error ||
                 "This page requires a valid password reset or invite link from your email."}
@@ -170,7 +170,7 @@ export default function ResetPasswordPage() {
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {error && (
-              <div className="p-3 rounded-lg bg-danger-bg border border-danger-border text-danger-text text-sm">
+              <div className="p-3 rounded-lg bg-danger-bg border border-danger-border text-danger text-sm">
                 {error}
                 <div className="mt-2">
                   <Link href="/login" className="underline font-medium">
