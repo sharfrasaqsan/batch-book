@@ -32,14 +32,18 @@ export async function POST(request: NextRequest) {
     const ctx = await requireCollegeRole(["owner"]);
     const admin = createAdminSupabaseClient();
     const body = await request.json();
-    const enable = Boolean(body.enable);
-    const teacherName =
-      typeof body.teacherName === "string" && body.teacherName.trim()
-        ? body.teacherName.trim()
-        : ctx.email;
+    const enable =
+      typeof body.isTeacher === "boolean" ? body.isTeacher : Boolean(body.enable);
+    const rawName =
+      typeof body.teacherName === "string"
+        ? body.teacherName
+        : typeof body.name === "string"
+        ? body.name
+        : "";
+    const teacherName = rawName.trim() || ctx.email;
 
     if (enable) {
-      await admin.from("memberships").upsert(
+      const { error: memErr } = await admin.from("memberships").upsert(
         {
           user_id: ctx.userId,
           college_id: ctx.collegeId,
@@ -48,8 +52,14 @@ export async function POST(request: NextRequest) {
         },
         { onConflict: "user_id,college_id,role" }
       );
+      if (memErr) {
+        return NextResponse.json(
+          { error: memErr.message || "Failed to activate teacher membership." },
+          { status: 500 }
+        );
+      }
 
-      const { data: teacher } = await admin
+      const { data: teacher, error: teacherErr } = await admin
         .from("teachers")
         .upsert(
           {
@@ -64,19 +74,33 @@ export async function POST(request: NextRequest) {
         .select("id, full_name")
         .single();
 
+      if (teacherErr) {
+        return NextResponse.json(
+          { error: teacherErr.message || "Failed to save teacher profile." },
+          { status: 500 }
+        );
+      }
+
       return NextResponse.json({
         success: true,
         isTeacher: true,
-        teacherId: teacher?.id,
-        teacherName: teacher?.full_name,
+        teacherId: teacher?.id ?? null,
+        teacherName: teacher?.full_name ?? teacherName,
       });
     }
 
-    await admin
+    const { error: deactivateErr } = await admin
       .from("teachers")
       .update({ active: false })
       .eq("college_id", ctx.collegeId)
       .eq("user_id", ctx.userId);
+
+    if (deactivateErr) {
+      return NextResponse.json(
+        { error: deactivateErr.message || "Failed to disable teaching mode." },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({ success: true, isTeacher: false });
   } catch (err) {

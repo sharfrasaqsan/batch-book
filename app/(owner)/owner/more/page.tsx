@@ -184,8 +184,8 @@ export default function OwnerMorePage() {
     e.preventDefault();
     if (instSaving) return;
     const parsedRooms = parseInt(draftMaxRooms, 10);
-    if (isNaN(parsedRooms) || parsedRooms < 1 || parsedRooms > 50) {
-      setToast({ text: "Rooms capacity must be between 1 and 50.", variant: "danger" });
+    if (isNaN(parsedRooms) || parsedRooms < 1 || parsedRooms > 20) {
+      setToast({ text: "Rooms capacity must be between 1 and 20.", variant: "danger" });
       return;
     }
     setInstSaving(true);
@@ -204,9 +204,10 @@ export default function OwnerMorePage() {
       if (!res.ok) {
         throw new Error(data.error || "Failed to update institution defaults.");
       }
-      setCurrency(data.defaults.currency);
-      setTimezone(data.defaults.timezone);
-      setMaxRooms(data.defaults.maxRooms);
+      const saved = data.defaults || data;
+      setCurrency(saved.currency || "LKR (Rupee)");
+      setTimezone(saved.timezone || "Asia/Colombo");
+      setMaxRooms(typeof saved.maxRooms === "number" ? saved.maxRooms : parsedRooms);
       setInstEditing(false);
       setToast({ text: "Institution defaults updated.", variant: "success" });
     } catch (err: any) {
@@ -226,7 +227,9 @@ export default function OwnerMorePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           isTeacher: nextIsTeacher,
+          enable: nextIsTeacher,
           name: teacherName.trim() || undefined,
+          teacherName: teacherName.trim() || undefined,
         }),
       });
       const data = await res.json();
