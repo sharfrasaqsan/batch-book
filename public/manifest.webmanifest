@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Tutorial College Manager",
-  "short_name": "College Manager",
+  "name": "BatchBook",
+  "short_name": "BatchBook",
   "description": "Mobile-first administration system for Sri Lanka tutorial colleges",
   "start_url": "/",
   "scope": "/",
@@ -10,17 +10,17 @@
   "theme_color": "#28307A",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "/icons/icon-maskable-512.png",
+      "src": "/maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

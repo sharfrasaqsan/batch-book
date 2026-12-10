@@ -1,12 +1,19 @@
+import fs from "node:fs";
+import path from "node:path";
 import { ImageResponse } from "next/og";
-import { getSiteConfig } from "@/content/site";
 
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OpenGraphImage() {
-  const { productName } = getSiteConfig();
+  const lockupSvg = fs.readFileSync(
+    path.join(process.cwd(), "public", "brand", "logo-lockup.svg"),
+    "utf8"
+  );
+  const lockupDataUri = `data:image/svg+xml;base64,${Buffer.from(lockupSvg, "utf8").toString(
+    "base64"
+  )}`;
 
   return new ImageResponse(
     (
@@ -23,65 +30,8 @@ export default function OpenGraphImage() {
           borderTop: "12px solid #28307A",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "16px",
-          }}
-        >
-          <svg
-            width="44"
-            height="44"
-            viewBox="0 0 64 64"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <rect
-              x="10"
-              y="10"
-              width="44"
-              height="44"
-              rx="9"
-              stroke="#28307A"
-              strokeWidth="4.5"
-            />
-            <line
-              x1="20"
-              y1="22"
-              x2="44"
-              y2="22"
-              stroke="#28307A"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-            />
-            <line
-              x1="20"
-              y1="31.5"
-              x2="44"
-              y2="31.5"
-              stroke="#28307A"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M20 41.5L26 46.5L44 37.5"
-              stroke="#B87A0A"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <div
-            style={{
-              fontSize: 26,
-              fontWeight: 600,
-              color: "#28307A",
-              letterSpacing: "0.02em",
-            }}
-          >
-            {productName}
-          </div>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <img src={lockupDataUri} alt="BatchBook" width={274} height={64} />
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div style={{ fontSize: 58, fontWeight: 700, lineHeight: 1.12 }}>
@@ -92,7 +42,7 @@ export default function OpenGraphImage() {
           </div>
         </div>
         <div style={{ fontSize: 20, color: "#5E6070" }}>
-          Multi-tenant college management • LKR billing &amp; PDFs
+          BatchBook • Multi-tenant college management &amp; LKR billing
         </div>
       </div>
     ),

@@ -3,7 +3,7 @@ import nodemailer from "nodemailer";
 
 function getEmailLogoUrl(): string {
   const rawUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://tutorial-college-manager.vercel.app").trim();
-  return `${rawUrl.replace(/\/+$/, "")}/brand/logo-mark-email.png`;
+  return `${rawUrl.replace(/\/+$/, "")}/brand/logo-lockup-email.png`;
 }
 
 export interface TeacherWelcomeEmailOptions {
@@ -103,7 +103,7 @@ ${collegeName} Administration
               <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="padding-right: 12px; vertical-align: middle;">
-                    <img src="${emailLogoUrl}" alt="" width="32" height="32" style="display: block; border: 0; background-color: #FAF8F3; border-radius: 6px; padding: 4px;" />
+                    <img src="${emailLogoUrl}" alt="BatchBook" width="154" height="36" style="display: block; border: 0; background-color: #FAF8F3; border-radius: 6px; padding: 4px 8px;" />
                   </td>
                   <td style="vertical-align: middle;">
                     <h1 style="margin: 0; color: #FFFFFF; font-size: 20px; font-weight: 700; letter-spacing: -0.01em;">
@@ -349,7 +349,7 @@ export function buildPlatformNotificationEmail(opts: {
               <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="padding-right:12px;vertical-align:middle;">
-                    <img src="${emailLogoUrl}" alt="" width="28" height="28" style="display:block;border:0;background-color:#FAF8F3;border-radius:6px;padding:3px;" />
+                    <img src="${emailLogoUrl}" alt="BatchBook" width="137" height="32" style="display:block;border:0;background-color:#FAF8F3;border-radius:6px;padding:3px 8px;" />
                   </td>
                   <td style="vertical-align:middle;">
                     <h1 style="margin:0;color:#FFFFFF;font-size:18px;font-weight:700;">${opts.heading}</h1>

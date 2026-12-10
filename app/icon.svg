@@ -1,6 +1,1 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="10" y="10" width="44" height="44" rx="9" stroke="#28307A" stroke-width="4.5" />
-  <line x1="20" y1="22" x2="44" y2="22" stroke="#28307A" stroke-width="4.5" stroke-linecap="round" />
-  <line x1="20" y1="31.5" x2="44" y2="31.5" stroke="#28307A" stroke-width="4.5" stroke-linecap="round" />
-  <path d="M20 41.5L26 46.5L44 37.5" stroke="#B87A0A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="BatchBook"><rect width="64" height="64" rx="14" fill="#28307A"/><g transform="translate(0 1.2)"><circle cx="32" cy="14" r="7.6" fill="#E3A93A"/><circle cx="18.5" cy="24" r="7.6" fill="#FFFFFF"/><circle cx="45.5" cy="24" r="7.6" fill="#FFFFFF"/><path d="M31 38.5 C25 35.5 17 35.5 9.5 38.0 V54.5 C17 52.0 25 52.0 31 55.5 Z" fill="#FFFFFF"/><path d="M33 38.5 C39 35.5 47 35.5 54.5 38.0 V54.5 C47 52.0 39 52.0 33 55.5 Z" fill="#FFFFFF"/></g></svg>
