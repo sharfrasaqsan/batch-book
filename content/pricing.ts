@@ -46,6 +46,7 @@ export const MARKETING_PLANS: PricingPlan[] = [
       "Web Push notifications",
       "Custom college logo on PDFs",
       "Multi-college owner & teacher logins",
+      "Public college website & timetable page",
     ],
   },
   {
@@ -66,6 +67,7 @@ export const MARKETING_PLANS: PricingPlan[] = [
     excludedFeatures: [
       "Unlimited students",
       "Multi-college owner & teacher logins",
+      "Public college website & timetable page",
     ],
   },
   {
@@ -80,6 +82,7 @@ export const MARKETING_PLANS: PricingPlan[] = [
       "Unlimited active students",
       "Everything in Growth",
       "Multi-college owner & teacher logins",
+      "Public college website & timetable page",
       "Priority onboarding & setup support",
     ],
     excludedFeatures: [],

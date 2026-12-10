@@ -180,4 +180,58 @@ html.dark [role="dialog"] > div:last-child {
   }
 }
 
+/* ==========================================================================
+   PUBLIC COLLEGE WEBSITE TEMPLATE THEME (Standalone Modern & Colourful)
+   ========================================================================== */
+.college-site-theme {
+  --cs-bg: #F8FAFC;
+  --cs-surface: #FFFFFF;
+  --cs-border: #E2E8F0;
+  --cs-ink: #0F172A;
+  --cs-muted: #475569;
+  --cs-brand: #2563EB;
+  --cs-brand-hover: #1D4ED8;
+  --cs-violet: #7C3AED;
+  --cs-teal: #0D9488;
+  --cs-amber: #D97706;
+  --cs-rose: #E11D48;
+  --cs-soft-blue: color-mix(in srgb, var(--cs-brand) 12%, var(--cs-surface));
+  --cs-soft-violet: color-mix(in srgb, var(--cs-violet) 12%, var(--cs-surface));
+  --cs-soft-teal: color-mix(in srgb, var(--cs-teal) 12%, var(--cs-surface));
+  --cs-soft-amber: color-mix(in srgb, var(--cs-amber) 14%, var(--cs-surface));
+  --cs-soft-rose: color-mix(in srgb, var(--cs-rose) 12%, var(--cs-surface));
+  background-color: var(--cs-bg);
+  color: var(--cs-ink);
+}
+
+html.dark .college-site-theme {
+  --cs-bg: #0B1120;
+  --cs-surface: #111827;
+  --cs-border: #1F2937;
+  --cs-ink: #F8FAFC;
+  --cs-muted: #94A3B8;
+  --cs-soft-blue: color-mix(in srgb, var(--cs-brand) 22%, var(--cs-surface));
+  --cs-soft-violet: color-mix(in srgb, var(--cs-violet) 22%, var(--cs-surface));
+  --cs-soft-teal: color-mix(in srgb, var(--cs-teal) 22%, var(--cs-surface));
+  --cs-soft-amber: color-mix(in srgb, var(--cs-amber) 24%, var(--cs-surface));
+  --cs-soft-rose: color-mix(in srgb, var(--cs-rose) 22%, var(--cs-surface));
+}
+
+.cs-hero {
+  background: var(--cs-hero-gradient, linear-gradient(135deg, #1E3A8A 0%, #2563EB 48%, #7C3AED 100%));
+}
+
+.cs-page-header {
+  background: var(--cs-header-gradient, linear-gradient(120deg, #0F172A 0%, #1E40AF 55%, #6D28D9 100%));
+}
+
+.cs-cta {
+  background: var(--cs-cta-gradient, linear-gradient(135deg, #0F766E 0%, #2563EB 55%, #7C3AED 100%));
+}
+
+.cs-avatar {
+  background: var(--cs-avatar-gradient, linear-gradient(135deg, #2563EB 0%, #7C3AED 100%));
+}
+
+
 

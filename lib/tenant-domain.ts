@@ -27,7 +27,8 @@ export function isReservedSubdomain(slug: string): boolean {
 }
 
 function normalizeHost(rawHost: string): string {
-  return rawHost.trim().toLowerCase().split(",")[0].trim();
+  const first = rawHost.trim().toLowerCase().split(",")[0].trim();
+  return first.replace(/^https?:\/\//, "").split("/")[0].trim();
 }
 
 function hostFromUrl(rawUrl: string | null | undefined): string {

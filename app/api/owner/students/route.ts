@@ -4,7 +4,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { CreateStudentSchema } from "@/lib/students";
 import { resolveCollegeYearRecord } from "@/lib/active-year";
 import { YEAR_COOKIE_NAME } from "@/lib/academic-year";
-import { logDbQuery } from "@/lib/db";
+import { logDbQuery, monthKeyToDate } from "@/lib/db";
+import { getCurrentMonthKey } from "@/lib/dates";
 import { checkStudentCapacity } from "@/lib/subscriptions";
 
 const PAGE_SIZE = 50;
@@ -251,6 +252,30 @@ export async function POST(request: NextRequest) {
         .eq("college_id", ctx.collegeId)
         .eq("id", student.id);
       return NextResponse.json({ error: syErr.message }, { status: 400 });
+    }
+
+    if (d.enrolledClassIds && d.enrolledClassIds.length > 0) {
+      const joinedMonthDate = monthKeyToDate(getCurrentMonthKey());
+      const enrolRows = d.enrolledClassIds.map((classId) => ({
+        college_id: ctx.collegeId,
+        class_id: classId,
+        student_id: student.id,
+        joined_month: joinedMonthDate,
+      }));
+      const { error: enrolErr } = await supabase
+        .from("enrolments")
+        .upsert(enrolRows, {
+          onConflict: "college_id,class_id,student_id",
+          ignoreDuplicates: true,
+        });
+      if (enrolErr) {
+        await supabase
+          .from("students")
+          .delete()
+          .eq("college_id", ctx.collegeId)
+          .eq("id", student.id);
+        return NextResponse.json({ error: enrolErr.message }, { status: 400 });
+      }
     }
 
     const newCount = capacity.currentCount + 1;

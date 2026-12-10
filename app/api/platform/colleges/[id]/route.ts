@@ -20,6 +20,7 @@ const UpdateCollegeSchema = z.object({
   timezone: z.string().trim().min(2).optional(),
   address: z.string().trim().optional(),
   phone: z.string().trim().optional(),
+  publicSiteEnabled: z.boolean().optional(),
 });
 
 export async function GET(_request: NextRequest, { params }: RouteParams) {
@@ -32,7 +33,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       await Promise.all([
         admin
           .from("colleges")
-          .select("id, name, slug, timezone, address, phone, email, status, created_at")
+          .select("id, name, slug, timezone, address, phone, email, status, public_site_enabled, created_at")
           .eq("id", id)
           .maybeSingle(),
         admin
@@ -110,12 +111,15 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (parsed.data.timezone !== undefined) updateData.timezone = parsed.data.timezone;
     if (parsed.data.address !== undefined) updateData.address = parsed.data.address;
     if (parsed.data.phone !== undefined) updateData.phone = parsed.data.phone;
+    if (parsed.data.publicSiteEnabled !== undefined) {
+      updateData.public_site_enabled = parsed.data.publicSiteEnabled;
+    }
 
     const { data: updated, error } = await admin
       .from("colleges")
       .update(updateData)
       .eq("id", id)
-      .select("id, name, slug, timezone, address, phone, status")
+      .select("id, name, slug, timezone, address, phone, status, public_site_enabled")
       .single();
 
     if (error || !updated) {

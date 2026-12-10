@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       await Promise.all([
         admin
           .from("colleges")
-          .select("id, name, slug, timezone, status, created_at")
+          .select("id, name, slug, timezone, status, public_site_enabled, created_at")
           .order("created_at", { ascending: false }),
         admin
           .from("platform_college_counts")
@@ -67,6 +67,7 @@ export async function GET(request: NextRequest) {
         slug: c.slug,
         timezone: c.timezone,
         status: c.status,
+        publicSiteEnabled: Boolean(c.public_site_enabled),
         createdAt: c.created_at,
         owners: ownersMap.get(c.id) || [],
         teacherCount: cnt.teacherCount,

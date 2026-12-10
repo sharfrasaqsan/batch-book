@@ -27,8 +27,15 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  CreditCard,
+  Globe,
+  Users,
+  GraduationCap,
+  ShieldAlert,
 } from "lucide-react";
 import { buildCollegePublicUrl } from "@/lib/tenant-domain";
+
+type CollegeDetailTab = "subscription" | "profile" | "owners" | "teachers" | "danger";
 
 interface CollegeDetail {
   id: string;
@@ -38,6 +45,7 @@ interface CollegeDetail {
   address: string;
   phone: string;
   status: "active" | "suspended";
+  public_site_enabled?: boolean;
 }
 
 interface OwnerRow {
@@ -61,6 +69,7 @@ export default function PlatformCollegeDetailPage() {
   const collegeId = params.id;
 
   const [college, setCollege] = useState<CollegeDetail | null>(null);
+  const [activeTab, setActiveTab] = useState<CollegeDetailTab>("subscription");
   const [owners, setOwners] = useState<OwnerRow[]>([]);
   const [teachers, setTeachers] = useState<TeacherSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,6 +83,7 @@ export default function PlatformCollegeDetailPage() {
 
   const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [togglingPublicSite, setTogglingPublicSite] = useState(false);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
@@ -138,6 +148,35 @@ export default function PlatformCollegeDetailPage() {
       setToast({ text: err?.message || "Failed to update college.", variant: "danger" });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleTogglePublicSite() {
+    if (!college || togglingPublicSite) return;
+    const nextVal = !Boolean(college.public_site_enabled);
+    setTogglingPublicSite(true);
+    try {
+      const res = await fetch(`/api/platform/colleges/${collegeId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publicSiteEnabled: nextVal }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update public website setting.");
+      setCollege((prev) =>
+        prev ? { ...prev, public_site_enabled: Boolean(data.college?.public_site_enabled) } : prev
+      );
+      setToast({
+        text: nextVal ? "Public college website enabled." : "Public college website disabled.",
+        variant: "success",
+      });
+    } catch (err: any) {
+      setToast({
+        text: err?.message || "Failed to update public website setting.",
+        variant: "danger",
+      });
+    } finally {
+      setTogglingPublicSite(false);
     }
   }
 
@@ -293,7 +332,7 @@ export default function PlatformCollegeDetailPage() {
         <div className="grid gap-6">
           <PageHeader
             title={college.name}
-            subtitle={`Slug: /${college.slug} • Timezone: ${college.timezone}`}
+            subtitle={`Subdomain: ${buildCollegePublicUrl(college.slug).replace(/^https?:\/\//, "")} • Timezone: ${college.timezone}`}
             action={
               <Button
                 type="button"
@@ -315,10 +354,108 @@ export default function PlatformCollegeDetailPage() {
             }
           />
 
-          <CollegeSubscriptionPanel
-            collegeId={collegeId}
-            onNotify={(text, variant) => setToast({ text, variant })}
-          />
+          {/* Section Tabs */}
+          <div
+            role="tablist"
+            aria-label="College management sections"
+            className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-border"
+          >
+            {(
+              [
+                { id: "subscription", label: "Subscription", icon: CreditCard },
+                { id: "profile", label: "Profile & Website", icon: Globe },
+                { id: "owners", label: `Owners (${owners.length})`, icon: Users },
+                { id: "teachers", label: `Teachers (${teachers.length})`, icon: GraduationCap },
+                { id: "danger", label: "Danger Zone", icon: ShieldAlert },
+              ] as Array<{ id: CollegeDetailTab; label: string; icon: React.ComponentType<{ className?: string }> }>
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-t-[6px] text-xs font-semibold whitespace-nowrap border-b-2 transition-colors ${
+                    isActive
+                      ? tab.id === "danger"
+                        ? "border-danger-text text-danger-text bg-danger-bg/40"
+                        : "border-primary text-primary bg-primary-soft/40"
+                      : "border-transparent text-text-muted hover:text-text-main hover:bg-surface"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {activeTab === "subscription" && (
+            <CollegeSubscriptionPanel
+              collegeId={collegeId}
+              onNotify={(text, variant) => setToast({ text, variant })}
+            />
+          )}
+
+          {activeTab === "profile" && (
+            <>
+              <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h2 className="font-serif font-bold text-base text-text-main">
+                  Public College Website
+                </h2>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
+                    college.public_site_enabled
+                      ? "bg-primary-soft text-primary"
+                      : "bg-surface text-text-muted border border-border"
+                  }`}
+                >
+                  {college.public_site_enabled ? "ON" : "OFF"}
+                </span>
+              </div>
+              <p className="text-xs text-text-muted">
+                {college.public_site_enabled
+                  ? "Visitors can view this college's public timetable, classes, and faculty."
+                  : "Public website is turned off for this college (returns 404). Included in the Unlimited plan or toggleable anytime."}
+              </p>
+              {college.public_site_enabled && (() => {
+                const publicUrl = buildCollegePublicUrl(
+                  college.slug,
+                  undefined,
+                  typeof window !== "undefined" ? window.location.host : undefined
+                );
+                return (
+                  <a
+                    href={publicUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline pt-0.5"
+                  >
+                    <span>{publicUrl.replace(/^https?:\/\//, "")}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                );
+              })()}
+            </div>
+            <Button
+              type="button"
+              variant={college.public_site_enabled ? "secondary" : "primary"}
+              onClick={handleTogglePublicSite}
+              disabled={togglingPublicSite}
+              className="shrink-0"
+            >
+              {togglingPublicSite
+                ? "Updating..."
+                : college.public_site_enabled
+                ? "Turn OFF Public Site"
+                : "Turn ON Public Site"}
+            </Button>
+          </Card>
 
           <Card className="p-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
@@ -369,7 +506,10 @@ export default function PlatformCollegeDetailPage() {
               </div>
             </form>
           </Card>
+            </>
+          )}
 
+          {activeTab === "owners" && (
           <Card className="p-5">
             <h2 className="font-serif font-bold text-lg mb-4">Owners</h2>
             <div className="divide-y divide-border mb-5">
@@ -500,7 +640,9 @@ export default function PlatformCollegeDetailPage() {
               </Button>
             </form>
           </Card>
+          )}
 
+          {activeTab === "teachers" && (
           <Card className="p-5">
             <h2 className="font-serif font-bold text-lg mb-3">
               Teachers ({teachers.length})
@@ -529,7 +671,9 @@ export default function PlatformCollegeDetailPage() {
               )}
             </div>
           </Card>
+          )}
 
+          {activeTab === "danger" && (
           <Card className="p-5 border-danger-border">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -553,6 +697,7 @@ export default function PlatformCollegeDetailPage() {
               </Button>
             </div>
           </Card>
+          )}
         </div>
       )}
 

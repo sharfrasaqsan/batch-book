@@ -340,22 +340,42 @@ export function CollegeSubscriptionPanel({
             )}
           </div>
           {sub && (
-            <p className="text-xs text-text-muted mt-1 tabular-nums">
-              {sub.planName} ({sub.billingCycle === "one_time" ? "One-time" : sub.billingCycle}) &bull;{" "}
-              {formatLKR(sub.price)} &bull;{" "}
-              {sub.isComplimentary
-                ? "Complimentary (no expiry)"
-                : sub.isLifetime
-                ? "Lifetime access"
-                : sub.paidThrough
-                ? `Paid through ${sub.paidThrough}`
-                : sub.trialEndsOn
-                ? `Trial ends ${sub.trialEndsOn}`
-                : "No dates set"}
-              {sub.daysLeft !== null && !sub.isComplimentary && !sub.isLifetime
-                ? ` (${sub.daysLeft}d left)`
-                : ""}
-            </p>
+            <div className="mt-1.5 space-y-1">
+              <p className="text-xs text-text-muted tabular-nums">
+                {sub.planName} ({sub.billingCycle === "one_time" ? "One-time" : sub.billingCycle}) &bull;{" "}
+                {formatLKR(sub.price)} &bull;{" "}
+                {sub.maxStudents === null ? "Unlimited students" : `Up to ${sub.maxStudents} students`} &bull;{" "}
+                {sub.isComplimentary
+                  ? "Complimentary (no expiry)"
+                  : sub.isLifetime
+                  ? "Lifetime access"
+                  : sub.paidThrough
+                  ? `Paid through ${sub.paidThrough}`
+                  : sub.trialEndsOn
+                  ? `Trial ends ${sub.trialEndsOn}`
+                  : "No dates set"}
+                {sub.daysLeft !== null && !sub.isComplimentary && !sub.isLifetime
+                  ? sub.daysLeft < 0
+                    ? ` (${Math.abs(sub.daysLeft)}d overdue)`
+                    : ` (${sub.daysLeft}d left)`
+                  : ""}
+              </p>
+              <p className="text-[11px] text-text-muted">
+                {sub.accessState === "locked"
+                  ? "Locked: College is blocked except Subscription page. Record a payment or adjust dates to restore access."
+                  : sub.accessState === "grace"
+                  ? "Grace period: Owner sees a renewal warning banner; locks automatically after the 7-day grace window."
+                  : sub.accessState === "suspended"
+                  ? "Suspended: Access is blocked regardless of payment status until unsuspended."
+                  : sub.accessState === "complimentary"
+                  ? "Complimentary: Full access with no billing expiry."
+                  : sub.isLifetime
+                  ? "Lifetime: Paid in full once; skips expiry reminders and grace/lock cron."
+                  : sub.accessState === "trial"
+                  ? "14-day free trial: Full access until trial end date."
+                  : "Active: Full access through the paid-through date."}
+              </p>
+            </div>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -404,12 +424,19 @@ export function CollegeSubscriptionPanel({
               type="button"
               size="sm"
               variant="danger"
-              onClick={() =>
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    "Cancel this subscription? The college will keep access until its current paid-through date and will not auto-renew."
+                  )
+                ) {
+                  return;
+                }
                 handlePatchAction(
                   { action: "cancel" },
                   "Subscription cancelled (access continues until paid through)."
-                )
-              }
+                );
+              }}
             >
               <XCircle className="w-3.5 h-3.5 mr-1.5" />
               Cancel Sub
@@ -466,6 +493,9 @@ export function CollegeSubscriptionPanel({
         <Button type="submit" variant="secondary" disabled={savingPlan}>
           {savingPlan ? "Saving..." : "Update Plan & Price"}
         </Button>
+        <p className="sm:col-span-4 text-[11px] text-text-muted -mt-1">
+          Changes the college&apos;s plan tier, student limit, and future renewal rate without recording a payment.
+        </p>
       </form>
 
       {/* Payment History */}
@@ -570,11 +600,17 @@ export function CollegeSubscriptionPanel({
                 type="number"
                 min="1"
                 max="60"
-                value={payPeriods}
+                disabled={payCycle === "one_time"}
+                value={payCycle === "one_time" ? "1" : payPeriods}
                 onChange={(e) => {
                   const p = Math.max(1, Number(e.target.value) || 1);
                   setPayPeriods(e.target.value);
-                  setPayAmount(String((sub?.price ?? 0) * p));
+                  const matchedPlan = plans.find((pl) => pl.id === sub?.planId);
+                  const unit =
+                    payCycle === "yearly"
+                      ? matchedPlan?.priceYearly ?? sub?.price ?? 0
+                      : matchedPlan?.priceMonthly ?? sub?.price ?? 0;
+                  setPayAmount(String(unit * p));
                 }}
                 required
               />
@@ -591,31 +627,18 @@ export function CollegeSubscriptionPanel({
               />
             </Field>
           </div>
-          <Field id="pay-cycle" label="Billing Cycle" required>
-            <select
-              id="pay-cycle"
-              value={payCycle}
-              onChange={(e) => {
-                const nextCycle = e.target.value as "monthly" | "yearly" | "one_time";
-                setPayCycle(nextCycle);
-                const matchedPlan = plans.find((p) => p.id === sub?.planId);
-                if (matchedPlan) {
-                  const unit =
-                    nextCycle === "one_time"
-                      ? matchedPlan.priceOneTime ?? sub?.price ?? 0
-                      : nextCycle === "yearly"
-                      ? matchedPlan.priceYearly
-                      : matchedPlan.priceMonthly;
-                  setPayAmount(String(unit * (nextCycle === "one_time" ? 1 : Number(payPeriods) || 1)));
-                }
-              }}
-              className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
-            >
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-              <option value="one_time">One-time</option>
-            </select>
-          </Field>
+          <div className="p-2.5 rounded-[6px] bg-background border border-border text-[11px] text-text-muted">
+            {payCycle === "one_time"
+              ? (() => {
+                  const matchedPlan = plans.find((pl) => pl.id === sub?.planId);
+                  return matchedPlan?.oneTimeTermMonths
+                    ? `Sets billing cycle to One-time and grants access for ${matchedPlan.oneTimeTermMonths} months + issues PDF receipt.`
+                    : "Sets billing cycle to One-time and grants Lifetime access (no expiry) + issues PDF receipt.";
+                })()
+              : `Extends access by ${Number(payPeriods) || 1} ${
+                  payCycle === "yearly" ? "year(s)" : "month(s)"
+                } from the current paid-through date (or today if expired/trial) & issues a PDF receipt.`}
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <Field id="pay-method" label="Method" required>
               <select

@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createMiddlewareSupabaseClient } from "@/lib/supabase/server";
-import { extractCollegeSlugFromHost, isRootDomainHost } from "@/lib/tenant-domain";
+import {
+  buildCollegePublicUrl,
+  extractCollegeSlugFromHost,
+  isRootDomainHost,
+} from "@/lib/tenant-domain";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -31,10 +35,25 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // Rewrite root path on a college subdomain (e.g. smartacademy.localhost:3000/) to /c/[slug]
-  if (collegeSlug && pathname === "/") {
+  // Redirect direct /c/[slug] requests on the main domain to the <slug>.<sitename> subdomain
+  if (!collegeSlug && pathname.startsWith("/c/")) {
+    const parts = pathname.slice(3).split("/");
+    const slug = parts[0]?.trim().toLowerCase();
+    const restPath = parts.slice(1).join("/");
+    if (slug) {
+      const subdomainUrl = buildCollegePublicUrl(slug, undefined, host);
+      if (subdomainUrl.startsWith("http://") || subdomainUrl.startsWith("https://")) {
+        const target = restPath ? `${subdomainUrl}/${restPath}` : subdomainUrl;
+        return NextResponse.redirect(target, 308);
+      }
+    }
+  }
+
+  // Rewrite public college site pages on a college subdomain to /c/[slug]/...
+  const publicCollegePaths = new Set(["/", "/timetable", "/classes", "/teachers", "/contact"]);
+  if (collegeSlug && publicCollegePaths.has(pathname)) {
     const rewriteUrl = request.nextUrl.clone();
-    rewriteUrl.pathname = `/c/${collegeSlug}`;
+    rewriteUrl.pathname = pathname === "/" ? `/c/${collegeSlug}` : `/c/${collegeSlug}${pathname}`;
     return NextResponse.rewrite(rewriteUrl, {
       request: { headers: requestHeaders },
     });
@@ -79,6 +98,11 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/timetable",
+    "/classes",
+    "/teachers",
+    "/contact",
+    "/c/:path*",
     "/dashboard",
     "/owner/:path*",
     "/teacher/:path*",

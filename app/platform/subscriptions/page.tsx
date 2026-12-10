@@ -10,7 +10,17 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { Pagination } from "@/components/ui/Pagination";
 import { formatLKR } from "@/lib/money";
-import { ChevronRight, CheckCircle2, ExternalLink, Landmark, XCircle } from "lucide-react";
+import {
+  ChevronRight,
+  CheckCircle2,
+  ExternalLink,
+  HelpCircle,
+  Landmark,
+  Search,
+  XCircle,
+} from "lucide-react";
+import { Input } from "@/components/ui/Input";
+import { buildCollegePublicUrl } from "@/lib/tenant-domain";
 
 interface SubscriptionRow {
   collegeId: string;
@@ -37,7 +47,7 @@ interface PendingBankRequest {
   phone: string;
   planId: string | null;
   planName: string;
-  billingCycle: "monthly" | "yearly";
+  billingCycle: "monthly" | "yearly" | "one_time";
   amount: number | null;
   paidOn: string;
   reference: string;
@@ -56,7 +66,16 @@ interface Metrics {
   graceOrLockedCount: number;
 }
 
-type FilterKey = "all" | "expiring" | "grace" | "locked" | "trial";
+type FilterKey =
+  | "all"
+  | "active"
+  | "trial"
+  | "expiring"
+  | "grace"
+  | "locked"
+  | "lifetime"
+  | "complimentary"
+  | "suspended";
 
 function statusBadgeStyle(state: SubscriptionRow["accessState"]): {
   label: string;
@@ -83,6 +102,8 @@ export default function PlatformSubscriptionsPage() {
   const [pendingRequests, setPendingRequests] = useState<PendingBankRequest[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showGuide, setShowGuide] = useState(false);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -119,8 +140,13 @@ export default function PlatformSubscriptionsPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to approve request.");
+      const expiryText = data.isLifetime
+        ? "Lifetime access activated"
+        : data.paidThrough
+        ? `valid through ${data.paidThrough}`
+        : "activated";
       setToast({
-        text: `Approved ${data.collegeName}! Receipt ${data.receiptNo} issued (valid through ${data.paidThrough}).`,
+        text: `Approved ${data.collegeName}! Receipt ${data.receiptNo} issued (${expiryText}).`,
         variant: "success",
       });
       await load();
@@ -152,9 +178,10 @@ export default function PlatformSubscriptionsPage() {
     load();
   }, [load]);
 
-  const filtered = rows.filter((r) => {
-    if (filter === "all") return true;
-    if (filter === "expiring") {
+  const matchesFilter = (r: SubscriptionRow, key: FilterKey): boolean => {
+    if (key === "all") return true;
+    if (key === "lifetime") return Boolean(r.isLifetime);
+    if (key === "expiring") {
       return (
         !r.isLifetime &&
         (r.accessState === "trial" || r.accessState === "active") &&
@@ -163,15 +190,65 @@ export default function PlatformSubscriptionsPage() {
         r.daysLeft <= 7
       );
     }
-    return r.accessState === filter;
+    return r.accessState === key;
+  };
+
+  const filtered = rows.filter((r) => {
+    if (!matchesFilter(r, filter)) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return r.collegeName.toLowerCase().includes(q) || r.slug.toLowerCase().includes(q);
   });
 
   return (
     <PlatformShell pageTitle="Subscriptions">
       <PageHeader
         title="Subscriptions"
-        subtitle="Track college plans, renewals, grace periods, and manual payments."
+        subtitle="Track college plans, bank-transfer approvals, renewals, grace periods, and lifetime accounts."
+        action={
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowGuide((v) => !v)}
+          >
+            <HelpCircle className="w-4 h-4 mr-1.5" />
+            {showGuide ? "Hide Guide" : "How Subscriptions Work"}
+          </Button>
+        }
       />
+
+      {showGuide && (
+        <Card className="p-4 mb-4 bg-background border-primary/25 space-y-2 text-xs text-text-muted">
+          <div className="font-semibold text-sm text-text-main">
+            Super Admin Subscription Lifecycle Guide
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+            <div className="p-3 rounded-[6px] bg-surface border border-border space-y-1">
+              <div className="font-semibold text-text-main">1. Access States</div>
+              <p>
+                <strong>Trial (14d)</strong> &rarr; <strong>Active</strong> (paid through date) &rarr;{" "}
+                <strong>Grace (+7d)</strong> (owner sees warning) &rarr; <strong>Locked</strong>{" "}
+                (blocked except Subscription page).
+              </p>
+            </div>
+            <div className="p-3 rounded-[6px] bg-surface border border-border space-y-1">
+              <div className="font-semibold text-text-main">2. Special States</div>
+              <p>
+                <strong>Lifetime</strong> &amp; <strong>Complimentary</strong> never expire and skip
+                reminders. <strong>Suspended</strong> always blocks access regardless of payment.
+              </p>
+            </div>
+            <div className="p-3 rounded-[6px] bg-surface border border-border space-y-1">
+              <div className="font-semibold text-text-main">3. Recording &amp; Approvals</div>
+              <p>
+                Verify bank slip &amp; click <strong>Approve</strong> on pending requests, or open{" "}
+                <strong>Manage</strong> on any college to record payments, adjust dates, or reverse.
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {metrics && (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-4">
@@ -311,26 +388,52 @@ export default function PlatformSubscriptionsPage() {
         </Card>
       )}
 
-      <div className="flex flex-wrap gap-1.5 mb-4">
-        {(
-          [
-            ["all", "All"],
-            ["expiring", "Expiring soon"],
-            ["grace", "Grace"],
-            ["locked", "Locked"],
-            ["trial", "Trial"],
-          ] as Array<[FilterKey, string]>
-        ).map(([key, label]) => (
-          <Button
-            key={key}
-            type="button"
-            size="sm"
-            variant={filter === key ? "primary" : "secondary"}
-            onClick={() => setFilter(key)}
-          >
-            {label}
-          </Button>
-        ))}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", "All"],
+              ["active", "Active"],
+              ["trial", "Trial"],
+              ["expiring", "Expiring ≤7d"],
+              ["grace", "Grace"],
+              ["locked", "Locked"],
+              ["lifetime", "Lifetime"],
+              ["complimentary", "Complimentary"],
+              ["suspended", "Suspended"],
+            ] as Array<[FilterKey, string]>
+          ).map(([key, label]) => {
+            const count = rows.filter((r) => matchesFilter(r, key)).length;
+            return (
+              <Button
+                key={key}
+                type="button"
+                size="sm"
+                variant={filter === key ? "primary" : "secondary"}
+                onClick={() => {
+                  setFilter(key);
+                  setCurrentPage(1);
+                }}
+              >
+                {label} ({count})
+              </Button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full md:w-64 shrink-0">
+          <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search college or slug..."
+            className="pl-9"
+          />
+        </div>
       </div>
 
       {loading ? (
@@ -369,7 +472,9 @@ export default function PlatformSubscriptionsPage() {
                     <tr key={r.collegeId} className="hover:bg-background transition-colors">
                       <td className="py-3 px-4 font-medium text-text-main">
                         <div>{r.collegeName}</div>
-                        <div className="text-xs font-mono text-text-muted">/{r.slug}</div>
+                        <div className="text-xs font-mono text-text-muted">
+                          {buildCollegePublicUrl(r.slug).replace(/^https?:\/\//, "")}
+                        </div>
                       </td>
                       <td className="py-3 px-4">{r.planName}</td>
                       <td className="py-3 px-4 capitalize">
@@ -393,7 +498,17 @@ export default function PlatformSubscriptionsPage() {
                         {r.isLifetime ? "Lifetime" : dateVal}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums">
-                        {r.isLifetime ? "—" : r.daysLeft !== null ? `${r.daysLeft}d` : "—"}
+                        {r.isLifetime ? (
+                          "—"
+                        ) : r.daysLeft === null ? (
+                          "—"
+                        ) : r.daysLeft < 0 ? (
+                          <span className="text-danger-text font-medium">
+                            {Math.abs(r.daysLeft)}d overdue
+                          </span>
+                        ) : (
+                          `${r.daysLeft}d`
+                        )}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums font-medium">
                         {r.accessState === "complimentary" ? "Free" : formatLKR(r.price)}
@@ -451,7 +566,13 @@ export default function PlatformSubscriptionsPage() {
                       <span className="tabular-nums">
                         {r.isLifetime
                           ? "Lifetime access"
-                          : `Through: ${dateVal}${r.daysLeft !== null ? ` (${r.daysLeft}d)` : ""}`}
+                          : `Through: ${dateVal}${
+                              r.daysLeft !== null
+                                ? r.daysLeft < 0
+                                  ? ` (${Math.abs(r.daysLeft)}d overdue)`
+                                  : ` (${r.daysLeft}d)`
+                                : ""
+                            }`}
                       </span>
                       <span className="font-semibold text-text-main tabular-nums">
                         {r.accessState === "complimentary" ? "Free" : formatLKR(r.price)}

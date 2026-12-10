@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthError, requireCollegeRole } from "@/lib/auth";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { notifyCollegeOwners } from "@/lib/db/notifications";
 
 interface RouteParams {
@@ -50,7 +50,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const { data: created, error } = await supabase
+    const admin = createAdminSupabaseClient();
+    const { data: created, error } = await admin
       .from("correction_requests")
       .insert({
         college_id: ctx.collegeId,

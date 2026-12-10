@@ -35,6 +35,7 @@ interface OwnerSubscription {
     webPushNotifications: boolean;
     customBranding: boolean;
     multiCollege: boolean;
+    publicSite?: boolean;
   };
 }
 
@@ -418,6 +419,11 @@ export default function OwnerSubscriptionPage() {
                   {
                     label: "Multi-college owner & teacher logins",
                     enabled: sub.features.multiCollege,
+                    tier: "Unlimited",
+                  },
+                  {
+                    label: "Public college website & timetable page",
+                    enabled: Boolean(sub.features.publicSite),
                     tier: "Unlimited",
                   },
                 ].map((item) => (

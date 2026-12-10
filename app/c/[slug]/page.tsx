@@ -1,12 +1,21 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Metadata } from "next";
-import { BookOpen, Building2, Mail, MapPin, Phone, Users } from "lucide-react";
-import { createAdminSupabaseClient } from "@/lib/supabase/server";
-import { getSignedAssetUrl } from "@/lib/db";
-import { Logo } from "@/components/brand/Logo";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  Compass,
+  GraduationCap,
+  MapPin,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { loadPublicCollege } from "@/lib/public-college";
+import { CollegeSiteShell } from "@/components/public-college/CollegeSiteShell";
 
 export const dynamic = "force-dynamic";
 
@@ -14,229 +23,309 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function loadPublicCollege(slug: string) {
-  const admin = createAdminSupabaseClient();
-  const { data: college } = await admin
-    .from("colleges")
-    .select("id, name, slug, address, phone, email, logo_path, status")
-    .eq("slug", slug.trim().toLowerCase())
-    .eq("status", "active")
-    .maybeSingle();
-
-  if (!college) return null;
-
-  const [logoUrl, { data: subjects }, { data: teachers }] = await Promise.all([
-    getSignedAssetUrl(admin, college.logo_path),
-    admin
-      .from("subjects")
-      .select("id, name")
-      .eq("college_id", college.id)
-      .eq("hidden", false)
-      .order("name", { ascending: true }),
-    admin
-      .from("teachers")
-      .select("id, full_name, bio, photo_path")
-      .eq("college_id", college.id)
-      .eq("active", true)
-      .order("full_name", { ascending: true }),
-  ]);
-
-  const teachersWithPhotos = await Promise.all(
-    (teachers || []).map(async (t) => ({
-      id: t.id,
-      fullName: t.full_name,
-      bio: t.bio,
-      photoUrl: await getSignedAssetUrl(admin, t.photo_path),
-    }))
-  );
-
-  return {
-    ...college,
-    logoUrl,
-    subjects: subjects || [],
-    teachers: teachersWithPhotos,
-  };
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const college = await loadPublicCollege(slug);
-  if (!college) {
-    return { title: "College Not Found" };
-  }
+  if (!college) return { title: "College Not Found" };
+
+  const description = `${college.name} — official academic website for programs, weekly timetables, faculty, and admissions${
+    college.activeYearLabel ? ` (${college.activeYearLabel})` : ""
+  }.`;
+
   return {
     title: college.name,
-    description: `${college.name} — Portal & Academic Information`,
+    description,
+    openGraph: { title: college.name, description, type: "website" },
   };
 }
 
-export default async function CollegePublicPage({ params }: PageProps) {
+export default async function PublicCollegeHomePage({ params }: PageProps) {
   const { slug } = await params;
   const college = await loadPublicCollege(slug);
+  if (!college) notFound();
 
-  if (!college) {
-    notFound();
-  }
+  const distinctSubjects = new Set(college.classes.map((c) => c.subject).filter(Boolean)).size;
+  const distinctGrades = new Set(college.classes.map((c) => c.grade).filter(Boolean)).size;
+
+  const pillars = [
+    {
+      title: "Focused Subject Mastery",
+      description:
+        "Clear syllabus pacing, exam-focused revision, and structured class notes tailored for every grade.",
+      icon: BookOpen,
+      bgVar: "var(--cs-soft-blue)",
+      fgVar: "var(--cs-brand)",
+    },
+    {
+      title: "Dedicated Educators",
+      description:
+        "Learn directly from experienced teachers committed to student confidence, clarity, and measurable progress.",
+      icon: Users,
+      bgVar: "var(--cs-soft-violet)",
+      fgVar: "var(--cs-violet)",
+    },
+    {
+      title: "Consistent Weekly Rhythm",
+      description:
+        "Published weekly timetables and organized make-up sessions keep every student on track all year.",
+      icon: Calendar,
+      bgVar: "var(--cs-soft-teal)",
+      fgVar: "var(--cs-teal)",
+    },
+    {
+      title: "Parent & Student Clarity",
+      description:
+        "Transparent schedules, clear academic calendars, and accessible campus support whenever you need it.",
+      icon: Award,
+      bgVar: "var(--cs-soft-amber)",
+      fgVar: "var(--cs-amber)",
+    },
+  ];
+
+  const portalSections = [
+    {
+      title: "Weekly Timetable",
+      description:
+        "Check day-by-day session timings, room schedules, and class hours for the current term.",
+      href: "/timetable",
+      cta: "Open Timetable",
+      icon: Calendar,
+      bgVar: "var(--cs-soft-blue)",
+      fgVar: "var(--cs-brand)",
+    },
+    {
+      title: "Classes & Subjects",
+      description: `Browse ${college.classes.length} active class${
+        college.classes.length === 1 ? "" : "es"
+      } organized by grade level and subject track.`,
+      href: "/classes",
+      cta: "Browse Classes",
+      icon: BookOpen,
+      bgVar: "var(--cs-soft-violet)",
+      fgVar: "var(--cs-violet)",
+    },
+    {
+      title: "Faculty Directory",
+      description: `Meet our ${college.teachers.length} active educator${
+        college.teachers.length === 1 ? "" : "s"
+      } and see the subjects they lead.`,
+      href: "/teachers",
+      cta: "Meet Faculty",
+      icon: GraduationCap,
+      bgVar: "var(--cs-soft-teal)",
+      fgVar: "var(--cs-teal)",
+    },
+    {
+      title: "Campus & Contact",
+      description:
+        "Find our campus address, office phone, operating days, and admissions inquiry details.",
+      href: "/contact",
+      cta: "Contact Us",
+      icon: MapPin,
+      bgVar: "var(--cs-soft-rose)",
+      fgVar: "var(--cs-rose)",
+    },
+  ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-text-main">
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-3 min-w-0">
-            {college.logoUrl ? (
-              <img
-                src={college.logoUrl}
-                alt={college.name}
-                className="w-9 h-9 rounded-[6px] object-cover border border-border shrink-0"
-              />
-            ) : (
-              <div className="w-9 h-9 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center shrink-0">
-                <Building2 className="w-5 h-5" strokeWidth={1.75} />
-              </div>
-            )}
-            <span className="font-serif font-semibold text-lg text-text-main truncate">
-              {college.name}
-            </span>
-          </Link>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <ThemeToggle />
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-[6px] bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors"
-            >
-              Portal Sign In
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Hero */}
-      <main className="flex-1">
-        <section className="border-b border-border bg-surface">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-            <div className="max-w-2xl space-y-4">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-primary-soft text-primary text-xs font-medium">
-                Official College Portal
+    <CollegeSiteShell college={college} activeTab="home">
+      {/* Vibrant Gradient Hero */}
+      <section className="cs-hero text-white relative overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur border border-white/25 text-xs font-medium text-white">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                {college.activeYearLabel
+                  ? `Academic Year ${college.activeYearLabel} Open`
+                  : "Excellence in Guided Learning"}
               </span>
-              <h1 className="text-3xl sm:text-4xl font-serif font-bold text-text-main tracking-tight">
-                {college.name}
-              </h1>
-              <p className="text-sm sm:text-base text-text-muted leading-relaxed">
-                Explore our curriculum subjects, faculty members, and sign in to access the owner or teacher portal.
-              </p>
+            </div>
 
-              {(college.address || college.phone || college.email) && (
-                <div className="pt-2 flex flex-wrap gap-4 text-xs sm:text-sm text-text-muted">
-                  {college.address && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-primary shrink-0" />
-                      <span>{college.address}</span>
-                    </span>
-                  )}
-                  {college.phone && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Phone className="w-4 h-4 text-primary shrink-0" />
-                      <span>{college.phone}</span>
-                    </span>
-                  )}
-                  {college.email && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Mail className="w-4 h-4 text-primary shrink-0" />
-                      <span>{college.email}</span>
-                    </span>
-                  )}
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12]">
+              Empowering Students at {college.name}
+            </h1>
+
+            <p className="text-base sm:text-lg text-white/85 max-w-2xl leading-relaxed">
+              Structured tutorial programs, dedicated subject specialists, and a clear weekly
+              learning environment built to help every student achieve their best.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/classes"
+                className="min-h-[46px] px-6 py-2.5 inline-flex items-center gap-2 rounded-xl bg-white text-[var(--cs-brand)] text-sm font-semibold hover:bg-white/90 transition-colors shadow-sm"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Explore Classes</span>
+              </Link>
+              <Link
+                href="/timetable"
+                className="min-h-[46px] px-6 py-2.5 inline-flex items-center gap-2 rounded-xl bg-white/15 border border-white/30 text-white text-sm font-semibold hover:bg-white/25 transition-colors backdrop-blur"
+              >
+                <Calendar className="w-4 h-4" />
+                <span>View Timetable</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Glassmorphic Academic Snapshot */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl bg-white/12 backdrop-blur-md border border-white/25 p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-white/80">
+                  Campus At A Glance
+                </span>
+                <Compass className="w-4 h-4 text-white/80" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-white/10 border border-white/15 p-3.5">
+                  <p className="text-xs text-white/75">Active Classes</p>
+                  <p className="text-2xl font-bold mt-1 tabular-nums">{college.classes.length}</p>
                 </div>
-              )}
+                <div className="rounded-xl bg-white/10 border border-white/15 p-3.5">
+                  <p className="text-xs text-white/75">Subjects</p>
+                  <p className="text-2xl font-bold mt-1 tabular-nums">{distinctSubjects}</p>
+                </div>
+                <div className="rounded-xl bg-white/10 border border-white/15 p-3.5">
+                  <p className="text-xs text-white/75">Grade Levels</p>
+                  <p className="text-2xl font-bold mt-1 tabular-nums">{distinctGrades}</p>
+                </div>
+                <div className="rounded-xl bg-white/10 border border-white/15 p-3.5">
+                  <p className="text-xs text-white/75">Faculty</p>
+                  <p className="text-2xl font-bold mt-1 tabular-nums">{college.teachers.length}</p>
+                </div>
+              </div>
 
-              <div className="pt-3 flex flex-wrap gap-3">
-                <Link
-                  href="/login"
-                  className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-[6px] bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors"
-                >
-                  Staff &amp; Owner Sign In
-                </Link>
+              <div className="pt-1 flex items-center gap-2 text-xs text-white/85">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Updated weekly schedule &amp; faculty directory online</span>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 space-y-16">
+        {/* Why Students Choose Us */}
+        <section className="space-y-6">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-[var(--cs-brand)] bg-[var(--cs-soft-blue)] px-3 py-1 rounded-full">
+              Our Approach
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[var(--cs-ink)]">
+              Why Students Choose {college.name}
+            </h2>
+            <p className="text-sm text-[var(--cs-muted)]">
+              Everything we do is structured around clarity, steady progress, and strong mentorship.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {pillars.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-5 space-y-3 hover:border-[var(--cs-brand)] transition-colors"
+                >
+                  <div
+                    className="w-11 h-11 rounded-xl flex items-center justify-center"
+                    style={{ backgroundColor: item.bgVar, color: item.fgVar }}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-semibold text-base text-[var(--cs-ink)]">{item.title}</h3>
+                  <p className="text-xs text-[var(--cs-muted)] leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* Subjects */}
-        {college.subjects.length > 0 && (
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-b border-border">
-            <div className="flex items-center gap-2 mb-4">
-              <BookOpen className="w-4 h-4 text-primary" />
-              <h2 className="text-lg font-serif font-semibold text-text-main">
-                Subjects Offered
+        {/* Explore Dedicated Pages (No duplicated data) */}
+        <section className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div className="space-y-1">
+              <span className="inline-block text-xs font-semibold uppercase tracking-wider text-[var(--cs-violet)] bg-[var(--cs-soft-violet)] px-3 py-1 rounded-full">
+                Campus Portal
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[var(--cs-ink)]">
+                Explore {college.name}
               </h2>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {college.subjects.map((sub) => (
-                <span
-                  key={sub.id}
-                  className="px-3 py-1.5 rounded-[6px] bg-surface border border-border text-xs font-medium text-text-main"
-                >
-                  {sub.name}
-                </span>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Faculty */}
-        {college.teachers.length > 0 && (
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-            <div className="flex items-center gap-2 mb-5">
-              <Users className="w-4 h-4 text-primary" />
-              <h2 className="text-lg font-serif font-semibold text-text-main">
-                Faculty
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {college.teachers.map((t) => (
-                <div
-                  key={t.id}
-                  className="bg-surface border border-border rounded-[6px] p-4 flex items-start gap-3.5"
-                >
-                  {t.photoUrl ? (
-                    <img
-                      src={t.photoUrl}
-                      alt={t.fullName}
-                      className="w-11 h-11 rounded-full object-cover border border-border shrink-0"
-                    />
-                  ) : (
-                    <div className="w-11 h-11 rounded-full bg-primary-soft text-primary font-semibold text-sm flex items-center justify-center shrink-0">
-                      {t.fullName.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-text-main truncate">
-                      {t.fullName}
-                    </h3>
-                    {t.bio && (
-                      <p className="text-xs text-text-muted mt-1 line-clamp-3">
-                        {t.bio}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-border bg-surface py-6">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-muted">
-          <span>&copy; {new Date().getFullYear()} {college.name}</span>
-          <div className="flex items-center gap-2">
-            <span>Powered by</span>
-            <Logo variant="lockup" size="xs" />
+            <p className="text-sm text-[var(--cs-muted)]">
+              Jump directly to timetables, classes, teachers, or campus details.
+            </p>
           </div>
-        </div>
-      </footer>
-    </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {portalSections.map((sec) => {
+              const Icon = sec.icon;
+              return (
+                <Link
+                  key={sec.href}
+                  href={sec.href}
+                  className="group rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-6 flex items-start gap-4 hover:border-[var(--cs-brand)] transition-all"
+                >
+                  <div
+                    className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: sec.bgVar, color: sec.fgVar }}
+                  >
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <h3 className="font-semibold text-lg text-[var(--cs-ink)] group-hover:text-[var(--cs-brand)] transition-colors">
+                      {sec.title}
+                    </h3>
+                    <p className="text-sm text-[var(--cs-muted)] leading-relaxed">
+                      {sec.description}
+                    </p>
+                    <span
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold pt-1"
+                      style={{ color: sec.fgVar }}
+                    >
+                      <span>{sec.cta}</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Bottom Colourful CTA Banner */}
+        <section className="cs-cta rounded-2xl p-8 sm:p-10 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-xl">
+            <h2 className="text-2xl sm:text-3xl font-bold">
+              Ready to join {college.name}?
+            </h2>
+            <p className="text-sm sm:text-base text-white/85 leading-relaxed">
+              Check our weekly timetable or contact the campus office for admissions, class
+              availability, and enrollment guidance.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href="/contact"
+              className="min-h-[44px] px-5 py-2.5 inline-flex items-center gap-2 rounded-xl bg-white text-[var(--cs-brand)] text-sm font-semibold hover:bg-white/90 transition-colors"
+            >
+              <span>Contact Campus</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/timetable"
+              className="min-h-[44px] px-5 py-2.5 inline-flex items-center gap-2 rounded-xl bg-white/15 border border-white/30 text-white text-sm font-semibold hover:bg-white/25 transition-colors"
+            >
+              <span>View Schedule</span>
+            </Link>
+          </div>
+        </section>
+      </div>
+    </CollegeSiteShell>
   );
 }

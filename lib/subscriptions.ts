@@ -310,7 +310,8 @@ export type PlanFeatureKey =
   | "monthlyReports"
   | "webPushNotifications"
   | "customBranding"
-  | "multiCollege";
+  | "multiCollege"
+  | "publicSite";
 
 export interface PlanEntitlements {
   planName: string;
@@ -318,6 +319,7 @@ export interface PlanEntitlements {
   webPushNotifications: boolean;
   customBranding: boolean;
   multiCollege: boolean;
+  publicSite: boolean;
 }
 
 export function getPlanEntitlements(
@@ -332,6 +334,7 @@ export function getPlanEntitlements(
       webPushNotifications: true,
       customBranding: true,
       multiCollege: true,
+      publicSite: true,
     };
   }
   if (normalized === "growth") {
@@ -341,6 +344,7 @@ export function getPlanEntitlements(
       webPushNotifications: true,
       customBranding: true,
       multiCollege: false,
+      publicSite: false,
     };
   }
   return {
@@ -349,6 +353,7 @@ export function getPlanEntitlements(
     webPushNotifications: false,
     customBranding: false,
     multiCollege: false,
+    publicSite: false,
   };
 }
 
@@ -368,7 +373,7 @@ export async function checkCollegeFeature(
     return {
       allowed: true,
       planName: "Standard",
-      requiredPlan: feature === "multiCollege" ? "Unlimited" : "Growth",
+      requiredPlan: feature === "multiCollege" || feature === "publicSite" ? "Unlimited" : "Growth",
     };
   }
 
@@ -377,7 +382,7 @@ export async function checkCollegeFeature(
   return {
     allowed: entitlements[feature],
     planName: entitlements.planName,
-    requiredPlan: feature === "multiCollege" ? "Unlimited" : "Growth",
+    requiredPlan: feature === "multiCollege" || feature === "publicSite" ? "Unlimited" : "Growth",
   };
 }
 

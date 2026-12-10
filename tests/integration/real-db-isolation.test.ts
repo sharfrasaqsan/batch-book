@@ -432,6 +432,12 @@ describe("Item 3: Real-DB Multi-Tenant & Role Isolation", () => {
 
   afterAll(async () => {
     for (const cid of createdCollegeIds) {
+      await admin.from("sessions").delete().eq("college_id", cid);
+      await admin.from("slots").delete().eq("college_id", cid);
+      await admin.from("enrolments").delete().eq("college_id", cid);
+      await admin.from("classes").delete().eq("college_id", cid);
+      await admin.from("teachers").delete().eq("college_id", cid);
+      await admin.from("students").delete().eq("college_id", cid);
       await admin.from("colleges").delete().eq("id", cid);
     }
     for (const uid of createdUserIds) {

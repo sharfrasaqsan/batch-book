@@ -19,7 +19,7 @@ export async function GET() {
 
     const { data: col, error } = await supabase
       .from("colleges")
-      .select("id, name, slug, timezone, address, phone, email, logo_path, status")
+      .select("id, name, slug, timezone, address, phone, email, logo_path, status, public_site_enabled")
       .eq("id", ctx.collegeId)
       .single();
 
@@ -41,6 +41,7 @@ export async function GET() {
         logoPath: col.logo_path,
         logoUrl,
         status: col.status,
+        publicSiteEnabled: Boolean(col.public_site_enabled),
       },
     });
   } catch (err) {
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
       .from("colleges")
       .update(updates)
       .eq("id", ctx.collegeId)
-      .select("id, name, slug, timezone, address, phone, email, logo_path, status")
+      .select("id, name, slug, timezone, address, phone, email, logo_path, status, public_site_enabled")
       .single();
 
     if (error || !updated) {

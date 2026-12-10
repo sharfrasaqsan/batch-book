@@ -33,6 +33,7 @@ interface CollegeSummary {
   slug: string;
   timezone: string;
   status: "active" | "suspended";
+  publicSiteEnabled?: boolean;
   createdAt: string;
   owners: Array<{ userId: string; name: string; email: string }>;
   teacherCount: number;
@@ -309,6 +310,11 @@ export function PlatformCollegesClient({ adminEmail }: { adminEmail: string }) {
                       >
                         {c.status}
                       </span>
+                      {c.publicSiteEnabled && (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary-soft text-primary">
+                          Public Site ON
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-text-muted mt-1">
                       Owners:{" "}
