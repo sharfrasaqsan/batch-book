@@ -219,11 +219,16 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
+    const nextUnitPrice =
+      effectiveCycle === "one_time"
+        ? pay.amount
+        : Number((pay.amount / Math.max(1, pay.periodsCovered)).toFixed(2));
+
     const { error: subUpdErr } = await admin
       .from("subscriptions")
       .update({
         billing_cycle: effectiveCycle,
-        price: effectiveCycle === "one_time" ? pay.amount : sub.price,
+        price: nextUnitPrice,
         status: "active",
         is_complimentary: false,
         is_lifetime: period.isLifetime,

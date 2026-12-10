@@ -61,7 +61,10 @@ export async function POST(request: NextRequest) {
       rawBody = {
         planId: String(formData.get("planId") ?? ""),
         planName: String(formData.get("planName") ?? ""),
-        billingCycle: cycleVal === "monthly" || cycleVal === "yearly" ? cycleVal : undefined,
+        billingCycle:
+          cycleVal === "monthly" || cycleVal === "yearly" || cycleVal === "one_time"
+            ? cycleVal
+            : undefined,
         amount: amountVal ? Number(amountVal) : undefined,
         paidOn: String(formData.get("paidOn") ?? ""),
         reference: String(formData.get("reference") ?? ""),

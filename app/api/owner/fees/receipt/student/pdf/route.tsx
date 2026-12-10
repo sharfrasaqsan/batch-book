@@ -14,60 +14,92 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { fetchCollegeBranding } from "@/lib/db/reports";
 import { formatLKR } from "@/lib/money";
 import { dateToMonthKey, monthKeyToDate } from "@/lib/db";
-
-const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 10, fontFamily: "Helvetica", color: "#1B1D2A", backgroundColor: "#FFFFFF" },
-  header: { borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingBottom: 14, marginBottom: 18, alignItems: "center" },
-  logo: { width: 40, height: 40, marginBottom: 6, objectFit: "contain" },
-  collegeTitle: { fontSize: 18, fontFamily: "Helvetica-Bold", color: "#28307A", marginBottom: 3 },
-  collegeSubtitle: { fontSize: 9, color: "#5E6070" },
-  tableHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#28307A", paddingBottom: 5, marginBottom: 6, fontFamily: "Helvetica-Bold" },
-  tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingVertical: 5 },
-  totalRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#1B1D2A", fontFamily: "Helvetica-Bold", fontSize: 11 },
-});
+import { sharedPdfStyles } from "@/lib/pdf/pdf-styles";
+import { LogoPdf } from "@/components/brand/LogoPdf";
 
 function buildStudentStatementDoc(
-  student: { full_name: string },
+  student: { full_name: string; guardian_name?: string | null; guardian_phone?: string | null },
   rows: any[],
   branding: Awaited<ReturnType<typeof fetchCollegeBranding>>
 ) {
   const totalPaid = rows
     .filter((r) => r.status === "paid")
     .reduce((s, r) => s + Number(r.amount || 0), 0);
+  const totalUnpaid = rows
+    .filter((r) => r.status !== "paid")
+    .reduce((s, r) => s + Number(r.amount || 0), 0);
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          {branding.logoUrl && <Image src={branding.logoUrl} style={styles.logo} />}
-          <Text style={styles.collegeTitle}>{branding.name}</Text>
-          {branding.address && <Text style={styles.collegeSubtitle}>{branding.address}</Text>}
-          <Text style={{ marginTop: 6, fontSize: 10, fontFamily: "Helvetica-Bold" }}>
-            Student Fee Statement — {student.full_name}
-          </Text>
+      <Page size="A4" style={sharedPdfStyles.page}>
+        <View style={sharedPdfStyles.header}>
+          <View style={sharedPdfStyles.headerBrand}>
+            {branding.logoUrl ? (
+              <Image src={branding.logoUrl} style={sharedPdfStyles.logo} />
+            ) : (
+              <LogoPdf size={36} />
+            )}
+            <View>
+              <Text style={sharedPdfStyles.brandTitle}>{branding.name}</Text>
+              {branding.address && <Text style={sharedPdfStyles.brandSub}>{branding.address}</Text>}
+              {branding.phone && <Text style={sharedPdfStyles.brandSub}>{branding.phone}</Text>}
+            </View>
+          </View>
+          <View style={sharedPdfStyles.headerRight}>
+            <Text style={sharedPdfStyles.docBadge}>Fee Statement</Text>
+            <Text style={sharedPdfStyles.docNumber}>{student.full_name}</Text>
+            <Text style={sharedPdfStyles.docMeta}>{rows.length} record(s)</Text>
+          </View>
         </View>
 
-        <View style={styles.tableHeader}>
+        <View style={sharedPdfStyles.metaCard}>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Student</Text>
+            <Text style={sharedPdfStyles.metaValue}>{student.full_name}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Guardian</Text>
+            <Text style={sharedPdfStyles.metaValue}>
+              {[student.guardian_name, student.guardian_phone].filter(Boolean).join(" • ") || "-"}
+            </Text>
+          </View>
+        </View>
+
+        <View style={sharedPdfStyles.tableHeader}>
           <Text style={{ flex: 2 }}>Class</Text>
           <Text style={{ flex: 1 }}>Month</Text>
-          <Text style={{ flex: 1 }}>Status</Text>
-          <Text style={{ flex: 1 }}>Receipt</Text>
-          <Text style={{ flex: 1, textAlign: "right" }}>Amount</Text>
+          <Text style={{ flex: 0.9 }}>Status</Text>
+          <Text style={{ flex: 1.1 }}>Receipt</Text>
+          <Text style={{ flex: 1.1, textAlign: "right" }}>Amount</Text>
         </View>
 
-        {rows.map((r: any) => (
-          <View key={r.id} style={styles.tableRow}>
-            <Text style={{ flex: 2 }}>{r.classes?.name || "-"}</Text>
+        {rows.map((r: any, idx: number) => (
+          <View
+            key={r.id}
+            style={[sharedPdfStyles.tableRow, idx % 2 === 1 ? sharedPdfStyles.tableRowAlt : {}]}
+          >
+            <Text style={{ flex: 2, fontFamily: "Helvetica-Bold" }}>
+              {r.classes?.name || "-"}
+            </Text>
             <Text style={{ flex: 1 }}>{dateToMonthKey(r.month)}</Text>
-            <Text style={{ flex: 1 }}>{r.status}</Text>
-            <Text style={{ flex: 1 }}>{r.receipt_no || "-"}</Text>
-            <Text style={{ flex: 1, textAlign: "right" }}>{formatLKR(Number(r.amount))}</Text>
+            <Text style={{ flex: 0.9, textTransform: "uppercase" }}>{r.status}</Text>
+            <Text style={{ flex: 1.1 }}>{r.receipt_no || "-"}</Text>
+            <Text style={{ flex: 1.1, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+              {formatLKR(Number(r.amount))}
+            </Text>
           </View>
         ))}
 
-        <View style={styles.totalRow}>
-          <Text>Total Paid</Text>
-          <Text>{formatLKR(totalPaid)}</Text>
+        <View style={sharedPdfStyles.summaryBox}>
+          <Text style={sharedPdfStyles.summaryLabel}>
+            Total Paid{totalUnpaid > 0 ? ` (Pending: ${formatLKR(totalUnpaid)})` : ""}
+          </Text>
+          <Text style={sharedPdfStyles.summaryValue}>{formatLKR(totalPaid)}</Text>
+        </View>
+
+        <View style={sharedPdfStyles.footer}>
+          <Text>{branding.name} • Powered by BatchBook</Text>
+          <Text>Student Fee Statement</Text>
         </View>
       </Page>
     </Document>

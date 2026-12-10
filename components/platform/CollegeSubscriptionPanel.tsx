@@ -474,9 +474,25 @@ export function CollegeSubscriptionPanel({
             }
             className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
           >
-            <option value="monthly">Monthly</option>
-            <option value="yearly">Yearly</option>
-            <option value="one_time">One-time</option>
+            {(() => {
+              const selectedPlan = plans.find((p) => p.id === planId);
+              return (
+                <>
+                  <option value="monthly">
+                    Monthly{selectedPlan ? ` (${formatLKR(selectedPlan.priceMonthly)})` : ""}
+                  </option>
+                  <option value="yearly">
+                    Yearly{selectedPlan ? ` (${formatLKR(selectedPlan.priceYearly)})` : ""}
+                  </option>
+                  <option value="one_time">
+                    One-time
+                    {selectedPlan?.priceOneTime != null
+                      ? ` (${formatLKR(selectedPlan.priceOneTime)})`
+                      : " (Custom / Not set)"}
+                  </option>
+                </>
+              );
+            })()}
           </select>
         </Field>
         <Field id="sub-price" label="College Price (LKR)">
@@ -568,7 +584,7 @@ export function CollegeSubscriptionPanel({
         title="Record Subscription Payment"
       >
         <form onSubmit={handleRecordPayment} className="flex flex-col gap-3.5">
-          <Field id="pay-cycle" label="Billing Cycle" required>
+            <Field id="pay-cycle" label="Billing Cycle" required>
             <select
               id="pay-cycle"
               value={payCycle}
@@ -588,9 +604,25 @@ export function CollegeSubscriptionPanel({
               }}
               className="w-full min-h-[44px] h-[44px] px-3 py-2 text-sm bg-surface text-text-main border border-border rounded-[6px]"
             >
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-              <option value="one_time">One-time</option>
+              {(() => {
+                const matchedPlan = plans.find((p) => p.id === sub?.planId);
+                return (
+                  <>
+                    <option value="monthly">
+                      Monthly{matchedPlan ? ` (${formatLKR(matchedPlan.priceMonthly)})` : ""}
+                    </option>
+                    <option value="yearly">
+                      Yearly{matchedPlan ? ` (${formatLKR(matchedPlan.priceYearly)})` : ""}
+                    </option>
+                    <option value="one_time">
+                      One-time
+                      {matchedPlan?.priceOneTime != null
+                        ? ` (${formatLKR(matchedPlan.priceOneTime)})`
+                        : " (Custom / Not set)"}
+                    </option>
+                  </>
+                );
+              })()}
             </select>
           </Field>
           <div className="grid grid-cols-2 gap-3">

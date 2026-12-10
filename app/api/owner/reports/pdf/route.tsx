@@ -23,16 +23,8 @@ import {
 } from "@/lib/db/reports";
 import { formatLKR } from "@/lib/money";
 import { checkCollegeFeature } from "@/lib/subscriptions";
-
-const styles = StyleSheet.create({
-  page: { padding: 36, fontSize: 9, fontFamily: "Helvetica", color: "#1B1D2A", backgroundColor: "#FFFFFF" },
-  header: { borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingBottom: 12, marginBottom: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  logo: { width: 36, height: 36, marginBottom: 4, objectFit: "contain" },
-  collegeTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#28307A" },
-  subtitle: { fontSize: 8, color: "#5E6070" },
-  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: "#E5E1D8" },
-  sectionTitle: { fontSize: 12, fontFamily: "Helvetica-Bold", marginBottom: 8, color: "#28307A" },
-});
+import { sharedPdfStyles } from "@/lib/pdf/pdf-styles";
+import { LogoPdf } from "@/components/brand/LogoPdf";
 
 function buildReportDoc(
   type: string,
@@ -41,68 +33,129 @@ function buildReportDoc(
   reportData: any,
   branding: Awaited<ReturnType<typeof fetchCollegeBranding>>
 ) {
+  let reportTitle = "Monthly Financial Summary";
   let bodyNode: React.ReactNode;
+
   if (type === "student-payments") {
+    reportTitle = "Student Payments Report";
     bodyNode = (
       <View>
-        <Text style={styles.sectionTitle}>Student Payments — {reportData.monthDisplay}</Text>
-        {reportData.classes.map((c: any) => (
-          <View key={c.classId} style={styles.row}>
-            <Text>{c.className} ({c.paidCount} paid)</Text>
-            <Text>{formatLKR(c.totalAmount)}</Text>
+        <View style={sharedPdfStyles.tableHeader}>
+          <Text style={{ flex: 2.2 }}>Class</Text>
+          <Text style={{ flex: 1, textAlign: "center" }}>Paid Count</Text>
+          <Text style={{ flex: 1.2, textAlign: "right" }}>Collected</Text>
+        </View>
+        {reportData.classes.map((c: any, idx: number) => (
+          <View
+            key={c.classId}
+            style={[sharedPdfStyles.tableRow, idx % 2 === 1 ? sharedPdfStyles.tableRowAlt : {}]}
+          >
+            <Text style={{ flex: 2.2, fontFamily: "Helvetica-Bold" }}>{c.className}</Text>
+            <Text style={{ flex: 1, textAlign: "center" }}>{c.paidCount}</Text>
+            <Text style={{ flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+              {formatLKR(c.totalAmount)}
+            </Text>
           </View>
         ))}
-        <View style={[styles.row, { fontFamily: "Helvetica-Bold", marginTop: 8 }]}>
-          <Text>Total Collected ({reportData.totalPaidCount})</Text>
-          <Text>{formatLKR(reportData.totalCollected)}</Text>
+        <View style={sharedPdfStyles.summaryBox}>
+          <Text style={sharedPdfStyles.summaryLabel}>
+            Total Collected ({reportData.totalPaidCount} payments)
+          </Text>
+          <Text style={sharedPdfStyles.summaryValue}>
+            {formatLKR(reportData.totalCollected)}
+          </Text>
         </View>
       </View>
     );
   } else if (type === "pending-fees") {
+    reportTitle = "Pending Fees Report";
     bodyNode = (
       <View>
-        <Text style={styles.sectionTitle}>Pending Fees — {reportData.monthDisplay}</Text>
-        {reportData.students.map((s: any) => (
-          <View key={s.studentId} style={styles.row}>
-            <Text>{s.studentName} ({s.guardianPhone})</Text>
-            <Text>{formatLKR(s.totalPending)}</Text>
+        <View style={sharedPdfStyles.tableHeader}>
+          <Text style={{ flex: 2 }}>Student</Text>
+          <Text style={{ flex: 1.4 }}>Guardian Phone</Text>
+          <Text style={{ flex: 1.2, textAlign: "right" }}>Pending Amount</Text>
+        </View>
+        {reportData.students.map((s: any, idx: number) => (
+          <View
+            key={s.studentId}
+            style={[sharedPdfStyles.tableRow, idx % 2 === 1 ? sharedPdfStyles.tableRowAlt : {}]}
+          >
+            <Text style={{ flex: 2, fontFamily: "Helvetica-Bold" }}>{s.studentName}</Text>
+            <Text style={{ flex: 1.4 }}>{s.guardianPhone || "-"}</Text>
+            <Text style={{ flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+              {formatLKR(s.totalPending)}
+            </Text>
           </View>
         ))}
-        <View style={[styles.row, { fontFamily: "Helvetica-Bold", marginTop: 8 }]}>
-          <Text>Total Pending ({reportData.totalStudentsPending} students)</Text>
-          <Text>{formatLKR(reportData.totalPendingAmount)}</Text>
+        <View style={sharedPdfStyles.summaryBox}>
+          <Text style={sharedPdfStyles.summaryLabel}>
+            Total Pending ({reportData.totalStudentsPending} students)
+          </Text>
+          <Text style={sharedPdfStyles.summaryValue}>
+            {formatLKR(reportData.totalPendingAmount)}
+          </Text>
         </View>
       </View>
     );
   } else if (type === "teacher-salary") {
+    reportTitle = "Teacher Salary Report";
     bodyNode = (
       <View>
-        <Text style={styles.sectionTitle}>Teacher Salary Summary — {reportData.monthDisplay}</Text>
-        {reportData.teachers.map((t: any) => (
-          <View key={t.teacherId} style={styles.row}>
-            <Text>{t.teacherName}</Text>
-            <Text>{formatLKR(t.totalAmount)} (Paid: {formatLKR(t.paidAmount)})</Text>
+        <View style={sharedPdfStyles.tableHeader}>
+          <Text style={{ flex: 2 }}>Teacher</Text>
+          <Text style={{ flex: 1.2, textAlign: "right" }}>Total Salary</Text>
+          <Text style={{ flex: 1.2, textAlign: "right" }}>Paid</Text>
+        </View>
+        {reportData.teachers.map((t: any, idx: number) => (
+          <View
+            key={t.teacherId}
+            style={[sharedPdfStyles.tableRow, idx % 2 === 1 ? sharedPdfStyles.tableRowAlt : {}]}
+          >
+            <Text style={{ flex: 2, fontFamily: "Helvetica-Bold" }}>{t.teacherName}</Text>
+            <Text style={{ flex: 1.2, textAlign: "right" }}>{formatLKR(t.totalAmount)}</Text>
+            <Text style={{ flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+              {formatLKR(t.paidAmount)}
+            </Text>
           </View>
         ))}
-        <View style={[styles.row, { fontFamily: "Helvetica-Bold", marginTop: 8 }]}>
-          <Text>Total Salaries</Text>
-          <Text>{formatLKR(reportData.totalSalaries)}</Text>
+        <View style={sharedPdfStyles.summaryBox}>
+          <Text style={sharedPdfStyles.summaryLabel}>Total Salaries</Text>
+          <Text style={sharedPdfStyles.summaryValue}>{formatLKR(reportData.totalSalaries)}</Text>
         </View>
       </View>
     );
   } else {
+    const summaryRows: Array<[string, number]> = [
+      ["Expected Tuition", reportData.expectedTuition],
+      ["Collected Tuition (Cash)", reportData.cashCollected],
+      ["Collected Tuition (Bank)", reportData.bankCollected],
+      ["Pending Tuition", reportData.pendingTuition],
+      ["Total Teacher Salaries", reportData.totalTeacherSalaries],
+      ["Salaries Paid", reportData.salariesPaid],
+    ];
     bodyNode = (
       <View>
-        <Text style={styles.sectionTitle}>Monthly Summary — {reportData.monthDisplay}</Text>
-        <View style={styles.row}><Text>Expected Tuition</Text><Text>{formatLKR(reportData.expectedTuition)}</Text></View>
-        <View style={styles.row}><Text>Collected Tuition (Cash)</Text><Text>{formatLKR(reportData.cashCollected)}</Text></View>
-        <View style={styles.row}><Text>Collected Tuition (Bank)</Text><Text>{formatLKR(reportData.bankCollected)}</Text></View>
-        <View style={styles.row}><Text>Pending Tuition</Text><Text>{formatLKR(reportData.pendingTuition)}</Text></View>
-        <View style={styles.row}><Text>Total Teacher Salaries</Text><Text>{formatLKR(reportData.totalTeacherSalaries)}</Text></View>
-        <View style={styles.row}><Text>Salaries Paid</Text><Text>{formatLKR(reportData.salariesPaid)}</Text></View>
-        <View style={[styles.row, { fontFamily: "Helvetica-Bold", marginTop: 8 }]}>
-          <Text>Net College Income</Text>
-          <Text>{formatLKR(reportData.netCollegeIncome)}</Text>
+        <View style={sharedPdfStyles.tableHeader}>
+          <Text style={{ flex: 2.5 }}>Metric</Text>
+          <Text style={{ flex: 1.2, textAlign: "right" }}>Amount</Text>
+        </View>
+        {summaryRows.map(([label, val], idx) => (
+          <View
+            key={label}
+            style={[sharedPdfStyles.tableRow, idx % 2 === 1 ? sharedPdfStyles.tableRowAlt : {}]}
+          >
+            <Text style={{ flex: 2.5 }}>{label}</Text>
+            <Text style={{ flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+              {formatLKR(val)}
+            </Text>
+          </View>
+        ))}
+        <View style={sharedPdfStyles.summaryBox}>
+          <Text style={sharedPdfStyles.summaryLabel}>Net College Income</Text>
+          <Text style={sharedPdfStyles.summaryValue}>
+            {formatLKR(reportData.netCollegeIncome)}
+          </Text>
         </View>
       </View>
     );
@@ -110,19 +163,33 @@ function buildReportDoc(
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          <View>
-            {branding.logoUrl && <Image src={branding.logoUrl} style={styles.logo} />}
-            <Text style={styles.collegeTitle}>{branding.name}</Text>
-            {branding.address && <Text style={styles.subtitle}>{branding.address}</Text>}
+      <Page size="A4" style={sharedPdfStyles.page}>
+        <View style={sharedPdfStyles.header}>
+          <View style={sharedPdfStyles.headerBrand}>
+            {branding.logoUrl ? (
+              <Image src={branding.logoUrl} style={sharedPdfStyles.logo} />
+            ) : (
+              <LogoPdf size={36} />
+            )}
+            <View>
+              <Text style={sharedPdfStyles.brandTitle}>{branding.name}</Text>
+              {branding.address && <Text style={sharedPdfStyles.brandSub}>{branding.address}</Text>}
+              {branding.phone && <Text style={sharedPdfStyles.brandSub}>{branding.phone}</Text>}
+            </View>
           </View>
-          <View style={{ textAlign: "right" }}>
-            <Text style={{ fontFamily: "Helvetica-Bold" }}>Monthly Report</Text>
-            <Text style={styles.subtitle}>Year: {yearLabel} • Month: {month}</Text>
+          <View style={sharedPdfStyles.headerRight}>
+            <Text style={sharedPdfStyles.docBadge}>Monthly Report</Text>
+            <Text style={sharedPdfStyles.docNumber}>{reportTitle}</Text>
+            <Text style={sharedPdfStyles.docMeta}>
+              Year: {yearLabel} • {reportData.monthDisplay || month}
+            </Text>
           </View>
         </View>
         {bodyNode}
+        <View style={sharedPdfStyles.footer}>
+          <Text>{branding.name} • Powered by BatchBook</Text>
+          <Text>Academic Year {yearLabel}</Text>
+        </View>
       </Page>
     </Document>
   );

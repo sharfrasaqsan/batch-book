@@ -97,6 +97,7 @@ export default function OwnerSubscriptionPage() {
   const [payments, setPayments] = useState<OwnerPayment[]>([]);
   const [plans, setPlans] = useState<AvailablePlan[]>([]);
   const [planCycle, setPlanCycle] = useState<"monthly" | "yearly" | "one_time">("monthly");
+  const [activeTab, setActiveTab] = useState<"subscription" | "billing">("subscription");
   const [loading, setLoading] = useState(true);
 
   const [paidSheetOpen, setPaidSheetOpen] = useState(false);
@@ -234,7 +235,50 @@ export default function OwnerSubscriptionPage() {
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Current Plan Summary */}
+          {/* Tab Bar */}
+          <div
+            role="tablist"
+            aria-label="Subscription and billing sections"
+            className="flex items-center gap-1 border-b border-border overflow-x-auto"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "subscription"}
+              onClick={() => setActiveTab("subscription")}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === "subscription"
+                  ? "border-primary text-primary bg-primary-soft/30"
+                  : "border-transparent text-text-muted hover:text-text-main hover:bg-surface"
+              }`}
+            >
+              <CreditCard className="w-4 h-4" />
+              Subscription
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "billing"}
+              onClick={() => setActiveTab("billing")}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === "billing"
+                  ? "border-primary text-primary bg-primary-soft/30"
+                  : "border-transparent text-text-muted hover:text-text-main hover:bg-surface"
+              }`}
+            >
+              <Landmark className="w-4 h-4" />
+              Billing &amp; Payments
+              {payments.length > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-background border border-border text-text-muted tabular-nums">
+                  {payments.length}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {activeTab === "subscription" && (
+            <div role="tabpanel" className="space-y-5">
+              {/* Current Plan Summary */}
           <Card className="p-5">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div>
@@ -332,59 +376,6 @@ export default function OwnerSubscriptionPage() {
             </div>
           </Card>
 
-          {/* Renewal Instructions */}
-          <Card className="p-5">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-primary" />
-                <h3 className="font-serif font-semibold text-base text-text-main">
-                  Renewal &amp; Bank Transfer Instructions
-                </h3>
-              </div>
-              {platform?.bankDetails && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(platform.bankDetails);
-                    setCopiedBank(true);
-                    setTimeout(() => setCopiedBank(false), 2000);
-                  }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-border bg-background text-[11px] font-medium text-text-main hover:border-primary cursor-pointer"
-                >
-                  {copiedBank ? (
-                    <>
-                      <Check className="w-3 h-3 text-primary" />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3 h-3" />
-                      Copy Bank Details
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-            <p className="text-xs text-text-muted mb-3">
-              Pay by bank transfer or cash to {platform?.businessName || "Platform Admin"}, then click{" "}
-              <span className="font-semibold text-text-main">I Have Paid</span> with your reference number.
-            </p>
-            {platform?.bankDetails ? (
-              <pre className="whitespace-pre-wrap text-xs bg-background border border-border rounded-[6px] p-3 text-text-main font-mono">
-                {platform.bankDetails}
-              </pre>
-            ) : (
-              <div className="text-xs text-text-muted italic">
-                Contact platform support to obtain bank transfer details.
-              </div>
-            )}
-            {(platform?.phone || platform?.email) && (
-              <div className="text-xs text-text-muted mt-2">
-                Support: {[platform.phone, platform.email].filter(Boolean).join(" • ")}
-              </div>
-            )}
-          </Card>
-
           {/* Plan Features & Entitlements */}
           {sub?.features && (
             <Card className="p-5">
@@ -453,8 +444,65 @@ export default function OwnerSubscriptionPage() {
               </div>
             </Card>
           )}
+            </div>
+          )}
 
-          {/* Available Plans (Bank Transfer) */}
+          {activeTab === "billing" && (
+            <div role="tabpanel" className="space-y-5">
+              {/* Renewal Instructions */}
+              <Card className="p-5">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-primary" />
+                    <h3 className="font-serif font-semibold text-base text-text-main">
+                      Renewal &amp; Bank Transfer Instructions
+                    </h3>
+                  </div>
+                  {platform?.bankDetails && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(platform.bankDetails);
+                        setCopiedBank(true);
+                        setTimeout(() => setCopiedBank(false), 2000);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-border bg-background text-[11px] font-medium text-text-main hover:border-primary cursor-pointer"
+                    >
+                      {copiedBank ? (
+                        <>
+                          <Check className="w-3 h-3 text-primary" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          Copy Bank Details
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs text-text-muted mb-3">
+                  Pay by bank transfer or cash to {platform?.businessName || "Platform Admin"}, then click{" "}
+                  <span className="font-semibold text-text-main">I Have Paid</span> with your reference number.
+                </p>
+                {platform?.bankDetails ? (
+                  <pre className="whitespace-pre-wrap text-xs bg-background border border-border rounded-[6px] p-3 text-text-main font-mono">
+                    {platform.bankDetails}
+                  </pre>
+                ) : (
+                  <div className="text-xs text-text-muted italic">
+                    Contact platform support to obtain bank transfer details.
+                  </div>
+                )}
+                {(platform?.phone || platform?.email) && (
+                  <div className="text-xs text-text-muted mt-2">
+                    Support: {[platform.phone, platform.email].filter(Boolean).join(" • ")}
+                  </div>
+                )}
+              </Card>
+
+              {/* Available Plans (Bank Transfer) */}
           {plans.length > 0 && (
             <Card className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -632,6 +680,8 @@ export default function OwnerSubscriptionPage() {
               </div>
             )}
           </Card>
+            </div>
+          )}
         </div>
       )}
 

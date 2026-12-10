@@ -14,24 +14,12 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { fetchCollegeBranding } from "@/lib/db/reports";
 import { formatLKR } from "@/lib/money";
 import { dateToMonthKey } from "@/lib/db";
+import { sharedPdfStyles } from "@/lib/pdf/pdf-styles";
+import { LogoPdf } from "@/components/brand/LogoPdf";
 
 interface RouteParams {
   params: Promise<{ receiptNo: string }>;
 }
-
-const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 10, fontFamily: "Helvetica", color: "#1B1D2A", backgroundColor: "#FFFFFF" },
-  header: { borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingBottom: 14, marginBottom: 18, alignItems: "center" },
-  logo: { width: 42, height: 42, marginBottom: 6, objectFit: "contain" },
-  collegeTitle: { fontSize: 18, fontFamily: "Helvetica-Bold", marginBottom: 3, color: "#28307A" },
-  collegeSubtitle: { fontSize: 9, color: "#5E6070", marginBottom: 2 },
-  badge: { marginTop: 6, fontSize: 9, fontFamily: "Helvetica-Bold", color: "#28307A", textTransform: "uppercase" },
-  metaBox: { borderWidth: 1, borderColor: "#E5E1D8", borderRadius: 4, padding: 10, marginBottom: 16 },
-  metaRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
-  tableHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#28307A", paddingBottom: 5, marginBottom: 6, fontFamily: "Helvetica-Bold" },
-  tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingVertical: 5 },
-  totalRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#1B1D2A", fontFamily: "Helvetica-Bold", fontSize: 12 },
-});
 
 function buildReceiptDocument(
   receiptNo: string,
@@ -40,50 +28,79 @@ function buildReceiptDocument(
 ) {
   const first: any = rows[0];
   const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const paidDate = first.paid_at ? new Date(first.paid_at).toLocaleDateString("en-CA") : "-";
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          {branding.logoUrl && <Image src={branding.logoUrl} style={styles.logo} />}
-          <Text style={styles.collegeTitle}>{branding.name}</Text>
-          {branding.address && <Text style={styles.collegeSubtitle}>{branding.address}</Text>}
-          {branding.phone && <Text style={styles.collegeSubtitle}>{branding.phone}</Text>}
-          <Text style={styles.badge}>Official Fee Receipt</Text>
-        </View>
-
-        <View style={styles.metaBox}>
-          <View style={styles.metaRow}>
-            <Text>Receipt No: {receiptNo}</Text>
-            <Text>Date: {first.paid_at ? new Date(first.paid_at).toLocaleDateString() : "-"}</Text>
+      <Page size="A4" style={sharedPdfStyles.page}>
+        <View style={sharedPdfStyles.header}>
+          <View style={sharedPdfStyles.headerBrand}>
+            {branding.logoUrl ? (
+              <Image src={branding.logoUrl} style={sharedPdfStyles.logo} />
+            ) : (
+              <LogoPdf size={36} />
+            )}
+            <View>
+              <Text style={sharedPdfStyles.brandTitle}>{branding.name}</Text>
+              {branding.address && <Text style={sharedPdfStyles.brandSub}>{branding.address}</Text>}
+              {branding.phone && <Text style={sharedPdfStyles.brandSub}>{branding.phone}</Text>}
+            </View>
           </View>
-          <View style={styles.metaRow}>
-            <Text>Student: {first.students?.full_name || "-"}</Text>
-            <Text>Method: {(first.method || "cash").toUpperCase()}</Text>
-          </View>
-          <View style={styles.metaRow}>
-            <Text>Guardian: {first.students?.guardian_name || "-"}</Text>
-            <Text>Phone: {first.students?.guardian_phone || "-"}</Text>
+          <View style={sharedPdfStyles.headerRight}>
+            <Text style={sharedPdfStyles.docBadge}>Official Fee Receipt</Text>
+            <Text style={sharedPdfStyles.docNumber}>{receiptNo}</Text>
+            <Text style={sharedPdfStyles.docMeta}>Date: {paidDate}</Text>
           </View>
         </View>
 
-        <View style={styles.tableHeader}>
-          <Text style={{ flex: 2 }}>Class</Text>
+        <View style={sharedPdfStyles.metaCard}>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Student</Text>
+            <Text style={sharedPdfStyles.metaValue}>{first.students?.full_name || "-"}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Payment Method</Text>
+            <Text style={sharedPdfStyles.metaValue}>{(first.method || "cash").toUpperCase()}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Guardian</Text>
+            <Text style={sharedPdfStyles.metaValue}>{first.students?.guardian_name || "-"}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Guardian Phone</Text>
+            <Text style={sharedPdfStyles.metaValue}>{first.students?.guardian_phone || "-"}</Text>
+          </View>
+        </View>
+
+        <View style={sharedPdfStyles.tableHeader}>
+          <Text style={{ flex: 2.2 }}>Class</Text>
           <Text style={{ flex: 1 }}>Month</Text>
-          <Text style={{ flex: 1, textAlign: "right" }}>Amount</Text>
+          <Text style={{ flex: 1.2, textAlign: "right" }}>Amount</Text>
         </View>
 
-        {rows.map((r: any) => (
-          <View key={r.id} style={styles.tableRow}>
-            <Text style={{ flex: 2 }}>{r.classes?.name || "-"}</Text>
+        {rows.map((r: any, idx: number) => (
+          <View
+            key={r.id}
+            style={[sharedPdfStyles.tableRow, idx % 2 === 1 ? sharedPdfStyles.tableRowAlt : {}]}
+          >
+            <Text style={{ flex: 2.2, fontFamily: "Helvetica-Bold" }}>
+              {r.classes?.name || "-"}
+            </Text>
             <Text style={{ flex: 1 }}>{dateToMonthKey(r.month)}</Text>
-            <Text style={{ flex: 1, textAlign: "right" }}>{formatLKR(Number(r.amount))}</Text>
+            <Text style={{ flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+              {formatLKR(Number(r.amount))}
+            </Text>
           </View>
         ))}
 
-        <View style={styles.totalRow}>
-          <Text>Total Paid</Text>
-          <Text>{formatLKR(total)}</Text>
+        <View style={sharedPdfStyles.summaryBox}>
+          <Text style={sharedPdfStyles.summaryLabel}>Total Paid</Text>
+          <Text style={sharedPdfStyles.summaryValue}>{formatLKR(total)}</Text>
+        </View>
+
+        <View style={sharedPdfStyles.footer}>
+          <Text>{branding.name} • Powered by BatchBook</Text>
+          <Text>Official Computer-Generated Receipt</Text>
         </View>
       </Page>
     </Document>

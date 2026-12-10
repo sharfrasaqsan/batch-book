@@ -11,82 +11,7 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatLKR } from "@/lib/money";
 import { LogoPdf } from "@/components/brand/LogoPdf";
-
-const styles = StyleSheet.create({
-  page: {
-    padding: 40,
-    fontSize: 10,
-    fontFamily: "Helvetica",
-    color: "#1B1D2A",
-    backgroundColor: "#FFFFFF",
-  },
-  header: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#E5E1D8",
-    paddingBottom: 14,
-    marginBottom: 18,
-    alignItems: "center",
-  },
-  logo: { width: 44, height: 44, marginBottom: 6, objectFit: "contain" },
-  title: {
-    fontSize: 18,
-    fontFamily: "Helvetica-Bold",
-    marginBottom: 3,
-    color: "#28307A",
-  },
-  subtitle: { fontSize: 9, color: "#5E6070", marginBottom: 2 },
-  badge: {
-    marginTop: 6,
-    fontSize: 9,
-    fontFamily: "Helvetica-Bold",
-    color: "#28307A",
-    textTransform: "uppercase",
-  },
-  metaBox: {
-    borderWidth: 1,
-    borderColor: "#E5E1D8",
-    borderRadius: 4,
-    padding: 12,
-    marginBottom: 18,
-  },
-  metaRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 5,
-  },
-  tableHeader: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: "#28307A",
-    paddingBottom: 6,
-    marginBottom: 6,
-    fontFamily: "Helvetica-Bold",
-  },
-  tableRow: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E5E1D8",
-    paddingVertical: 6,
-  },
-  totalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 14,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: "#1B1D2A",
-    fontFamily: "Helvetica-Bold",
-    fontSize: 12,
-  },
-  noteBox: {
-    marginTop: 14,
-    padding: 8,
-    backgroundColor: "#FAF8F3",
-    borderRadius: 4,
-    fontSize: 9,
-    color: "#5E6070",
-  },
-});
+import { pdfColors, sharedPdfStyles } from "@/lib/pdf/pdf-styles";
 
 export interface PlatformReceiptData {
   receiptNo: string;
@@ -187,66 +112,113 @@ export async function renderPlatformReceiptPdf(data: PlatformReceiptData): Promi
 
   const doc = (
     <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          {data.platform.logoUrl ? (
-            <Image src={data.platform.logoUrl} style={styles.logo} />
-          ) : (
-            <View style={{ marginBottom: 6 }}>
+      <Page size="A4" style={sharedPdfStyles.page}>
+        <View style={sharedPdfStyles.header}>
+          <View style={sharedPdfStyles.headerBrand}>
+            {data.platform.logoUrl ? (
+              <Image src={data.platform.logoUrl} style={sharedPdfStyles.logo} />
+            ) : (
               <LogoPdf size={36} />
+            )}
+            <View>
+              <Text style={sharedPdfStyles.brandTitle}>{data.platform.businessName}</Text>
+              {data.platform.address && (
+                <Text style={sharedPdfStyles.brandSub}>{data.platform.address}</Text>
+              )}
+              {(data.platform.phone || data.platform.email) && (
+                <Text style={sharedPdfStyles.brandSub}>
+                  {[data.platform.phone, data.platform.email].filter(Boolean).join(" • ")}
+                </Text>
+              )}
             </View>
-          )}
-          <Text style={styles.title}>{data.platform.businessName}</Text>
-          {data.platform.address && <Text style={styles.subtitle}>{data.platform.address}</Text>}
-          {(data.platform.phone || data.platform.email) && (
-            <Text style={styles.subtitle}>
-              {[data.platform.phone, data.platform.email].filter(Boolean).join(" • ")}
+          </View>
+          <View style={sharedPdfStyles.headerRight}>
+            <Text
+              style={[
+                sharedPdfStyles.docBadge,
+                data.isReversal ? sharedPdfStyles.docBadgeDanger : {},
+              ]}
+            >
+              {data.isReversal ? "Reversal Note" : "Subscription Receipt"}
             </Text>
-          )}
-          <Text style={styles.badge}>
-            {data.isReversal ? "Subscription Reversal Note" : "Platform Subscription Receipt"}
+            <Text style={sharedPdfStyles.docNumber}>{data.receiptNo}</Text>
+            <Text style={sharedPdfStyles.docMeta}>Paid: {data.paidOn}</Text>
+          </View>
+        </View>
+
+        <View style={sharedPdfStyles.metaCard}>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Billed College</Text>
+            <Text style={sharedPdfStyles.metaValue}>{data.collegeName}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Payment Method</Text>
+            <Text style={sharedPdfStyles.metaValue}>{data.method.toUpperCase()}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Reference</Text>
+            <Text style={sharedPdfStyles.metaValue}>{data.reference || "-"}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Billing Cycle</Text>
+            <Text style={sharedPdfStyles.metaValue}>
+              {isOneTime ? "ONE-TIME" : data.billingCycle.toUpperCase()}
+            </Text>
+          </View>
+        </View>
+
+        <View style={sharedPdfStyles.tableHeader}>
+          <Text style={{ flex: 2 }}>Plan</Text>
+          <Text style={{ flex: 2.2 }}>Period Covered</Text>
+          <Text style={{ flex: 0.8, textAlign: "center" }}>Cycles</Text>
+          <Text style={{ flex: 1.2, textAlign: "right" }}>Amount</Text>
+        </View>
+
+        <View style={sharedPdfStyles.tableRow}>
+          <Text style={{ flex: 2, fontFamily: "Helvetica-Bold" }}>{data.planName}</Text>
+          <Text style={{ flex: 2.2 }}>{periodLabel}</Text>
+          <Text style={{ flex: 0.8, textAlign: "center" }}>{data.periodsCovered}</Text>
+          <Text style={{ flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+            {formatLKR(data.amount)}
           </Text>
         </View>
 
-        <View style={styles.metaBox}>
-          <View style={styles.metaRow}>
-            <Text>Receipt No: {data.receiptNo}</Text>
-            <Text>Paid Date: {data.paidOn}</Text>
-          </View>
-          <View style={styles.metaRow}>
-            <Text>College: {data.collegeName}</Text>
-            <Text>Method: {data.method.toUpperCase()}</Text>
-          </View>
-          <View style={styles.metaRow}>
-            <Text>Reference: {data.reference || "-"}</Text>
-            <Text>Cycle: {data.billingCycle.toUpperCase()}</Text>
-          </View>
-        </View>
-
-        <View style={styles.tableHeader}>
-          <Text style={{ flex: 2 }}>Plan</Text>
-          <Text style={{ flex: 2 }}>Period Covered</Text>
-          <Text style={{ flex: 1, textAlign: "center" }}>Cycles</Text>
-          <Text style={{ flex: 1, textAlign: "right" }}>Amount</Text>
-        </View>
-
-        <View style={styles.tableRow}>
-          <Text style={{ flex: 2 }}>{data.planName}</Text>
-          <Text style={{ flex: 2 }}>{periodLabel}</Text>
-          <Text style={{ flex: 1, textAlign: "center" }}>{data.periodsCovered}</Text>
-          <Text style={{ flex: 1, textAlign: "right" }}>{formatLKR(data.amount)}</Text>
-        </View>
-
-        <View style={styles.totalRow}>
-          <Text>{data.isReversal ? "Total Reversed" : "Total Paid"}</Text>
-          <Text>{formatLKR(data.amount)}</Text>
+        <View
+          style={[
+            sharedPdfStyles.summaryBox,
+            data.isReversal
+              ? { backgroundColor: pdfColors.dangerBg, borderColor: pdfColors.danger }
+              : {},
+          ]}
+        >
+          <Text
+            style={[
+              sharedPdfStyles.summaryLabel,
+              data.isReversal ? { color: pdfColors.danger } : {},
+            ]}
+          >
+            {data.isReversal ? "Total Reversed" : "Total Paid"}
+          </Text>
+          <Text
+            style={[
+              sharedPdfStyles.summaryValue,
+              data.isReversal ? { color: pdfColors.danger } : {},
+            ]}
+          >
+            {formatLKR(data.amount)}
+          </Text>
         </View>
 
         {data.note ? (
-          <View style={styles.noteBox}>
+          <View style={sharedPdfStyles.noteBox}>
             <Text>Note: {data.note}</Text>
           </View>
         ) : null}
+
+        <View style={sharedPdfStyles.footer}>
+          <Text>Issued by {data.platform.businessName}</Text>
+          <Text>Official Computer-Generated Receipt</Text>
+        </View>
       </Page>
     </Document>
   );

@@ -14,21 +14,12 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { fetchCollegeBranding } from "@/lib/db/reports";
 import { formatLKR } from "@/lib/money";
 import { dateToMonthKey } from "@/lib/db";
+import { sharedPdfStyles } from "@/lib/pdf/pdf-styles";
+import { LogoPdf } from "@/components/brand/LogoPdf";
 
 interface RouteParams {
   params: Promise<{ invoiceNo: string }>;
 }
-
-const styles = StyleSheet.create({
-  page: { padding: 36, fontSize: 9, fontFamily: "Helvetica", color: "#1B1D2A", backgroundColor: "#FFFFFF" },
-  header: { borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingBottom: 12, marginBottom: 16, flexDirection: "row", justifyContent: "space-between" },
-  logo: { width: 38, height: 38, marginBottom: 4, objectFit: "contain" },
-  collegeTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#28307A", marginBottom: 2 },
-  collegeSubtitle: { fontSize: 8, color: "#5E6070" },
-  tableHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#28307A", paddingBottom: 5, marginBottom: 6, fontFamily: "Helvetica-Bold" },
-  tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#E5E1D8", paddingVertical: 5 },
-  totalRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#1B1D2A", fontFamily: "Helvetica-Bold", fontSize: 11 },
-});
 
 function buildInvoiceDoc(
   inv: any,
@@ -37,54 +28,79 @@ function buildInvoiceDoc(
   const lines = (inv.invoice_lines || []) as any[];
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          <View>
-            {branding.logoUrl && <Image src={branding.logoUrl} style={styles.logo} />}
-            <Text style={styles.collegeTitle}>{branding.name}</Text>
-            {branding.address && <Text style={styles.collegeSubtitle}>{branding.address}</Text>}
-            {branding.phone && <Text style={styles.collegeSubtitle}>{branding.phone}</Text>}
+      <Page size="A4" style={sharedPdfStyles.page}>
+        <View style={sharedPdfStyles.header}>
+          <View style={sharedPdfStyles.headerBrand}>
+            {branding.logoUrl ? (
+              <Image src={branding.logoUrl} style={sharedPdfStyles.logo} />
+            ) : (
+              <LogoPdf size={36} />
+            )}
+            <View>
+              <Text style={sharedPdfStyles.brandTitle}>{branding.name}</Text>
+              {branding.address && <Text style={sharedPdfStyles.brandSub}>{branding.address}</Text>}
+              {branding.phone && <Text style={sharedPdfStyles.brandSub}>{branding.phone}</Text>}
+            </View>
           </View>
-          <View style={{ textAlign: "right" }}>
-            <Text style={{ fontSize: 14, fontFamily: "Helvetica-Bold" }}>SALARY INVOICE</Text>
-            <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: "#28307A" }}>
-              {inv.invoice_no}
-            </Text>
-            <Text style={styles.collegeSubtitle}>Month: {dateToMonthKey(inv.month)}</Text>
-            <Text style={styles.collegeSubtitle}>Deposit: {inv.deposit_date}</Text>
+          <View style={sharedPdfStyles.headerRight}>
+            <Text style={sharedPdfStyles.docBadge}>Salary Invoice</Text>
+            <Text style={sharedPdfStyles.docNumber}>{inv.invoice_no}</Text>
+            <Text style={sharedPdfStyles.docMeta}>Month: {dateToMonthKey(inv.month)}</Text>
           </View>
         </View>
 
-        <View style={{ marginBottom: 14 }}>
-          <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 10 }}>
-            Teacher: {inv.teachers?.full_name || "-"}
-          </Text>
-          <Text style={styles.collegeSubtitle}>
-            Payment Method: {String(inv.method).toUpperCase()}
-          </Text>
+        <View style={sharedPdfStyles.metaCard}>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Teacher</Text>
+            <Text style={sharedPdfStyles.metaValue}>{inv.teachers?.full_name || "-"}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Teacher Email</Text>
+            <Text style={sharedPdfStyles.metaValue}>{inv.teachers?.email || "-"}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Deposit Date</Text>
+            <Text style={sharedPdfStyles.metaValue}>{inv.deposit_date}</Text>
+          </View>
+          <View style={sharedPdfStyles.metaCell}>
+            <Text style={sharedPdfStyles.metaLabel}>Payment Method</Text>
+            <Text style={sharedPdfStyles.metaValue}>{String(inv.method).toUpperCase()}</Text>
+          </View>
         </View>
 
-        <View style={styles.tableHeader}>
-          <Text style={{ flex: 2 }}>Class</Text>
-          <Text style={{ flex: 1, textAlign: "right" }}>Students</Text>
+        <View style={sharedPdfStyles.tableHeader}>
+          <Text style={{ flex: 2.2 }}>Class</Text>
+          <Text style={{ flex: 0.9, textAlign: "right" }}>Students</Text>
           <Text style={{ flex: 1, textAlign: "right" }}>Sessions</Text>
-          <Text style={{ flex: 1, textAlign: "right" }}>Amount</Text>
+          <Text style={{ flex: 1.2, textAlign: "right" }}>Amount</Text>
         </View>
 
-        {lines.map((l) => (
-          <View key={l.id} style={styles.tableRow}>
-            <Text style={{ flex: 2 }}>{l.classes?.name || "-"}</Text>
-            <Text style={{ flex: 1, textAlign: "right" }}>{l.student_count}</Text>
+        {lines.map((l, idx) => (
+          <View
+            key={l.id}
+            style={[sharedPdfStyles.tableRow, idx % 2 === 1 ? sharedPdfStyles.tableRowAlt : {}]}
+          >
+            <Text style={{ flex: 2.2, fontFamily: "Helvetica-Bold" }}>
+              {l.classes?.name || "-"}
+            </Text>
+            <Text style={{ flex: 0.9, textAlign: "right" }}>{l.student_count}</Text>
             <Text style={{ flex: 1, textAlign: "right" }}>
               {l.sessions_held}/{l.sessions_required}
             </Text>
-            <Text style={{ flex: 1, textAlign: "right" }}>{formatLKR(Number(l.amount))}</Text>
+            <Text style={{ flex: 1.2, textAlign: "right", fontFamily: "Helvetica-Bold" }}>
+              {formatLKR(Number(l.amount))}
+            </Text>
           </View>
         ))}
 
-        <View style={styles.totalRow}>
-          <Text>Total Paid</Text>
-          <Text>{formatLKR(Number(inv.total))}</Text>
+        <View style={sharedPdfStyles.summaryBox}>
+          <Text style={sharedPdfStyles.summaryLabel}>Total Paid</Text>
+          <Text style={sharedPdfStyles.summaryValue}>{formatLKR(Number(inv.total))}</Text>
+        </View>
+
+        <View style={sharedPdfStyles.footer}>
+          <Text>{branding.name} • Powered by BatchBook</Text>
+          <Text>Official Teacher Salary Invoice</Text>
         </View>
       </Page>
     </Document>
