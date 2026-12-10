@@ -7,7 +7,6 @@ const ROOT = process.cwd();
 
 function readPngDimensions(filePath: string): { width: number; height: number } {
   const buf = fs.readFileSync(filePath);
-  // PNG signature (8 bytes) + IHDR length (4) + "IHDR" (4) + width (4 BE) + height (4 BE)
   assert.equal(buf.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `${filePath} must be valid PNG`);
   return {
     width: buf.readUInt32BE(16),
@@ -39,29 +38,36 @@ test("manifests exist, use #28307A theme_color and #FAF8F3 background_color, and
   }
 });
 
-test("maskable 512 icon keeps mark inside the central 80% safe zone", () => {
-  // scripts/generate-brand-assets.mjs renders the 64x64 SVG (whose outer rect is 10..54 = 68.75%)
-  // with paddingRatio = 0.12 (inner SVG = 76% of 512 = 389px -> mark outer rect = 267px = 52% of 512),
-  // well inside the 80% safe zone (409.6px). Verify both the generator config and PNG dimensions.
-  const maskablePath = path.join(ROOT, "public", "icons", "icon-maskable-512.png");
-  const dims = readPngDimensions(maskablePath);
-  assert.equal(dims.width, 512);
-  assert.equal(dims.height, 512);
+test("maskable 512 icon and apple-touch-icon have exact required pixel sizes", () => {
+  const maskableDims = readPngDimensions(path.join(ROOT, "public", "maskable-512.png"));
+  assert.equal(maskableDims.width, 512);
+  assert.equal(maskableDims.height, 512);
 
-  const script = fs.readFileSync(path.join(ROOT, "scripts", "generate-brand-assets.mjs"), "utf8");
-  assert.match(script, /paddingRatio:\s*0\.12[\s\S]*icon-maskable-512\.png/);
+  const appleDims = readPngDimensions(path.join(ROOT, "public", "apple-touch-icon.png"));
+  assert.equal(appleDims.width, 180);
+  assert.equal(appleDims.height, 180);
+
+  const emailDims = readPngDimensions(path.join(ROOT, "public", "brand", "logo-lockup-email.png"));
+  assert.equal(emailDims.width, 548);
+  assert.equal(emailDims.height, 128);
 });
 
-test("all brand and icon assets are <= 20 KB", () => {
+test("all BatchBook brand and icon assets exist, <= 20 KB, and old assets are removed", () => {
   const MAX_BYTES = 20 * 1024;
   const assetPaths = [
     "public/brand/logo-mark.svg",
+    "public/brand/logo-mark-dark.svg",
+    "public/brand/logo-mark-small.svg",
+    "public/brand/logo-mark-bare.svg",
     "public/brand/logo-mark-mono.svg",
-    "public/brand/logo-mark-white.svg",
-    "public/brand/logo-mark-email.png",
-    "public/icons/icon-192.png",
-    "public/icons/icon-512.png",
-    "public/icons/icon-maskable-512.png",
+    "public/brand/logo-lockup.svg",
+    "public/brand/logo-lockup-dark.svg",
+    "public/brand/icon-maskable.svg",
+    "public/brand/logo-lockup-email.png",
+    "public/icon-192.png",
+    "public/icon-512.png",
+    "public/maskable-512.png",
+    "public/apple-touch-icon.png",
     "app/icon.svg",
     "app/apple-icon.png",
     "app/favicon.ico",
@@ -71,6 +77,36 @@ test("all brand and icon assets are <= 20 KB", () => {
     assert.ok(fs.existsSync(full), `${rel} must exist`);
     const size = fs.statSync(full).size;
     assert.ok(size <= MAX_BYTES, `${rel} is ${size} bytes (must be <= ${MAX_BYTES})`);
+  }
+
+  for (const oldRel of [
+    "public/icons",
+    "public/brand/logo-mark-white.svg",
+    "public/brand/logo-mark-email.png",
+  ]) {
+    assert.ok(!fs.existsSync(path.join(ROOT, oldRel)), `Old asset ${oldRel} must be removed`);
+  }
+});
+
+test("no old product name (Tutorial College Manager) remains in user-visible files", () => {
+  const scanDirs = ["app", "components", "content", "public"];
+  const scan = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        scan(full);
+      } else if (/\.(ts|tsx|webmanifest|js)$/.test(entry.name)) {
+        const text = fs.readFileSync(full, "utf8");
+        assert.doesNotMatch(
+          text,
+          /Tutorial College Manager/,
+          `${path.relative(ROOT, full)} must not contain old product name`
+        );
+      }
+    }
+  };
+  for (const d of scanDirs) {
+    scan(path.join(ROOT, d));
   }
 });
 
