@@ -89,7 +89,7 @@ export async function GET() {
         : null,
       capacity,
       platform: {
-        businessName: settings?.business_name || "Tutorial College Manager",
+        businessName: settings?.business_name || "BatchBook",
         address: settings?.address || "",
         phone: settings?.phone || "",
         email: settings?.email || "",

@@ -57,7 +57,7 @@ describe("Step W Platform Marketing Site & Routing", () => {
   it("getDemoWhatsAppUrl hides link when missing and formats prefilled message when set", () => {
     const emptyUrl = getDemoWhatsAppUrl({
       siteUrl: "https://example.com",
-      productName: "Tutorial College Manager",
+      productName: "BatchBook",
       contactWhatsapp: "",
       contactPhone: "",
       contactEmail: "",
@@ -67,13 +67,13 @@ describe("Step W Platform Marketing Site & Routing", () => {
 
     const validUrl = getDemoWhatsAppUrl({
       siteUrl: "https://example.com",
-      productName: "Tutorial College Manager",
+      productName: "BatchBook",
       contactWhatsapp: "+94 77 123 4567",
       contactPhone: "",
       contactEmail: "",
       supabaseRegion: "Singapore",
     });
     assert.ok(validUrl?.startsWith("https://wa.me/94771234567?text="));
-    assert.ok(decodeURIComponent(validUrl!).includes("Hi, I would like a demo of Tutorial College Manager for my tutorial college."));
+    assert.ok(decodeURIComponent(validUrl!).includes("Hi, I would like a demo of BatchBook for my tutorial college."));
   });
 });

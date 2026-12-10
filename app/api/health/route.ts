@@ -17,7 +17,7 @@ export async function GET() {
         {
           status: "error",
           db: "error",
-          app: "Tutorial College Manager",
+          app: "BatchBook",
           timestamp: new Date().toISOString(),
         },
         { status: 503 }
@@ -27,7 +27,7 @@ export async function GET() {
     return NextResponse.json({
       status: "ok",
       db: "ok",
-      app: "Tutorial College Manager",
+      app: "BatchBook",
       timezone: "Asia/Colombo",
       currency: "LKR",
       timestamp: new Date().toISOString(),
@@ -41,7 +41,7 @@ export async function GET() {
       {
         status: "error",
         db: "error",
-        app: "Tutorial College Manager",
+        app: "BatchBook",
         timestamp: new Date().toISOString(),
       },
       { status: 503 }

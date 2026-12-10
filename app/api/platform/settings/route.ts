@@ -50,7 +50,7 @@ export async function GET() {
     }
 
     const row = data || {
-      business_name: "Tutorial College Manager",
+      business_name: "BatchBook",
       address: "",
       phone: "",
       email: "",

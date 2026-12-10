@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Choose College | Tutorial College Manager",
+  title: "Choose College | BatchBook",
   robots: { index: false, follow: false },
 };
 

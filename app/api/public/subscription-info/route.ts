@@ -15,7 +15,7 @@ export async function GET() {
 
     return NextResponse.json(
       {
-        businessName: settings?.business_name || "Tutorial College Manager",
+        businessName: settings?.business_name || "BatchBook",
         phone: settings?.phone || "",
         email: settings?.email || "",
         bankDetails: getPlatformBankDetails(settings?.bank_details),
@@ -29,7 +29,7 @@ export async function GET() {
   } catch {
     return NextResponse.json(
       {
-        businessName: "Tutorial College Manager",
+        businessName: "BatchBook",
         phone: "",
         email: "",
         bankDetails: getPlatformBankDetails(),

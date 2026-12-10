@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Reset Password | Tutorial College Manager",
+  title: "Reset Password | BatchBook",
   robots: { index: false, follow: false },
 };
 

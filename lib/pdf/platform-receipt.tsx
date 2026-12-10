@@ -166,7 +166,7 @@ export async function fetchPlatformReceiptData(
     isReversal: Boolean(payment.is_reversal),
     note: payment.note || "",
     platform: {
-      businessName: settings?.business_name || "Tutorial College Manager",
+      businessName: settings?.business_name || "BatchBook",
       address: settings?.address || "",
       phone: settings?.phone || "",
       email: settings?.email || "",

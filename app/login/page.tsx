@@ -566,7 +566,7 @@ export default function LoginPage() {
         {/* Footer */}
         <div className="pt-6 border-t border-border text-center text-[11px] text-text-muted flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            Tutorial College Manager &copy; {currentYear}. All rights reserved.
+            BatchBook &copy; {currentYear}. All rights reserved.
           </span>
           <span className="text-[10.5px]">
             Authorized Staff &amp; Faculty Access Only

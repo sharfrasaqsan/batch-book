@@ -216,7 +216,7 @@ export interface TransactionalEmailOptions {
 export async function sendTransactionalEmail(
   options: TransactionalEmailOptions
 ): Promise<EmailDispatchResult> {
-  const { to, subject, html, text, fromName = "Tutorial College Manager" } = options;
+  const { to, subject, html, text, fromName = "BatchBook" } = options;
   const recipients = Array.isArray(to) ? to.filter(Boolean) : [to].filter(Boolean);
   if (recipients.length === 0) {
     return { success: false, delivered: false, message: "No recipient email provided." };

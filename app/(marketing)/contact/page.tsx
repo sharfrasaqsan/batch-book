@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
   title: `Contact Us | ${siteConfig.productName}`,
   description:
-    "Reach out to the Tutorial College Manager team for onboarding, pricing, or support questions.",
+    "Reach out to the BatchBook team for onboarding, pricing, or support questions.",
   alternates: { canonical: "/contact" },
 };
 

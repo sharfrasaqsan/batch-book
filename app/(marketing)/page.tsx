@@ -157,7 +157,7 @@ export default function MarketingHomePage() {
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="p-6 rounded-[6px] border border-danger-border bg-danger-bg space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-danger-text">
-                Without Tutorial College Manager
+                Without BatchBook
               </div>
               <ul className="space-y-3 text-sm text-text-main">
                 {[
@@ -176,7 +176,7 @@ export default function MarketingHomePage() {
 
             <div className="p-6 rounded-[6px] border border-primary/30 bg-primary-soft space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-primary">
-                With Tutorial College Manager
+                With BatchBook
               </div>
               <ul className="space-y-3 text-sm text-text-main">
                 {[

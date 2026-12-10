@@ -87,7 +87,7 @@ export function BankSubscribeModal({
       .then((data) => {
         if (!active) return;
         setBankInfo({
-          businessName: data.businessName || "Tutorial College Manager",
+          businessName: data.businessName || "BatchBook",
           phone: data.phone || "",
           email: data.email || "",
           bankDetails: data.bankDetails || "",
@@ -96,7 +96,7 @@ export function BankSubscribeModal({
       .catch(() => {
         if (!active) return;
         setBankInfo({
-          businessName: "Tutorial College Manager",
+          businessName: "BatchBook",
           phone: "",
           email: "",
           bankDetails: "",

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, Newsreader } from "next/font/google";
+import { ThemeInit } from "@/components/ui/ThemeInit";
 import "./globals.css";
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -25,7 +26,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: "Tutorial College Manager",
+  title: "BatchBook",
   description: "Mobile-first administration system for Sri Lanka tutorial colleges",
   manifest: "/manifest.webmanifest",
   icons: {
@@ -49,14 +50,8 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${ibmPlexSans.variable} ${newsreader.variable} h-full antialiased`}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('tcm_theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})()`,
-          }}
-        />
-      </head>
       <body className="min-h-full flex flex-col bg-background text-text-main font-sans">
+        <ThemeInit />
         {children}
       </body>
     </html>

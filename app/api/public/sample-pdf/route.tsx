@@ -119,7 +119,7 @@ function buildSampleDoc(type: "receipt" | "invoice" | "report") {
             <Text>LKR 24,000.00</Text>
           </View>
           <Text style={styles.footerNote}>
-            Sample PDF generated with demonstration data by Tutorial College Manager.
+            Sample PDF generated with demonstration data by BatchBook.
           </Text>
         </Page>
       </Document>
@@ -160,7 +160,7 @@ function buildSampleDoc(type: "receipt" | "invoice" | "report") {
             <Text>LKR 136,500.00</Text>
           </View>
           <Text style={styles.footerNote}>
-            Sample PDF generated with demonstration data by Tutorial College Manager.
+            Sample PDF generated with demonstration data by BatchBook.
           </Text>
         </Page>
       </Document>
@@ -200,7 +200,7 @@ function buildSampleDoc(type: "receipt" | "invoice" | "report") {
           <Text>LKR 2,500.00</Text>
         </View>
         <Text style={styles.footerNote}>
-          Sample PDF generated with demonstration data by Tutorial College Manager.
+          Sample PDF generated with demonstration data by BatchBook.
         </Text>
       </Page>
     </Document>

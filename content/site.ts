@@ -13,7 +13,7 @@ export function getSiteConfig(): SiteConfig {
 
   return {
     siteUrl,
-    productName: (process.env.NEXT_PUBLIC_PRODUCT_NAME || "Tutorial College Manager").trim(),
+    productName: (process.env.NEXT_PUBLIC_PRODUCT_NAME || "BatchBook").trim(),
     contactWhatsapp: (process.env.NEXT_PUBLIC_CONTACT_WHATSAPP || "94751230001").trim(),
     contactPhone: (process.env.NEXT_PUBLIC_CONTACT_PHONE || "0751230001").trim(),
     contactEmail: (process.env.NEXT_PUBLIC_CONTACT_EMAIL || "sharfrasaqsan@gmail.com").trim(),

@@ -273,7 +273,7 @@ export async function POST(request: NextRequest) {
 
     const ownerEmailContent = buildPlatformNotificationEmail({
       heading: `Bank Transfer Received — ${parsed.data.collegeName}`,
-      subtitle: platformRow?.business_name || "Tutorial College Manager",
+      subtitle: platformRow?.business_name || "BatchBook",
       bodyLines: [
         `Hi ${parsed.data.ownerName},`,
         `We received your bank transfer details (Ref: <strong>${finalReference}</strong>) and proof (<strong>${proofFile.name}</strong>) for the <strong>${planName} (${parsed.data.billingCycle})</strong> plan.`,
@@ -295,7 +295,7 @@ export async function POST(request: NextRequest) {
         subject: `We received your bank transfer — ${parsed.data.collegeName}`,
         html: ownerEmailContent.html,
         text: ownerEmailContent.text,
-        fromName: platformRow?.business_name || "Tutorial College Manager",
+        fromName: platformRow?.business_name || "BatchBook",
       }),
     ]);
 

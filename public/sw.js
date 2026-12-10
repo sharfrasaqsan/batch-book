@@ -1,4 +1,4 @@
-// Service Worker for Tutorial College Manager PWA & Web Push
+// Service Worker for BatchBook PWA & Web Push
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
@@ -10,7 +10,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
-  let payload = { title: "Tutorial College Manager", body: "", link: "/" };
+  let payload = { title: "BatchBook", body: "", link: "/" };
   try {
     payload = { ...payload, ...event.data.json() };
   } catch {
