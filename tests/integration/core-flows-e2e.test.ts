@@ -28,12 +28,20 @@ function loadDotEnvLocal() {
 
 loadDotEnvLocal();
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const SUPABASE_ANON_KEY =
+const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
+const SUPABASE_ANON_KEY = (
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "";
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  ""
+).trim();
+const SUPABASE_SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+
+const hasRealDbCreds =
+  Boolean(SUPABASE_URL) &&
+  Boolean(SUPABASE_ANON_KEY) &&
+  Boolean(SUPABASE_SERVICE_KEY) &&
+  !SUPABASE_URL.includes("placeholder") &&
+  !SUPABASE_ANON_KEY.includes("placeholder");
 
 let activeClient: SupabaseClient | null = null;
 let activeCollegeId: string | undefined;
@@ -89,6 +97,18 @@ function makeReq(url: string, method = "GET", body?: unknown): NextRequest {
 }
 
 describe("Core Business Flows E2E (Enrol -> Fee -> Mark -> Salary)", () => {
+  if (!hasRealDbCreds) {
+    it("requires real Supabase credentials on main branch CI", () => {
+      if (process.env.CI_REQUIRE_REAL_DB === "true") {
+        throw new Error(
+          "Core-flows E2E tests cannot be skipped on main: missing NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, or SUPABASE_SERVICE_ROLE_KEY."
+        );
+      }
+      expect(true).toBe(true);
+    });
+    return;
+  }
+
   const RUN_ID = `ze2e_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   let admin: SupabaseClient;
   let ownerClient: SupabaseClient;
