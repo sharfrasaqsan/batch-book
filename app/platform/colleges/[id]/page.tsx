@@ -332,7 +332,11 @@ export default function PlatformCollegeDetailPage() {
         <div className="grid gap-6">
           <PageHeader
             title={college.name}
-            subtitle={`Subdomain: ${buildCollegePublicUrl(college.slug).replace(/^https?:\/\//, "")} • Timezone: ${college.timezone}`}
+            subtitle={`Subdomain: ${buildCollegePublicUrl(
+              college.slug,
+              undefined,
+              typeof window !== "undefined" ? window.location.host : null
+            ).replace(/^https?:\/\//, "")} • Timezone: ${college.timezone}`}
             action={
               <Button
                 type="button"
@@ -460,17 +464,24 @@ export default function PlatformCollegeDetailPage() {
           <Card className="p-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <h2 className="font-serif font-bold text-lg">College Profile</h2>
-              {college?.slug && (
-                <a
-                  href={buildCollegePublicUrl(college.slug)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-                >
-                  <span>{buildCollegePublicUrl(college.slug)}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
+              {college?.slug && (() => {
+                const profilePublicUrl = buildCollegePublicUrl(
+                  college.slug,
+                  undefined,
+                  typeof window !== "undefined" ? window.location.host : null
+                );
+                return (
+                  <a
+                    href={profilePublicUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                  >
+                    <span>{profilePublicUrl}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                );
+              })()}
             </div>
             <form onSubmit={handleSaveProfile} className="grid sm:grid-cols-2 gap-4">
               <Field id="edit-name" label="College Name" required>

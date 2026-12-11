@@ -100,6 +100,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       yearId: yearRec?.label || null,
       studentsCount: studentsCount ?? 0,
+      classesCount: classesCount ?? 0,
       teachersCount: teachersCount ?? 0,
       pendingRequestsCount: pendingRequestsCount ?? 0,
       unpaidFeesCount: (unpaidFees || []).length,

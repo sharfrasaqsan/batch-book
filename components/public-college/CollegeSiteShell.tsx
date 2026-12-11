@@ -28,7 +28,7 @@ export function CollegeSiteShell({
   children: React.ReactNode;
 }) {
   const { productName } = getSiteConfig();
-  const staffPortalUrl = buildRootAppUrl("/login");
+  const staffPortalUrl = "/login";
   const rootSiteUrl = buildRootAppUrl("/");
 
   return (
@@ -88,13 +88,13 @@ export function CollegeSiteShell({
 
           <div className="flex items-center gap-2 shrink-0">
             <ThemeToggle className="text-[var(--cs-ink)] border border-[var(--cs-border)] bg-[var(--cs-bg)]" />
-            <a
+            <Link
               href={staffPortalUrl}
               className="min-h-[38px] px-4 py-1.5 inline-flex items-center gap-1.5 rounded-lg bg-[var(--cs-brand)] text-white text-xs font-semibold hover:bg-[var(--cs-brand-hover)] transition-colors"
             >
               <span>Staff Portal</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -173,12 +173,12 @@ export function CollegeSiteShell({
                 </li>
               ))}
               <li>
-                <a
+                <Link
                   href={staffPortalUrl}
                   className="text-[var(--cs-muted)] hover:text-[var(--cs-brand)] transition-colors"
                 >
                   Staff Portal
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

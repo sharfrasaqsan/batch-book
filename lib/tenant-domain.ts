@@ -135,7 +135,7 @@ export function buildCollegePublicUrl(
   const cleanSlug = slug.trim().toLowerCase();
   const rootDomain = resolveRootDomain(rawRootDomain, currentHost);
   if (!cleanSlug) return "/";
-  if (!rootDomain) return `/c/${cleanSlug}`;
+  if (!rootDomain || rootDomain.endsWith(".vercel.app")) return `/c/${cleanSlug}`;
 
   const isLocal = rootDomain.startsWith("localhost") || rootDomain.startsWith("127.0.0.1");
   const protocol = isLocal ? "http:" : "https:";
