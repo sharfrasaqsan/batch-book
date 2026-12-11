@@ -98,6 +98,7 @@ export default function OwnerHomePage() {
         ...json,
         selectedYear: json.selectedYear || json.yearId || "",
         studentCount: json.studentCount ?? json.studentsCount ?? 0,
+        classCount: json.classCount ?? json.classesCount ?? 0,
         teacherCount: json.teacherCount ?? json.teachersCount ?? 0,
         pendingRequestCount: json.pendingRequestCount ?? json.pendingRequestsCount ?? 0,
       });

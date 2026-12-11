@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
           .order("created_at", { ascending: false }),
         admin
           .from("platform_college_counts")
-          .select("college_id, teacher_count, student_count"),
+          .select("college_id, active_teachers_count, students_count"),
         admin
           .from("memberships")
           .select("college_id, user_id, active")
@@ -42,8 +42,8 @@ export async function GET(request: NextRequest) {
     const countMap = new Map<string, { teacherCount: number; studentCount: number }>();
     for (const c of counts || []) {
       countMap.set(c.college_id, {
-        teacherCount: Number(c.teacher_count || 0),
-        studentCount: Number(c.student_count || 0),
+        teacherCount: Number(c.active_teachers_count || 0),
+        studentCount: Number(c.students_count || 0),
       });
     }
 
