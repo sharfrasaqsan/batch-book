@@ -9,7 +9,6 @@ import {
 export const publicDisplayFont = Newsreader({
   subsets: ["latin"],
   style: ["normal", "italic"],
-  weight: ["400", "500", "600"],
   axes: ["opsz"],
   variable: "--font-public-display",
   display: "swap",
