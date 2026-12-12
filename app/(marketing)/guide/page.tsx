@@ -1,10 +1,10 @@
 import React from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { getSiteConfig } from "@/content/site";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ScreenshotGallery, type ScreenshotItem } from "@/components/marketing/ScreenshotLightbox";
+import { ArrowRight, CheckCircle2, Download } from "lucide-react";
 
 export const dynamic = "force-static";
 
@@ -14,69 +14,210 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
   title: `Setup & User Guide | ${siteConfig.productName}`,
   description:
-    "Step-by-step visual guide for tutorial college owners: account setup, timetables, session marking, student fees, teacher salaries, and renewals.",
+    "Detailed visual guide with real screenshots for tutorial college owners: login, academic setup, teachers, classes, students, clash-free timetables, fee receipts, teacher marking, salary payout, and reports.",
   alternates: { canonical: "/guide" },
 };
 
-const GUIDE_SECTIONS = [
+interface GuideSection {
+  id: string;
+  badge: string;
+  title: string;
+  summary: string;
+  steps: string[];
+  screenshots: ScreenshotItem[];
+}
+
+const GUIDE_SECTIONS: GuideSection[] = [
   {
-    id: "account-setup",
+    id: "login-dashboard",
     badge: "Part 01",
-    title: "Account Setup & First Login",
+    title: "Sign In & Owner Dashboard Overview",
     summary:
-      "Subscribe via bank transfer, activate your college workspace, and configure your first academic year in minutes.",
-    image: "/images/guide/account-setup.jpg",
-    imageAlt: "Illustration of a tutorial college owner setting up their account on a laptop",
+      "Log in via your college's dedicated subdomain or Staff Portal. New accounts open directly into an interactive 13-step spotlight tour on the Owner Dashboard.",
     steps: [
-      "Choose Starter, Growth, or Unlimited (monthly, yearly, or one-time where offered) on /pricing and submit your bank transfer slip.",
-      "Once approved, open your setup email and set your permanent password.",
-      "Log in to /owner and create your active Academic Year (for example, 2026).",
-      "Add your college name, address, and (on Growth+) upload your logo for PDF headers.",
+      "Subscribe on /pricing (Monthly, Yearly, or One-time where offered) and upload your bank transfer slip — or start with a 14-day free trial.",
+      "Open your college login page (e.g. yourcollege.batchbook.lk/login). Owners route to /owner and Teachers route to /teacher.",
+      "Review active Students, Classes, Teachers, Today's Classes, and Needs Attention alerts from the /owner dashboard.",
+      "Click the ? Help button in the top header anytime to replay the interactive spotlight tour.",
+    ],
+    screenshots: [
+      {
+        title: "College Portal Login",
+        caption: "Dedicated college-branded login page for Owners and Teachers.",
+        src: "/images/guide/screens/01-login.png",
+        alt: "BatchBook college login screen",
+      },
+      {
+        title: "Owner Dashboard & Spotlight Tour",
+        caption: "Live KPIs plus an interactive walkthrough triggered on first visit or via ?.",
+        src: "/images/guide/screens/03-owner-spotlight-guide.png",
+        alt: "BatchBook Owner Dashboard with interactive spotlight tour",
+      },
     ],
   },
   {
-    id: "timetable-marking",
+    id: "academic-teachers",
     badge: "Part 02",
-    title: "Teachers, Classes, Timetable & 3-Day Marking",
+    title: "Academic Year, Grades, Subjects & Teachers",
     summary:
-      "Add teachers and students, build a clash-free weekly schedule, and track every held or missed class.",
-    image: "/images/guide/timetable-marking.jpg",
-    imageAlt: "Illustration of a weekly timetable board with conflict-free shield checkmark",
+      "Configure your active Academic Year, enable only the Grades and Subjects your college offers, and invite your instructors with their own logins.",
     steps: [
-      "Add teachers with their subject and salary split, then enrol students into Grade 1–13 classes.",
-      "Create weekly timetable slots — the system blocks teacher overlaps and enforces your 3-room limit.",
-      "Teachers log in to /teacher to view their schedule and mark Held or Missed within the 3-day window.",
-      "Teachers can schedule make-up classes or request a date/status correction from the owner.",
+      "Confirm or create your active Academic Year (e.g., 2026) from the Year selector in the top header.",
+      "Under /owner/more/academic, enable your Grades (Grade 1–13) and add Subjects like Physics, Chemistry, or Mathematics.",
+      "Under /owner/teachers, add each teacher with their email and subjects — they receive their own /teacher portal access.",
+      "If you as the Owner also teach classes, turn on Owner Teaching Mode in Profile & Settings to switch between Owner and Teacher views.",
+    ],
+    screenshots: [
+      {
+        title: "Grades & Subjects Setup",
+        caption: "Toggle grades and manage subjects taught in your college.",
+        src: "/images/guide/screens/04-grades-subjects.png",
+        alt: "Grades and Subjects setup screen",
+      },
+      {
+        title: "Teachers & Staff Logins",
+        caption: "Manage teachers, assigned subjects, and active status.",
+        src: "/images/guide/screens/05-teachers.png",
+        alt: "Teachers management screen with personal data blurred",
+      },
     ],
   },
   {
-    id: "fees-salaries",
+    id: "classes-students",
     badge: "Part 03",
-    title: "Monthly Fees & Automatic Teacher Salaries",
+    title: "Classes, Fee Terms & Student Enrolments",
     summary:
-      "Record cash, bank, or split student payments and pay teachers accurately from verified held sessions.",
-    image: "/images/guide/fees-salaries.jpg",
-    imageAlt: "Illustration of tuition fee receipts and teacher salary invoice ledger",
+      "Create Classes with clear monthly fee and teacher payout rules, register Students once, and enrol them into one or more subjects.",
     steps: [
-      "Collect monthly tuition and one-time admission fees under /owner/fees (cash, bank, or split).",
-      "Download or print numbered A4 student fee receipts directly from any payment row.",
-      "Review /owner/salary where teacher earnings are calculated automatically from marked sessions.",
-      "Mark salaries paid and generate consolidated A4 salary invoice PDFs for each teacher.",
+      "Under /owner/classes, pair a Grade + Subject + Teacher and set Monthly Fee (LKR), Teacher Share per student, and Required Monthly Sessions.",
+      "Under /owner/students, add student and guardian contact details plus one-time admission fee status.",
+      "Enrol students into their classes — active student capacity is tracked automatically against your plan limit.",
+      "Print or download per-student fee slips anytime from a student's profile.",
+    ],
+    screenshots: [
+      {
+        title: "Classes & Fee Terms",
+        caption: "Each class defines monthly student fees, teacher share, and required sessions.",
+        src: "/images/guide/screens/06-classes.png",
+        alt: "Classes list and fee terms screen",
+      },
+      {
+        title: "Students & Enrolments",
+        caption: "Register students once and enrol them into multiple classes.",
+        src: "/images/guide/screens/07-students.png",
+        alt: "Students directory screen with personal data blurred",
+      },
     ],
   },
   {
-    id: "reports-renewal",
+    id: "timetable",
     badge: "Part 04",
-    title: "Monthly Reports, Expiry Alerts & Renewals",
+    title: "Clash-Free Weekly Timetable",
     summary:
-      "Monitor monthly income, stay ahead of expiry with automatic reminders, and renew smoothly via bank transfer.",
-    image: "/images/guide/reports-renewal.jpg",
-    imageAlt: "Illustration of monthly PDF financial reports and subscription renewal alerts",
+      "Build your recurring weekly schedule with built-in database conflict locks so teachers and classrooms are never double-booked.",
     steps: [
-      "On Growth and Unlimited plans, open /owner/reports to export monthly summary, arrears, and salary PDFs.",
-      "Watch your live blinking subscription days badge at the top of /owner Overview.",
-      "On recurring plans, reminders arrive 7, 3, and 1 day before expiry (one-time lifetime plans never expire).",
-      "Transfer your renewal amount to People's Bank and click I Have Paid on /owner/more/subscription.",
+      "Open /owner/timetable and add weekly recurring slots (weekday, start time, end time) for each class.",
+      "BatchBook automatically blocks overlapping slots for the same teacher or same class.",
+      "Your configured classroom limit (1–20 rooms, set in College Profile) is enforced in real time.",
+      "Same-grade classes with different teachers are allowed with a non-blocking grade overlap warning.",
+    ],
+    screenshots: [
+      {
+        title: "Weekly Timetable Grid",
+        caption: "Color-coded weekday schedule with automatic teacher and room clash prevention.",
+        src: "/images/guide/screens/08-timetable.png",
+        alt: "BatchBook weekly timetable view",
+      },
+    ],
+  },
+  {
+    id: "fees-receipts",
+    badge: "Part 05",
+    title: "Monthly Student Fees & Branded PDF Receipts",
+    summary:
+      "Collect tuition fees via Cash or Bank Transfer in seconds, issue numbered A4 PDF receipts, and feed paid counts straight into teacher payroll.",
+    steps: [
+      "Open /owner/fees and filter by month, class, or Paid / Unpaid status.",
+      "Use Mark Paid, Split Collect, or Batch Mark Paid to settle one or multiple classes in a single transaction.",
+      "Download or print sequential LKR PDF receipts stamped with your college logo and address.",
+      "Every collected fee automatically updates the Paid Students count for that class's teacher salary.",
+    ],
+    screenshots: [
+      {
+        title: "Student Fee Collection",
+        caption: "Track paid and unpaid monthly tuition fees and issue PDF receipts.",
+        src: "/images/guide/screens/09-fees.png",
+        alt: "Owner fee collection ledger screen",
+      },
+    ],
+  },
+  {
+    id: "teacher-marking",
+    badge: "Part 06",
+    title: "Teacher Portal: Today's Schedule & Class Marking",
+    summary:
+      "Teachers log in to /teacher to view their daily schedule, mark held sessions within the 3-day window, and check their own salary status.",
+    steps: [
+      "Teachers open /teacher to see Today's Schedule and mark sessions as Held, Missed, or Not Completed.",
+      "Teachers can schedule extra Makeup Classes (with the same clash checks) or request date/status corrections from the owner.",
+      "Under /teacher/salary, teachers view their held vs required sessions and download their own salary invoices.",
+      "Strict role isolation ensures teachers never see other teachers' pay or total college fee collections.",
+    ],
+    screenshots: [
+      {
+        title: "Teacher Today's Schedule",
+        caption: "Daily class view where teachers mark sessions Held or Missed.",
+        src: "/images/guide/screens/12-teacher-today.png",
+        alt: "Teacher Today's Schedule screen",
+      },
+      {
+        title: "Teacher Salary View",
+        caption: "Teachers see their own held sessions and downloadable salary invoices.",
+        src: "/images/guide/screens/13-teacher-salary.png",
+        alt: "Teacher salary screen",
+      },
+    ],
+  },
+  {
+    id: "salary-payout",
+    badge: "Part 07",
+    title: "Calculate & Pay Teacher Salaries",
+    summary:
+      "Teacher earnings calculate automatically from paid students and verified held sessions — pay teachers in one click with consolidated PDF invoices.",
+    steps: [
+      "Open /owner/salary for the target month. BatchBook computes Paid Students × Teacher Share per class.",
+      "Once Held Sessions reach Required Sessions, a class switches from On Hold to Ready automatically.",
+      "Select a teacher's Ready classes, click Pay Salary, choose Cash or Bank Transfer, and confirm.",
+      "Download the consolidated A4 salary invoice PDF (INV-...) for your records and the teacher's portal.",
+    ],
+    screenshots: [
+      {
+        title: "Owner Teacher Payroll & Payout",
+        caption: "Review On Hold, Ready, and Paid classes and issue consolidated salary invoices.",
+        src: "/images/guide/screens/10-owner-salary.png",
+        alt: "Owner salary management and payout screen",
+      },
+    ],
+  },
+  {
+    id: "reports-renewals",
+    badge: "Part 08",
+    title: "Monthly Financial Reports, CSV Exports & Renewals",
+    summary:
+      "Audit monthly income, unpaid balances, and teacher payroll, export CSV spreadsheets anytime, and manage your subscription cleanly.",
+    steps: [
+      "Open /owner/reports to view monthly collected fees, unpaid balances, teacher payroll, and net balance.",
+      "Download monthly Financial & Salary PDF statements whose totals match your Fee and Salary screens.",
+      "Export Students, Classes, Enrolments, Fee Records, and Salary Records to CSV for any academic year.",
+      "Manage your plan, bank transfer instructions, and platform PDF receipts under /owner/more/subscription.",
+    ],
+    screenshots: [
+      {
+        title: "Monthly Reports & CSV Export",
+        caption: "Financial summaries, PDF statements, and full CSV data exports.",
+        src: "/images/guide/screens/11-reports.png",
+        alt: "Monthly financial reports and CSV export screen",
+      },
     ],
   },
 ];
@@ -87,22 +228,32 @@ export default function GuidePage() {
       <section className="border-b border-border bg-background bg-editorial-grid">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-            Visual Guidance
+            Complete Visual Guide
           </div>
           <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-text-main">
             How to run your college step by step
           </h1>
           <p className="mt-3 text-base text-text-muted max-w-2xl">
-            From setting up your account on Day 1 to generating monthly fee receipts, teacher salary invoices, and renewing your plan.
+            Every workflow from first login and timetable setup to student fee receipts, teacher class marking, salary payout, and monthly PDF reports. Click any screenshot to inspect it full-size.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <a
+              href="/docs/BatchBook-Complete-User-Guide.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              download="BatchBook-Complete-User-Guide.pdf"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-[6px] bg-primary text-on-primary text-xs font-semibold hover:bg-primary-hover transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              Download Complete PDF Guide
+            </a>
             {GUIDE_SECTIONS.map((sec) => (
               <a
                 key={sec.id}
                 href={`#${sec.id}`}
                 className="px-3 py-1.5 rounded-[6px] border border-border bg-surface text-xs font-medium text-text-main hover:border-primary hover:text-primary"
               >
-                {sec.badge}: {sec.title.split(",")[0]}
+                {sec.badge}: {sec.title.split("&")[0].trim()}
               </a>
             ))}
           </div>
@@ -113,12 +264,10 @@ export default function GuidePage() {
         <section
           key={sec.id}
           id={sec.id}
-          className={`border-b border-border ${
-            idx % 2 === 0 ? "bg-surface" : "bg-background"
-          }`}
+          className={`border-b border-border ${idx % 2 === 0 ? "bg-surface" : "bg-background"}`}
         >
           <RevealOnScroll className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className={`lg:col-span-6 space-y-4 ${idx % 2 === 1 ? "lg:order-2" : ""}`}>
+            <div className={`lg:col-span-5 space-y-4 ${idx % 2 === 1 ? "lg:order-2" : ""}`}>
               <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                 {sec.badge}
               </div>
@@ -140,18 +289,11 @@ export default function GuidePage() {
               </ul>
             </div>
 
-            <div className={`lg:col-span-6 ${idx % 2 === 1 ? "lg:order-1" : ""}`}>
-              <div className="rounded-[8px] border border-border bg-background overflow-hidden">
-                <Image
-                  src={sec.image}
-                  alt={sec.imageAlt}
-                  width={1280}
-                  height={800}
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  priority={idx === 0}
-                  className="w-full h-auto object-cover aspect-[16/10]"
-                />
-              </div>
+            <div className={`lg:col-span-7 ${idx % 2 === 1 ? "lg:order-1" : ""}`}>
+              <ScreenshotGallery
+                items={sec.screenshots}
+                columns={sec.screenshots.length > 1 ? 2 : 1}
+              />
             </div>
           </RevealOnScroll>
         </section>
@@ -162,7 +304,7 @@ export default function GuidePage() {
           <div>
             <h2 className="font-serif text-2xl font-semibold">Need help getting started?</h2>
             <p className="text-xs sm:text-sm text-primary-soft mt-1">
-              Book a guided 15-minute walkthrough or send us a message anytime.
+              Book a guided 15-minute walkthrough or download the complete PDF handbook.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
