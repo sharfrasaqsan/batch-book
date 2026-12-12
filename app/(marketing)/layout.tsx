@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { getSiteConfig, getDemoWhatsAppUrl } from "@/content/site";
+import { publicFontClassName } from "@/lib/public-fonts";
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 
@@ -14,7 +15,7 @@ export default function MarketingLayout({
   const demoUrl = getDemoWhatsAppUrl(config);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-text-main pb-16 md:pb-0">
+    <div className={`${publicFontClassName} public-system min-h-screen flex flex-col bg-background text-text-main pb-16 md:pb-0`}>
       <MarketingHeader productName={config.productName} demoUrl={demoUrl} />
       <main id="main-content" className="flex-1">
         {children}
