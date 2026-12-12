@@ -13,7 +13,7 @@ export function MarketingFooter({ config, demoUrl }: MarketingFooterProps) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-border bg-surface text-text-muted">
+    <footer className="border-t border-border border-t-4 border-t-primary bg-surface text-text-muted">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
         {/* Top Multi-Column Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">

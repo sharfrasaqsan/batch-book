@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getSiteConfig } from "@/content/site";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
 import { ScreenshotGallery, type ScreenshotItem } from "@/components/marketing/ScreenshotLightbox";
+import { MarketingPageBanner } from "@/components/marketing/MarketingPageBanner";
 import { ArrowRight, CheckCircle2, Download } from "lucide-react";
 
 export const dynamic = "force-static";
@@ -225,18 +226,15 @@ const GUIDE_SECTIONS: GuideSection[] = [
 export default function GuidePage() {
   return (
     <>
-      <section className="border-b border-border bg-background bg-editorial-grid">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-            Complete Visual Guide
-          </div>
-          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-text-main">
-            How to run your college step by step
-          </h1>
-          <p className="mt-3 text-base text-text-muted max-w-2xl">
-            Every workflow from first login and timetable setup to student fee receipts, teacher class marking, salary payout, and monthly PDF reports. Click any screenshot to inspect it full-size.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-2">
+      <MarketingPageBanner
+        eyebrow="Complete Visual Guide"
+        title="How to run your college step by step"
+        description="Every workflow from first login and timetable setup to student fee receipts, teacher class marking, salary payout, and monthly PDF reports. Click any screenshot to inspect it full-size."
+      />
+
+      <div className="bg-surface border-b border-border pb-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-10">
+          <div className="rounded-2xl border border-border bg-surface shadow-xl p-4 sm:p-5 flex flex-wrap items-center gap-2">
             <a
               href="/docs/BatchBook-Complete-User-Guide.pdf"
               target="_blank"
@@ -251,14 +249,14 @@ export default function GuidePage() {
               <a
                 key={sec.id}
                 href={`#${sec.id}`}
-                className="px-3 py-1.5 rounded-[6px] border border-border bg-surface text-xs font-medium text-text-main hover:border-primary hover:text-primary"
+                className="px-3 py-1.5 rounded-[6px] border border-border bg-background text-xs font-medium text-text-main hover:border-primary hover:text-primary transition-colors"
               >
                 {sec.badge}: {sec.title.split("&")[0].trim()}
               </a>
             ))}
           </div>
         </div>
-      </section>
+      </div>
 
       {GUIDE_SECTIONS.map((sec, idx) => (
         <section

@@ -7,6 +7,7 @@ import { PortalShowcase } from "@/components/marketing/PortalShowcase";
 import { ClashSimulator } from "@/components/marketing/ClashSimulator";
 import { SalaryCalculator } from "@/components/marketing/SalaryCalculator";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
+import { MarketingPageBanner } from "@/components/marketing/MarketingPageBanner";
 import {
   ShieldCheck,
   Calendar,
@@ -46,23 +47,15 @@ const featureIcons = [
 export default function FeaturesPage() {
   return (
     <>
-      <section className="border-b border-border bg-background bg-editorial-grid">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-            Interactive Workspace
-          </div>
-          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-text-main">
-            Every tool your college needs, in one place
-          </h1>
-          <p className="mt-3 text-base text-text-muted max-w-2xl">
-            Test our live timetable clash guard, estimate teacher payouts, and download sample A4 PDFs below.
-          </p>
-        </div>
-      </section>
+      <MarketingPageBanner
+        eyebrow="Interactive Workspace"
+        title="Every tool your college needs, in one place"
+        description="Test our live timetable clash guard, estimate teacher payouts, and download sample A4 PDFs below."
+      />
 
       {/* Interactive Portal Showcase + Simulators + Sample PDFs */}
-      <section className="border-b border-border bg-background">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+      <section className="border-b border-border bg-background pb-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10 space-y-6">
           <PortalShowcase />
           <ClashSimulator />
           <SalaryCalculator />

@@ -69,17 +69,26 @@ export default function MarketingHomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* 1. Focused Hero */}
-      <section className="relative border-b border-border bg-hero-editorial">
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      {/* 1. Flagship Indigo Hero */}
+      <section className="relative overflow-hidden border-b border-primary-hover bg-primary text-on-primary">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-15"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(255,255,255,0.2) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.2) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-24 sm:pt-20 sm:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[4px] bg-surface border border-border text-primary text-[11px] font-semibold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[4px] bg-surface/15 border border-surface/25 text-primary-soft text-[11px] font-semibold uppercase tracking-wider">
               Built for Tutorial Colleges
             </div>
-            <h1 className="mt-4 font-serif text-3xl sm:text-4xl lg:text-[48px] font-semibold text-text-main tracking-tight leading-[1.08]">
+            <h1 className="mt-4 font-serif text-3xl sm:text-4xl lg:text-[48px] font-semibold text-on-primary tracking-tight leading-[1.08]">
               {MARKETING_COPY.hero.headline}
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-text-muted leading-relaxed max-w-xl">
+            <p className="mt-4 text-base sm:text-lg text-primary-soft leading-relaxed max-w-xl">
               {MARKETING_COPY.hero.subheadline}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-4">
@@ -88,67 +97,69 @@ export default function MarketingHomePage() {
                   href={demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 shadow-md"
+                  className="min-h-[46px] px-6 py-2.5 inline-flex items-center justify-center rounded-lg bg-surface text-primary text-sm font-semibold hover:bg-background transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 shadow-lg"
                 >
                   {MARKETING_COPY.hero.primaryCta}
                 </a>
               ) : (
                 <Link
                   href="/demo"
-                  className="min-h-[44px] px-6 py-2.5 inline-flex items-center justify-center rounded-[6px] bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 shadow-md"
+                  className="min-h-[46px] px-6 py-2.5 inline-flex items-center justify-center rounded-lg bg-surface text-primary text-sm font-semibold hover:bg-background transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 shadow-lg"
                 >
                   {MARKETING_COPY.hero.primaryCta}
                 </Link>
               )}
               <Link
                 href="/login"
-                className="min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center rounded-[6px] border border-border bg-surface text-sm font-medium text-text-main hover:border-primary hover:text-primary transition-colors"
+                className="min-h-[46px] px-5 py-2.5 inline-flex items-center justify-center rounded-lg border border-surface/35 bg-surface/10 text-sm font-semibold text-on-primary hover:bg-surface/20 transition-colors"
               >
                 {MARKETING_COPY.hero.secondaryCta}
               </Link>
             </div>
-            <p className="mt-3 text-xs text-text-muted">
+            <p className="mt-3 text-xs text-primary-soft/90">
               14-day free trial &bull; Free onboarding assistance &bull; No card required
             </p>
 
-            <div className="mt-8 pt-6 border-t border-border grid grid-cols-3 gap-4 text-xs">
+            <div className="mt-8 pt-6 border-t border-surface/20 grid grid-cols-3 gap-4 text-xs">
               <div>
-                <div className="font-semibold text-text-main">Per-College RLS</div>
-                <div className="text-text-muted mt-0.5">Strict tenant isolation</div>
+                <div className="font-semibold text-on-primary">Per-College RLS</div>
+                <div className="text-primary-soft mt-0.5">Strict tenant isolation</div>
               </div>
               <div>
-                <div className="font-semibold text-text-main">LKR &amp; PDF Ready</div>
-                <div className="text-text-muted mt-0.5">Receipts &amp; invoices</div>
+                <div className="font-semibold text-on-primary">LKR &amp; PDF Ready</div>
+                <div className="text-primary-soft mt-0.5">Receipts &amp; invoices</div>
               </div>
               <div>
-                <div className="font-semibold text-text-main">Phone &amp; PC</div>
-                <div className="text-text-muted mt-0.5">Installable web app</div>
+                <div className="font-semibold text-on-primary">Phone &amp; PC</div>
+                <div className="text-primary-soft mt-0.5">Installable web app</div>
               </div>
             </div>
           </div>
 
           <div className="lg:col-span-6 relative">
-            <div className="rounded-xl border border-border bg-surface p-1.5 shadow-lg">
+            <div className="rounded-2xl border border-surface/25 bg-surface p-2 shadow-2xl">
               <ProductPreview />
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Deep Emerald Credibility Strip */}
-      <section className="border-b border-primary-hover bg-primary text-on-primary">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-          {[
-            { label: "Grades 1–13", sub: "Seeded automatically" },
-            { label: "Per-College Room Lock", sub: "1–20 configurable halls" },
-            { label: "3-Day Marking Window", sub: "Owner-approved edits" },
-            { label: "Zero Fee Leaks", sub: "Teachers never see fees" },
-          ].map((stat) => (
-            <div key={stat.label} className="border-l-2 border-accent pl-3">
-              <div className="font-semibold text-sm text-surface">{stat.label}</div>
-              <div className="text-primary-soft-hover mt-0.5">{stat.sub}</div>
-            </div>
-          ))}
+      {/* 2. Overlapping Credibility Ribbon */}
+      <section className="bg-surface pb-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
+          <div className="rounded-2xl border border-border bg-surface shadow-2xl p-5 sm:p-6 grid grid-cols-2 lg:grid-cols-4 gap-5 text-xs">
+            {[
+              { label: "Grades 1–13", sub: "Seeded automatically" },
+              { label: "Per-College Room Lock", sub: "1–20 configurable halls" },
+              { label: "3-Day Marking Window", sub: "Owner-approved edits" },
+              { label: "Zero Fee Leaks", sub: "Teachers never see fees" },
+            ].map((stat) => (
+              <div key={stat.label} className="border-l-4 border-primary pl-3.5">
+                <div className="font-semibold text-sm text-text-main">{stat.label}</div>
+                <div className="text-text-muted mt-0.5">{stat.sub}</div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -165,7 +176,7 @@ export default function MarketingHomePage() {
           </div>
 
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-6 sm:p-7 rounded-xl border border-danger-border bg-danger-bg space-y-4 shadow-sm">
+            <div className="p-6 sm:p-7 rounded-xl border border-danger-border border-t-4 border-t-danger bg-danger-bg space-y-4 shadow-sm">
               <div className="text-xs font-semibold uppercase tracking-wider text-danger-text">
                 Without BatchBook
               </div>
@@ -184,7 +195,7 @@ export default function MarketingHomePage() {
               </ul>
             </div>
 
-            <div className="p-6 sm:p-7 rounded-xl border border-primary/30 bg-primary-soft space-y-4 shadow-sm">
+            <div className="p-6 sm:p-7 rounded-xl border border-primary/30 border-t-4 border-t-primary bg-primary-soft space-y-4 shadow-md">
               <div className="text-xs font-semibold uppercase tracking-wider text-primary">
                 With BatchBook
               </div>
@@ -217,7 +228,9 @@ export default function MarketingHomePage() {
               Built for every size of tutorial college
             </h2>
           </div>
-          <CollegeSizeTabs />
+          <div className="rounded-2xl border border-border bg-surface p-5 sm:p-7 shadow-sm">
+            <CollegeSizeTabs />
+          </div>
         </RevealOnScroll>
       </section>
 
@@ -258,10 +271,16 @@ export default function MarketingHomePage() {
             ].map((item) => (
               <div
                 key={item.step}
-                className="p-5 sm:p-6 rounded-xl border border-border bg-background hover:border-primary/50 hover:shadow-md transition-all duration-200 space-y-2.5"
+                className="relative overflow-hidden p-5 sm:p-6 rounded-xl border border-border bg-background hover:border-primary/50 hover:shadow-lg transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 space-y-2.5"
               >
-                <div className="font-mono text-xs font-semibold text-primary tabular-nums">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 right-4 font-serif text-4xl font-bold text-border/80 select-none"
+                >
                   {item.step}
+                </span>
+                <div className="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-primary-soft text-primary font-mono text-[11px] font-semibold tabular-nums">
+                  STEP {item.step}
                 </div>
                 <h3 className="font-serif text-base font-semibold text-text-main">
                   {item.title}
@@ -445,17 +464,22 @@ export default function MarketingHomePage() {
                 <Link
                   key={card.href}
                   href={card.href}
-                  className="p-5 rounded-[6px] border border-border bg-background hover:bg-surface hover:border-primary transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 flex flex-col justify-between gap-4"
+                  className="group p-5 sm:p-6 rounded-xl border border-border bg-background hover:bg-surface hover:border-primary hover:shadow-lg transition-all duration-200 motion-safe-hover hover:-translate-y-0.5 flex flex-col justify-between gap-4"
                 >
                   <div>
-                    <div className="w-8 h-8 rounded-[6px] bg-primary-soft text-primary flex items-center justify-center mb-3">
-                      <Icon className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                    <div className="w-9 h-9 rounded-lg bg-primary-soft text-primary flex items-center justify-center mb-3.5 group-hover:scale-105 transition-transform">
+                      <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                     </div>
                     <h3 className="text-sm font-semibold text-text-main">{card.title}</h3>
                     <p className="text-xs text-text-muted mt-1.5 leading-relaxed">{card.desc}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
-                    Explore <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                    Explore{" "}
+                    <ArrowRight
+                      className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                   </span>
                 </Link>
               );
