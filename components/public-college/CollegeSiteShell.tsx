@@ -41,7 +41,33 @@ export function CollegeSiteShell({
         enabled={college.theme.source === "default"}
       />
       {/* Modern Top Navigation */}
-      <header className="sticky top-0 z-30 bg-[var(--cs-surface)]/90 backdrop-blur-md border-b border-[var(--cs-border)] shadow-xs">
+      <header className="sticky top-0 z-30 bg-[var(--cs-surface)]/92 backdrop-blur-md border-b border-[var(--cs-border)] shadow-xs">
+        {(college.phone || college.email || college.activeYearLabel) && (
+          <div className="hidden sm:block border-b border-[var(--cs-border)] bg-[var(--cs-bg)] text-[11px] text-[var(--cs-muted)]">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 h-8 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4 truncate">
+                {college.activeYearLabel && (
+                  <span className="font-medium text-[var(--cs-brand)]">
+                    Academic Year {college.activeYearLabel}
+                  </span>
+                )}
+                {college.address && <span className="truncate">{college.address}</span>}
+              </div>
+              <div className="flex items-center gap-4 shrink-0">
+                {college.phone && (
+                  <a href={`tel:${college.phone}`} className="hover:text-[var(--cs-brand)] tabular-nums">
+                    {college.phone}
+                  </a>
+                )}
+                {college.email && (
+                  <a href={`mailto:${college.email}`} className="hover:text-[var(--cs-brand)]">
+                    {college.email}
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3 min-w-0 group">
             {college.logoUrl ? (
@@ -56,7 +82,7 @@ export function CollegeSiteShell({
               </div>
             )}
             <div className="min-w-0">
-              <span className="block font-semibold text-base sm:text-lg text-[var(--cs-ink)] truncate group-hover:text-[var(--cs-brand)] transition-colors">
+              <span className="block font-serif font-semibold text-base sm:text-lg text-[var(--cs-ink)] truncate group-hover:text-[var(--cs-brand)] transition-colors">
                 {college.name}
               </span>
               {college.activeYearLabel && (

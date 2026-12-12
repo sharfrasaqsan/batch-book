@@ -11,7 +11,6 @@ import {
   Compass,
   GraduationCap,
   MapPin,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { loadPublicCollege } from "@/lib/public-college";
@@ -60,24 +59,24 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
       description:
         "Learn directly from experienced teachers committed to student confidence, clarity, and measurable progress.",
       icon: Users,
-      bgVar: "var(--cs-soft-violet)",
-      fgVar: "var(--cs-violet)",
+      bgVar: "var(--cs-soft-blue)",
+      fgVar: "var(--cs-brand)",
     },
     {
       title: "Consistent Weekly Rhythm",
       description:
         "Published weekly timetables and organized make-up sessions keep every student on track all year.",
       icon: Calendar,
-      bgVar: "var(--cs-soft-teal)",
-      fgVar: "var(--cs-teal)",
+      bgVar: "var(--cs-soft-blue)",
+      fgVar: "var(--cs-brand)",
     },
     {
       title: "Parent & Student Clarity",
       description:
         "Transparent schedules, clear academic calendars, and accessible campus support whenever you need it.",
       icon: Award,
-      bgVar: "var(--cs-soft-amber)",
-      fgVar: "var(--cs-amber)",
+      bgVar: "var(--cs-soft-blue)",
+      fgVar: "var(--cs-brand)",
     },
   ];
 
@@ -99,8 +98,8 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
       href: "/classes",
       cta: "Browse Classes",
       icon: BookOpen,
-      bgVar: "var(--cs-soft-violet)",
-      fgVar: "var(--cs-violet)",
+      bgVar: "var(--cs-soft-blue)",
+      fgVar: "var(--cs-brand)",
     },
     {
       title: "Faculty Directory",
@@ -109,8 +108,8 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
       href: "/teachers",
       cta: "Meet Faculty",
       icon: GraduationCap,
-      bgVar: "var(--cs-soft-teal)",
-      fgVar: "var(--cs-teal)",
+      bgVar: "var(--cs-soft-blue)",
+      fgVar: "var(--cs-brand)",
     },
     {
       title: "Campus & Contact",
@@ -119,37 +118,37 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
       href: "/contact",
       cta: "Contact Us",
       icon: MapPin,
-      bgVar: "var(--cs-soft-rose)",
-      fgVar: "var(--cs-rose)",
+      bgVar: "var(--cs-soft-blue)",
+      fgVar: "var(--cs-brand)",
     },
   ];
 
   return (
     <CollegeSiteShell college={college} activeTab="home">
-      {/* Vibrant Gradient Hero */}
+      {/* Institutional Editorial Hero */}
       <section className="cs-hero text-white relative overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-15"
+          className="pointer-events-none absolute inset-0 opacity-10"
           style={{
             backgroundImage:
               "linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
+            backgroundSize: "48px 48px",
           }}
         />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-20 sm:pt-20 sm:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur border border-white/25 text-xs font-medium text-white">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/20 text-xs font-medium tracking-wide uppercase text-white">
+              <GraduationCap className="w-3.5 h-3.5" />
               <span>
                 {college.activeYearLabel
                   ? `Academic Year ${college.activeYearLabel} Open`
-                  : "Excellence in Guided Learning"}
+                  : "Structured Tutorial Education"}
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12]">
-              Empowering Students at {college.name}
+            <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.12]">
+              {college.name}
             </h1>
 
             <p className="text-base sm:text-lg text-white/85 max-w-2xl leading-relaxed">
@@ -213,27 +212,20 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* Overlapping Floating Campus Ribbon */}
+      {/* Overlapping Campus Fact Strip */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 relative z-20">
-        <div className="rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-xl p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-lg grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[var(--cs-border)]">
           {[
-            { label: "Active Classes", value: college.classes.length, accent: "var(--cs-brand)" },
-            { label: "Subjects Taught", value: distinctSubjects, accent: "var(--cs-violet)" },
-            { label: "Grade Levels", value: distinctGrades, accent: "var(--cs-teal)" },
-            { label: "Faculty Members", value: college.teachers.length, accent: "var(--cs-amber)" },
+            { label: "Active Classes", value: college.classes.length },
+            { label: "Subjects Taught", value: distinctSubjects },
+            { label: "Grade Levels", value: distinctGrades },
+            { label: "Faculty Members", value: college.teachers.length },
           ].map((stat) => (
-            <div key={stat.label} className="flex items-center gap-3 px-2">
-              <span
-                aria-hidden="true"
-                className="w-1.5 h-10 rounded-full shrink-0"
-                style={{ backgroundColor: stat.accent }}
-              />
-              <div>
-                <div className="text-xl sm:text-2xl font-bold text-[var(--cs-ink)] tabular-nums leading-none">
-                  {stat.value}
-                </div>
-                <div className="text-xs text-[var(--cs-muted)] mt-1">{stat.label}</div>
+            <div key={stat.label} className="px-5 py-4 sm:py-5">
+              <div className="font-serif text-2xl sm:text-3xl font-semibold text-[var(--cs-ink)] tabular-nums leading-none">
+                {stat.value}
               </div>
+              <div className="text-xs font-medium text-[var(--cs-muted)] mt-1.5">{stat.label}</div>
             </div>
           ))}
         </div>
@@ -241,12 +233,12 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 space-y-16">
         {/* Why Students Choose Us */}
-        <section className="space-y-6">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-[var(--cs-brand)] bg-[var(--cs-soft-blue)] px-3 py-1 rounded-full">
-              Our Approach
+        <section className="space-y-8">
+          <div className="text-center max-w-2xl mx-auto space-y-2.5">
+            <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--cs-brand)]">
+              Academic Approach
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[var(--cs-ink)]">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[var(--cs-ink)]">
               Why Students Choose {college.name}
             </h2>
             <p className="text-sm text-[var(--cs-muted)]">
@@ -260,11 +252,10 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
               return (
                 <div
                   key={item.title}
-                  className="rounded-2xl border border-[var(--cs-border)] border-t-4 bg-[var(--cs-surface)] p-5 sm:p-6 space-y-3 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200"
-                  style={{ borderTopColor: item.fgVar }}
+                  className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-5 sm:p-6 space-y-3 shadow-sm hover:border-[var(--cs-brand)]/40 hover:shadow-md transition-all duration-200"
                 >
                   <div
-                    className="w-11 h-11 rounded-xl flex items-center justify-center"
+                    className="w-10 h-10 rounded-lg flex items-center justify-center"
                     style={{ backgroundColor: item.bgVar, color: item.fgVar }}
                   >
                     <Icon className="w-5 h-5" />
@@ -281,12 +272,12 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
 
         {/* Explore Dedicated Pages (No duplicated data) */}
         <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[var(--cs-border)] pb-4">
             <div className="space-y-1">
-              <span className="inline-block text-xs font-semibold uppercase tracking-wider text-[var(--cs-violet)] bg-[var(--cs-soft-violet)] px-3 py-1 rounded-full">
+              <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--cs-brand)]">
                 Campus Portal
               </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-[var(--cs-ink)]">
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[var(--cs-ink)]">
                 Explore {college.name}
               </h2>
             </div>
@@ -302,8 +293,7 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
                 <Link
                   key={sec.href}
                   href={sec.href}
-                  className="group rounded-2xl border border-[var(--cs-border)] border-l-4 bg-[var(--cs-surface)] p-6 flex items-start gap-4 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200"
-                  style={{ borderLeftColor: sec.fgVar }}
+                  className="group rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-6 flex items-start gap-4 shadow-sm hover:border-[var(--cs-brand)]/40 hover:shadow-md transition-all duration-200"
                 >
                   <div
                     className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
@@ -332,10 +322,10 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
           </div>
         </section>
 
-        {/* Bottom Colourful CTA Banner */}
-        <section className="cs-cta rounded-2xl p-8 sm:p-10 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+        {/* Bottom Institutional CTA Banner */}
+        <section className="cs-cta rounded-xl p-8 sm:p-10 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
-            <h2 className="text-2xl sm:text-3xl font-bold">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold">
               Ready to join {college.name}?
             </h2>
             <p className="text-sm sm:text-base text-white/85 leading-relaxed">

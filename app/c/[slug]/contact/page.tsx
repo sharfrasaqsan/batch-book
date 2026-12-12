@@ -62,7 +62,7 @@ export default async function PublicCollegeContactPage({ params }: PageProps) {
             <MapPin className="w-3.5 h-3.5" />
             <span>Campus &amp; Admissions</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight">
             Contact {college.name}
           </h1>
           <p className="text-sm sm:text-base text-white/85 max-w-2xl">
@@ -74,9 +74,9 @@ export default async function PublicCollegeContactPage({ params }: PageProps) {
 
       {/* Overlapping Quick Contact Ribbon */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 relative z-20">
-        <div className="rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="flex items-center gap-3 px-1">
-            <div className="w-10 h-10 rounded-xl bg-[var(--cs-soft-blue)] text-[var(--cs-brand)] flex items-center justify-center shrink-0">
+        <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-lg grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--cs-border)]">
+          <div className="flex items-center gap-3 px-5 py-4 sm:py-5">
+            <div className="w-10 h-10 rounded-lg bg-[var(--cs-soft-blue)] text-[var(--cs-brand)] flex items-center justify-center shrink-0">
               <Phone className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -87,8 +87,8 @@ export default async function PublicCollegeContactPage({ params }: PageProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 px-1">
-            <div className="w-10 h-10 rounded-xl bg-[var(--cs-soft-teal)] text-[var(--cs-teal)] flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 px-5 py-4 sm:py-5">
+            <div className="w-10 h-10 rounded-lg bg-[var(--cs-soft-blue)] text-[var(--cs-brand)] flex items-center justify-center shrink-0">
               <Mail className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -99,8 +99,8 @@ export default async function PublicCollegeContactPage({ params }: PageProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 px-1">
-            <div className="w-10 h-10 rounded-xl bg-[var(--cs-soft-violet)] text-[var(--cs-violet)] flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 px-5 py-4 sm:py-5">
+            <div className="w-10 h-10 rounded-lg bg-[var(--cs-soft-blue)] text-[var(--cs-brand)] flex items-center justify-center shrink-0">
               <Calendar className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -116,8 +116,8 @@ export default async function PublicCollegeContactPage({ params }: PageProps) {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-10">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Campus Details Card */}
-          <div className="rounded-2xl border border-[var(--cs-border)] border-t-4 border-t-[var(--cs-brand)] bg-[var(--cs-surface)] p-6 space-y-5 shadow-sm">
-            <h2 className="text-xl font-bold text-[var(--cs-ink)]">Campus Information</h2>
+          <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] p-6 space-y-5 shadow-sm">
+            <h2 className="font-serif text-xl font-semibold text-[var(--cs-ink)]">Campus Information</h2>
 
             <div className="space-y-4 text-sm">
               <div className="flex items-start gap-3">

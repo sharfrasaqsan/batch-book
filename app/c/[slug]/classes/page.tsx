@@ -81,7 +81,7 @@ export default async function PublicCollegeClassesPage({ params }: PageProps) {
               Academic Programs{college.activeYearLabel ? ` • ${college.activeYearLabel}` : ""}
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight">
             Classes &amp; Subjects
           </h1>
           <p className="text-sm sm:text-base text-white/85 max-w-2xl">
@@ -93,25 +93,18 @@ export default async function PublicCollegeClassesPage({ params }: PageProps) {
 
       {/* Overlapping Program Summary Ribbon */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 relative z-20">
-        <div className="rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-xl p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-lg grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[var(--cs-border)]">
           {[
-            { label: "Active Classes", value: String(college.classes.length), accent: "var(--cs-brand)" },
-            { label: "Subjects Offered", value: String(subjectCounts.size), accent: "var(--cs-violet)" },
-            { label: "Grade Levels", value: String(classesByGrade.size), accent: "var(--cs-teal)" },
-            { label: "Monthly Fee Range", value: feeRangeLabel, accent: "var(--cs-amber)" },
+            { label: "Active Classes", value: String(college.classes.length) },
+            { label: "Subjects Offered", value: String(subjectCounts.size) },
+            { label: "Grade Levels", value: String(classesByGrade.size) },
+            { label: "Monthly Fee Range", value: feeRangeLabel },
           ].map((stat) => (
-            <div key={stat.label} className="flex items-center gap-3 px-1">
-              <span
-                aria-hidden="true"
-                className="w-1.5 h-9 rounded-full shrink-0"
-                style={{ backgroundColor: stat.accent }}
-              />
-              <div className="min-w-0">
-                <div className="text-lg sm:text-xl font-bold text-[var(--cs-ink)] tabular-nums truncate">
-                  {stat.value}
-                </div>
-                <div className="text-xs text-[var(--cs-muted)]">{stat.label}</div>
+            <div key={stat.label} className="px-5 py-4 sm:py-5 min-w-0">
+              <div className="font-serif text-xl sm:text-2xl font-semibold text-[var(--cs-ink)] tabular-nums truncate leading-tight">
+                {stat.value}
               </div>
+              <div className="text-xs font-medium text-[var(--cs-muted)] mt-1">{stat.label}</div>
             </div>
           ))}
         </div>

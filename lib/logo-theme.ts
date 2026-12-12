@@ -87,16 +87,16 @@ export function buildThemeFromRgb(
   const h5 = (h + 318) % 360; // Energetic accent
 
   const cssVars: Record<string, string> = {
-    "--cs-brand": `hsl(${h}, ${sat}%, 48%)`,
-    "--cs-brand-hover": `hsl(${h}, ${clamp(sat + 4, 65, 90)}%, 40%)`,
-    "--cs-violet": `hsl(${h2}, 72%, 54%)`,
-    "--cs-teal": `hsl(${h3}, 68%, 42%)`,
-    "--cs-amber": `hsl(${h4}, 76%, 48%)`,
-    "--cs-rose": `hsl(${h5}, 74%, 54%)`,
-    "--cs-hero-gradient": `linear-gradient(135deg, hsl(${h}, ${sat}%, 26%) 0%, hsl(${h}, ${sat}%, 44%) 52%, hsl(${h2}, 74%, 48%) 100%)`,
-    "--cs-header-gradient": `linear-gradient(120deg, hsl(${h}, 58%, 18%) 0%, hsl(${h}, ${sat}%, 38%) 55%, hsl(${h2}, 72%, 44%) 100%)`,
-    "--cs-cta-gradient": `linear-gradient(135deg, hsl(${h3}, 68%, 30%) 0%, hsl(${h}, ${sat}%, 44%) 55%, hsl(${h2}, 74%, 48%) 100%)`,
-    "--cs-avatar-gradient": `linear-gradient(135deg, hsl(${h}, ${sat}%, 45%) 0%, hsl(${h2}, 74%, 50%) 100%)`,
+    "--cs-brand": `hsl(${h}, ${sat}%, 42%)`,
+    "--cs-brand-hover": `hsl(${h}, ${clamp(sat + 4, 65, 90)}%, 34%)`,
+    "--cs-violet": `hsl(${h2}, 62%, 46%)`,
+    "--cs-teal": `hsl(${h3}, 58%, 38%)`,
+    "--cs-amber": `hsl(${h4}, 68%, 44%)`,
+    "--cs-rose": `hsl(${h5}, 64%, 46%)`,
+    "--cs-hero-gradient": `linear-gradient(160deg, hsl(${h}, ${clamp(sat, 44, 72)}%, 17%) 0%, hsl(${h}, ${clamp(sat, 48, 76)}%, 26%) 100%)`,
+    "--cs-header-gradient": `linear-gradient(160deg, hsl(${h}, ${clamp(sat, 44, 70)}%, 16%) 0%, hsl(${h}, ${clamp(sat, 48, 74)}%, 24%) 100%)`,
+    "--cs-cta-gradient": `linear-gradient(160deg, hsl(${h}, ${clamp(sat, 44, 70)}%, 18%) 0%, hsl(${h}, ${clamp(sat, 48, 74)}%, 27%) 100%)`,
+    "--cs-avatar-gradient": `linear-gradient(135deg, hsl(${h}, ${clamp(sat, 48, 74)}%, 24%) 0%, hsl(${h}, ${clamp(sat, 50, 76)}%, 36%) 100%)`,
   };
 
   return {
