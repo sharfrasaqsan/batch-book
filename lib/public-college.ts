@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { getSignedAssetUrl } from "@/lib/db";
 import { getTeacherSubjectsMap } from "@/lib/db/teacher-subjects";
@@ -91,7 +92,9 @@ function getTodayInTimezone(tz: string): { todayStr: string; todayWeekday: numbe
   return { todayStr, todayWeekday: dayMap[shortDay] ?? now.getDay() };
 }
 
-export async function loadPublicCollege(slug: string): Promise<PublicCollegeData | null> {
+export const loadPublicCollege = cache(async function loadPublicCollege(
+  slug: string
+): Promise<PublicCollegeData | null> {
   const admin = createAdminSupabaseClient();
   const { data: college, error } = await admin
     .from("colleges")
@@ -240,4 +243,4 @@ export async function loadPublicCollege(slug: string): Promise<PublicCollegeData
     })),
     teachers: teachersWithPhotos,
   };
-}
+});

@@ -28,9 +28,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const college = await loadPublicCollege(slug);
   if (!college) return { title: "College Not Found" };
 
-  const description = `${college.name} — official academic website for programs, weekly timetables, faculty, and admissions${
-    college.activeYearLabel ? ` (${college.activeYearLabel})` : ""
-  }.`;
+  const description = `${college.name} — official academic website for programs, weekly timetables, faculty, and admissions${college.activeYearLabel ? ` (${college.activeYearLabel})` : ""
+    }.`;
 
   return {
     title: college.name,
@@ -95,9 +94,8 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
     },
     {
       title: "Classes & Subjects",
-      description: `Browse ${college.classes.length} active class${
-        college.classes.length === 1 ? "" : "es"
-      } organized by grade level and subject track.`,
+      description: `Browse ${college.classes.length} active class${college.classes.length === 1 ? "" : "es"
+        } organized by grade level and subject track.`,
       href: "/classes",
       cta: "Browse Classes",
       icon: BookOpen,
@@ -106,9 +104,8 @@ export default async function PublicCollegeHomePage({ params }: PageProps) {
     },
     {
       title: "Faculty Directory",
-      description: `Meet our ${college.teachers.length} active educator${
-        college.teachers.length === 1 ? "" : "s"
-      } and see the subjects they lead.`,
+      description: `Meet our ${college.teachers.length} active educator${college.teachers.length === 1 ? "" : "s"
+        } and see the subjects they lead.`,
       href: "/teachers",
       cta: "Meet Faculty",
       icon: GraduationCap,
