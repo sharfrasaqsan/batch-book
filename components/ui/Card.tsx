@@ -13,7 +13,7 @@ export function Card({
   ...props
 }: CardProps) {
   const interactiveStyles = interactive
-    ? "hover:border-primary hover:shadow-xs transition-colors cursor-pointer"
+    ? "hover:border-primary hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer"
     : "";
 
   return (

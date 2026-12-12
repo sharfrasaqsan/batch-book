@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getSiteConfig } from "@/content/site";
 import { MARKETING_COPY } from "@/content/marketing";
 import { Lock, Check, X } from "lucide-react";
+import { MarketingPageBanner } from "@/components/marketing/MarketingPageBanner";
 
 export const dynamic = "force-static";
 
@@ -20,27 +21,26 @@ export const metadata: Metadata = {
 export default function SecurityPage() {
   return (
     <>
-      <section className="border-b border-primary-hover bg-primary text-on-primary">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary-soft-hover">
-            <Lock className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
-            Database-Enforced Security
-          </div>
-          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-surface">
-            {MARKETING_COPY.security.heading}
-          </h1>
-          <p className="text-base text-primary-soft mt-2 max-w-2xl">
-            {MARKETING_COPY.security.subheading}
-          </p>
+      <MarketingPageBanner
+        eyebrow="Database-Enforced Security"
+        title={MARKETING_COPY.security.heading}
+        description={MARKETING_COPY.security.subheading}
+      />
 
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
+      <section className="border-b border-border bg-background pb-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {MARKETING_COPY.security.items.map((item) => (
               <div
                 key={item.title}
-                className="p-5 rounded-[6px] border border-primary bg-primary-hover"
+                className="p-6 rounded-2xl border border-border border-t-4 border-t-primary bg-surface shadow-xl space-y-2"
               >
-                <h2 className="text-sm font-semibold text-surface">{item.title}</h2>
-                <p className="text-xs sm:text-sm text-primary-soft mt-1.5 leading-relaxed">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                  <Lock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Verified Control</span>
+                </div>
+                <h2 className="text-base font-semibold text-text-main">{item.title}</h2>
+                <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
                   {item.detail}
                 </p>
               </div>

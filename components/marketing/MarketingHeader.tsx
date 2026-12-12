@@ -34,7 +34,7 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 bg-surface border-b border-border">
+    <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-border">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-[6px] focus:bg-primary focus:text-surface focus:text-xs focus:font-medium"
@@ -51,16 +51,19 @@ export function MarketingHeader({ productName, demoUrl }: MarketingHeaderProps) 
         </Link>
 
         {/* Desktop Nav */}
-        <nav aria-label="Primary" className="hidden md:flex items-center gap-6 text-sm">
+        <nav
+          aria-label="Primary"
+          className="hidden md:flex items-center gap-1 p-1 rounded-full border border-border bg-background/80 text-xs sm:text-sm"
+        >
           {navLinks.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full transition-all ${
                   active
-                    ? "text-primary font-semibold"
+                    ? "bg-surface text-primary font-semibold shadow-xs"
                     : "text-text-muted hover:text-text-main"
                 }`}
                 aria-current={active ? "page" : undefined}

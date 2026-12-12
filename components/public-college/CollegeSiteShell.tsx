@@ -41,7 +41,7 @@ export function CollegeSiteShell({
         enabled={college.theme.source === "default"}
       />
       {/* Modern Top Navigation */}
-      <header className="sticky top-0 z-30 bg-[var(--cs-surface)]/95 backdrop-blur border-b border-[var(--cs-border)]">
+      <header className="sticky top-0 z-30 bg-[var(--cs-surface)]/90 backdrop-blur-md border-b border-[var(--cs-border)] shadow-xs">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3 min-w-0 group">
             {college.logoUrl ? (
@@ -126,7 +126,7 @@ export function CollegeSiteShell({
       <main className="flex-1">{children}</main>
 
       {/* Modern Footer */}
-      <footer className="border-t border-[var(--cs-border)] bg-[var(--cs-surface)] mt-16">
+      <footer className="border-t border-[var(--cs-border)] border-t-4 border-t-[var(--cs-brand)] bg-[var(--cs-surface)] mt-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">

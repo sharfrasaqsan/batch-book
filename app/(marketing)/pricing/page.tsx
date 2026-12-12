@@ -6,6 +6,7 @@ import { MARKETING_PLANS } from "@/content/pricing";
 import { MARKETING_COPY } from "@/content/marketing";
 import { PricingSection } from "@/components/marketing/PricingSection";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
+import { MarketingPageBanner } from "@/components/marketing/MarketingPageBanner";
 import { ChevronDown } from "lucide-react";
 
 export const dynamic = "force-static";
@@ -26,23 +27,17 @@ export default function PricingPage() {
 
   return (
     <>
-      <section className="border-b border-border bg-background bg-editorial-grid">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-            Plans &amp; Billing
-          </div>
-          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-text-main">
-            Transparent LKR pricing
-          </h1>
-          <p className="mt-3 text-base text-text-muted max-w-2xl">
-            Start with a free trial. Pay manually by bank transfer or cash—no credit card required.
-          </p>
-        </div>
-      </section>
+      <MarketingPageBanner
+        eyebrow="Plans & Billing"
+        title="Transparent LKR pricing"
+        description="Start with a free trial. Pay manually by bank transfer or cash—no credit card required."
+      />
 
-      <section className="border-b border-border bg-surface">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <PricingSection plans={MARKETING_PLANS} demoUrl={demoUrl} />
+      <section className="border-b border-border bg-background pb-12 sm:pb-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10">
+          <div className="rounded-2xl border border-border bg-surface shadow-xl p-5 sm:p-8">
+            <PricingSection plans={MARKETING_PLANS} demoUrl={demoUrl} />
+          </div>
         </div>
       </section>
 

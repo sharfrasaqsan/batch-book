@@ -102,6 +102,20 @@ export default function OwnerHomePage() {
         teacherCount: json.teacherCount ?? json.teachersCount ?? 0,
         pendingRequestCount: json.pendingRequestCount ?? json.pendingRequestsCount ?? 0,
       });
+      const ob = json.onboarding;
+      if (
+        ob &&
+        !(
+          ob.hasYear &&
+          ob.hasGradesAndSubjects &&
+          ob.hasTeachers &&
+          ob.hasClasses &&
+          ob.hasEnrolments &&
+          ob.hasTimetable
+        )
+      ) {
+        window.dispatchEvent(new CustomEvent("bb-auto-open-owner-guide"));
+      }
       if (subRes && subRes.ok) {
         const subJson = await subRes.json();
         setSubscription(subJson.subscription || null);

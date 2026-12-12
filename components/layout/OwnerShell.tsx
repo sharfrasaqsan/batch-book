@@ -33,6 +33,7 @@ import {
   UserCog,
   CalendarPlus,
   Settings,
+  HelpCircle,
 } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -44,6 +45,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Logo } from "@/components/brand/Logo";
 import { NotificationModal } from "@/components/notifications/NotificationModal";
+import { OwnerOnboardingGuide } from "@/components/owner/OwnerOnboardingGuide";
 import type { AcademicYear } from "@/types";
 
 export interface OwnerShellProps {
@@ -624,6 +626,7 @@ export function OwnerShell({
                     <Link
                       key={item.href}
                       href={item.href}
+                      data-tour-href={item.href}
                       className={`flex items-center justify-between px-2.5 py-2 rounded-[6px] text-xs transition-colors ${
                         isActive
                           ? "bg-primary-soft text-primary font-medium"
@@ -689,14 +692,27 @@ export function OwnerShell({
             </span>
           </div>
 
-          {/* Right Controls: Academic Year, Theme, Notifications & Profile */}
+          {/* Right Controls: Academic Year, Theme, Help, Notifications & Profile */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             {/* Theme Switcher Toggle */}
             <ThemeToggle />
 
+            {/* Interactive Setup & Feature Guide */}
+            <button
+              type="button"
+              data-tour="help-button"
+              onClick={() => window.dispatchEvent(new CustomEvent("bb-open-owner-guide"))}
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-[6px] border border-border bg-background hover:bg-primary-soft text-text-muted hover:text-primary transition-colors cursor-pointer"
+              aria-label="Open Setup & Feature Guide"
+              title="Setup & Feature Guide"
+            >
+              <HelpCircle className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+
             {/* Academic Year Selector Pill Button */}
             <button
               type="button"
+              data-tour="year-selector"
               onClick={() => setSheetOpen(true)}
               className="min-h-[44px] px-3 py-1.5 flex items-center gap-1.5 text-xs font-medium text-text-main bg-background hover:bg-primary-soft border border-border rounded-[6px] transition-colors cursor-pointer"
               aria-label={selectedYear ? `Academic year ${selectedYear}. Click to change.` : "Select academic year"}
@@ -819,6 +835,7 @@ export function OwnerShell({
               <Link
                 key={item.label}
                 href={item.href}
+                data-tour-href={item.href}
                 className={`min-h-[44px] flex-1 flex flex-col items-center justify-center py-1 select-none transition-colors rounded-[4px] ${
                   isActive
                     ? "text-primary font-semibold"
@@ -1108,6 +1125,8 @@ export function OwnerShell({
           </div>
         </form>
       </BottomSheet>
+
+      <OwnerOnboardingGuide collegeName={collegeName} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getSiteConfig, getDemoWhatsAppUrl } from "@/content/site";
 import { DemoRequestForm } from "@/components/marketing/DemoRequestForm";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
+import { MarketingPageBanner } from "@/components/marketing/MarketingPageBanner";
 import { CheckCircle2, FileText, Landmark, Mail, Phone } from "lucide-react";
 
 export const dynamic = "force-static";
@@ -24,18 +25,19 @@ export default function DemoPage() {
 
   return (
     <>
-      <section className="border-b border-border bg-background bg-editorial-grid">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-5 space-y-5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-              Get Started
-            </div>
-            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-text-main">
-              Book a walkthrough for your college
-            </h1>
-            <p className="text-sm sm:text-base text-text-muted leading-relaxed">
-              We provision your isolated college workspace with Grades 1–13 and walk you through timetables, fees, and teacher salaries.
-            </p>
+      <MarketingPageBanner
+        eyebrow="Get Started"
+        title="Book a walkthrough for your college"
+        description="We provision your isolated college workspace with Grades 1–13 and walk you through timetables, fees, and teacher salaries."
+      />
+
+      <section className="border-b border-border bg-background pb-12 sm:pb-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10">
+          <div className="rounded-2xl border border-border bg-surface shadow-xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div className="lg:col-span-5 space-y-5">
+              <div className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Direct Access &amp; Setup
+              </div>
 
             <div className="flex flex-wrap gap-3">
               {demoUrl && (
@@ -108,6 +110,7 @@ export default function DemoPage() {
           <div className="lg:col-span-7">
             <DemoRequestForm />
           </div>
+        </div>
         </div>
       </section>
 

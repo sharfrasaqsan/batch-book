@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { getSiteConfig } from "@/content/site";
+import { MarketingPageBanner } from "@/components/marketing/MarketingPageBanner";
 
 export const dynamic = "force-static";
 
@@ -16,9 +17,14 @@ export default function PrivacyPage() {
   const config = getSiteConfig();
 
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-6 text-sm text-text-main leading-relaxed">
-      <h1 className="font-serif text-3xl font-semibold text-text-main">Privacy Policy</h1>
-      <p className="text-xs text-text-muted">Draft for operational launch — subject to legal review.</p>
+    <>
+      <MarketingPageBanner
+        eyebrow="Data & Privacy"
+        title="Privacy Policy"
+        description="Draft for operational launch — subject to legal review."
+      />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10 pb-16">
+        <article className="rounded-2xl border border-border bg-surface shadow-xl p-6 sm:p-10 space-y-6 text-sm text-text-main leading-relaxed">
 
       <section className="space-y-2">
         <h2 className="font-serif text-lg font-semibold">1. Controller &amp; Processor</h2>
@@ -49,6 +55,8 @@ export default function PrivacyPage() {
           {config.contactEmail ? ` Contact: ${config.contactEmail}.` : ""}
         </p>
       </section>
-    </article>
+        </article>
+      </div>
+    </>
   );
 }
