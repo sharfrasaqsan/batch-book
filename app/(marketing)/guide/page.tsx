@@ -36,7 +36,7 @@ const GUIDE_SECTIONS: GuideSection[] = [
     summary:
       "Log in via your college's dedicated subdomain or Staff Portal. New accounts open directly into an interactive 13-step spotlight tour on the Owner Dashboard.",
     steps: [
-      "Subscribe on /pricing (Monthly, Yearly, or One-time where offered) and upload your bank transfer slip — or start with a 14-day free trial.",
+      "Subscribe on /pricing (Monthly or Yearly) and upload your bank transfer slip — or start with a 14-day free trial.",
       "Open your college login page (e.g. yourcollege.batchbook.lk/login). Owners route to /owner and Teachers route to /teacher.",
       "Review active Students, Classes, Teachers, Today's Classes, and Needs Attention alerts from the /owner dashboard.",
       "Click the ? Help button in the top header anytime to replay the interactive spotlight tour.",

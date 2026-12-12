@@ -56,7 +56,7 @@ export default async function PublicCollegeTeachersPage({ params }: PageProps) {
             <Users className="w-3.5 h-3.5" />
             <span>Educators &amp; Specialists</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Faculty Directory</h1>
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight">Faculty Directory</h1>
           <p className="text-sm sm:text-base text-white/85 max-w-2xl">
             Experienced teachers dedicated to guiding students across every subject at{" "}
             {college.name}.
@@ -66,25 +66,18 @@ export default async function PublicCollegeTeachersPage({ params }: PageProps) {
 
       {/* Overlapping Faculty Snapshot Ribbon */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 relative z-20">
-        <div className="rounded-2xl border border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-xl p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-xl border border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-lg grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[var(--cs-border)]">
           {[
-            { label: "Active Educators", value: String(college.teachers.length), accent: "var(--cs-brand)" },
-            { label: "Subject Departments", value: String(allSubjects.length), accent: "var(--cs-violet)" },
-            { label: "Classes Led", value: String(college.classes.length), accent: "var(--cs-teal)" },
-            { label: "Academic Term", value: college.activeYearLabel || "Current", accent: "var(--cs-amber)" },
+            { label: "Active Educators", value: String(college.teachers.length) },
+            { label: "Subject Departments", value: String(allSubjects.length) },
+            { label: "Classes Led", value: String(college.classes.length) },
+            { label: "Academic Term", value: college.activeYearLabel || "Current" },
           ].map((stat) => (
-            <div key={stat.label} className="flex items-center gap-3 px-1">
-              <span
-                aria-hidden="true"
-                className="w-1.5 h-9 rounded-full shrink-0"
-                style={{ backgroundColor: stat.accent }}
-              />
-              <div className="min-w-0">
-                <div className="text-lg sm:text-xl font-bold text-[var(--cs-ink)] tabular-nums truncate">
-                  {stat.value}
-                </div>
-                <div className="text-xs text-[var(--cs-muted)]">{stat.label}</div>
+            <div key={stat.label} className="px-5 py-4 sm:py-5 min-w-0">
+              <div className="font-serif text-xl sm:text-2xl font-semibold text-[var(--cs-ink)] tabular-nums truncate leading-tight">
+                {stat.value}
               </div>
+              <div className="text-xs font-medium text-[var(--cs-muted)] mt-1">{stat.label}</div>
             </div>
           ))}
         </div>
@@ -101,7 +94,7 @@ export default async function PublicCollegeTeachersPage({ params }: PageProps) {
               {allSubjects.map((sub) => (
                 <span
                   key={sub}
-                  className="px-3 py-1 rounded-full bg-[var(--cs-soft-violet)] text-[var(--cs-violet)] text-xs font-semibold"
+                  className="px-3 py-1 rounded-full bg-[var(--cs-soft-blue)] text-[var(--cs-brand)] text-xs font-semibold"
                 >
                   {sub}
                 </span>
